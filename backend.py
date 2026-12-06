@@ -26,7 +26,6 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://packrush.onrender.com/app")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or "0")
-SPONSOR_CHANNEL = os.getenv("SPONSOR_CHANNEL", "@efootball_arena")
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -139,6 +138,13 @@ async def init_db():
                 sub_claimed BOOLEAN DEFAULT FALSE,
                 created_at TIMESTAMP DEFAULT NOW()
             );
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'uz';
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens INT DEFAULT 1000;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by BIGINT DEFAULT NULL;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS ref_count INT DEFAULT 0;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_claimed BOOLEAN DEFAULT FALSE;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS sub_claimed BOOLEAN DEFAULT FALSE;
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
                 user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
@@ -176,18 +182,19 @@ async def init_db():
 
 
 async def get_or_create_user(user_id: int, username: str = "", first_name: str = "Manager", ref_id: int | None = None):
+    default_user = {
+        "user_id": user_id,
+        "username": username,
+        "first_name": first_name or "Manager",
+        "lang": "uz",
+        "tokens": 1000,
+        "ref_count": 0,
+        "bio_claimed": False,
+        "sub_claimed": False,
+        "last_daily": 0,
+    }
     if not db_pool:
-        return {
-            "user_id": user_id,
-            "username": username,
-            "first_name": first_name,
-            "lang": "uz",
-            "tokens": 1000,
-            "ref_count": 0,
-            "bio_claimed": False,
-            "sub_claimed": False,
-            "last_daily": 0,
-        }
+        return default_user
     async with db_pool.acquire() as conn:
         row = await conn.fetchrow("SELECT * FROM users WHERE user_id = $1", user_id)
         if not row:
@@ -205,10 +212,17 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
             )
             if valid_ref:
                 await conn.execute(
-                    "UPDATE users SET tokens = tokens + 250, ref_count = ref_count + 1 WHERE user_id = $1",
+                    "UPDATE users SET tokens = COALESCE(tokens, 1000) + 250, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1",
                     valid_ref,
                 )
-        return dict(row)
+        data = dict(row)
+        if data.get("tokens") is None:
+            data["tokens"] = data.get("coins") or 1000
+        if data.get("lang") is None:
+            data["lang"] = "uz"
+        if data.get("ref_count") is None:
+            data["ref_count"] = 0
+        return data
 
 
 BOT_TEXTS = {
@@ -263,13 +277,14 @@ async def cmd_start(message: types.Message, command: CommandObject):
         message.from_user.first_name or "Manager",
         ref_id,
     )
-    lang = user.get("lang", "uz")
+    lang = user.get("lang") or "uz"
     t = BOT_TEXTS.get(lang, BOT_TEXTS["uz"])
+    tokens_val = user.get("tokens", 1000)
     inline_kb = InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text=t["open_btn"], web_app=WebAppInfo(url=WEBAPP_URL))]]
     )
     await message.answer(
-       t["welcome"].format(name=message.from_user.first_name, tokens=user.get("tokens", user.get("coins", 1000))),
+        t["welcome"].format(name=message.from_user.first_name, tokens=tokens_val),
         parse_mode="HTML",
         reply_markup=inline_kb,
     )
@@ -305,9 +320,9 @@ async def set_lang_cb(call: CallbackQuery):
 async def bot_profile(message: types.Message):
     user = await get_or_create_user(message.from_user.id)
     await message.answer(
-        f"👤 <b>{user['first_name']}</b>\n"
-        f"🪙 Token: <b>{user['tokens']}</b>\n"
-        f"👥 Referallar: <b>{user['ref_count']}</b>",
+        f"👤 <b>{user.get('first_name', 'Manager')}</b>\n"
+        f"🪙 Token: <b>{user.get('tokens', 1000)}</b>\n"
+        f"👥 Referallar: <b>{user.get('ref_count', 0)}</b>",
         parse_mode="HTML",
     )
 
@@ -333,11 +348,9 @@ async def admin_broadcast(message: types.Message):
     if not text_to_send and not reply:
         await message.answer("ℹ️ Ishlatish: <code>/send Xabar matni</code> yoki xabarga reply qilib <code>/send</code> yozing.", parse_mode="HTML")
         return
-
     async with db_pool.acquire() as conn:
         b_id = await conn.fetchval("INSERT INTO broadcasts DEFAULT VALUES RETURNING id")
         users = await conn.fetch("SELECT user_id FROM users")
-
     status_msg = await message.answer(f"📤 Xabar {len(users)} ta foydalanuvchiga yuborilmoqda...")
     sent = 0
     records = []
@@ -353,7 +366,6 @@ async def admin_broadcast(message: types.Message):
             await asyncio.sleep(0.04)
         except Exception:
             pass
-
     if records:
         async with db_pool.acquire() as conn:
             await conn.executemany(
@@ -378,7 +390,6 @@ async def admin_delete_last_broadcast(message: types.Message):
             await message.answer("❌ O'chirish uchun yuborilgan umumiy xabar topilmadi.")
             return
         msgs = await conn.fetch("SELECT chat_id, message_id FROM broadcast_messages WHERE broadcast_id = $1", last_b)
-
     status_msg = await message.answer(f"🗑 {len(msgs)} ta chatdan xabar o'chirilmoqda...")
     deleted = 0
     for row in msgs:
@@ -388,7 +399,6 @@ async def admin_delete_last_broadcast(message: types.Message):
             await asyncio.sleep(0.03)
         except Exception:
             pass
-
     async with db_pool.acquire() as conn:
         await conn.execute("DELETE FROM broadcasts WHERE id = $1", last_b)
     await status_msg.edit_text(f"✅ Oxirgi umumiy xabar <b>{deleted}</b> ta chatdan o'chirildi!", parse_mode="HTML")
@@ -468,7 +478,6 @@ def build_mini_app_html() -> str:
       padding: 4px 10px; border-radius: 7px; font-size: 11px;
     }}
     .live-card b {{ font-family: 'Rajdhani', sans-serif; color: var(--gold); font-size: 14px; }}
-
     .topbar {{
       display: flex; justify-content: space-between; align-items: center;
       padding: 10px 12px; background: rgba(9, 16, 38, 0.92);
@@ -489,7 +498,6 @@ def build_mini_app_html() -> str:
       width: 24px; height: 24px; border-radius: 7px; border: none; background: var(--green);
       color: #032215; font-weight: 900; font-size: 17px; cursor: pointer;
     }}
-
     .main-nav {{
       display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto;
       background: rgba(7, 13, 32, 0.85); border-bottom: 1px solid var(--border);
@@ -504,11 +512,9 @@ def build_mini_app_html() -> str:
       background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff;
       border-color: var(--cyan); box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
     }}
-
     .container {{ padding: 14px 12px; max-width: 640px; margin: 0 auto; }}
     .section {{ display: none; }}
     .section.active {{ display: block; }}
-
     .cases-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }}
     .case-card {{
       background: linear-gradient(155deg, #111f47 0%, #091128 100%);
@@ -529,7 +535,6 @@ def build_mini_app_html() -> str:
       font-family: 'Rajdhani', sans-serif; font-weight: 800; font-size: 14px;
       padding: 4px 12px; border-radius: 8px;
     }}
-
     .battle-box {{ background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }}
     .form-label {{ font-size: 12px; color: #94a3b8; margin: 10px 0 6px; display: block; font-weight: 700; }}
     select, input[type="text"] {{
@@ -551,7 +556,6 @@ def build_mini_app_html() -> str:
     .battle-arena {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }}
     .battle-slot {{ background: #081026; border: 1.5px solid #243663; border-radius: 14px; padding: 12px; text-align: center; }}
     .battle-slot.winner {{ border-color: var(--gold); box-shadow: 0 0 20px rgba(250, 204, 21, 0.35); }}
-
     .task-item {{
       display: flex; justify-content: space-between; align-items: center;
       background: var(--card); border: 1px solid var(--border);
@@ -563,7 +567,6 @@ def build_mini_app_html() -> str:
       font-size: 12px; cursor: pointer; background: var(--cyan); color: #04091a;
     }}
     .btn-small:disabled {{ opacity: 0.45; }}
-
     .sub-tabs {{ display: flex; gap: 8px; margin-bottom: 12px; }}
     .sub-tab {{
       flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
@@ -583,7 +586,6 @@ def build_mini_app_html() -> str:
       width: 100%; padding: 7px; border-radius: 8px; background: rgba(16, 185, 129, 0.2);
       border: 1px solid var(--green); color: #34d399; font-weight: 800; font-size: 11px; cursor: pointer;
     }}
-
     .modal {{
       display: none; position: fixed; inset: 0; background: rgba(3, 6, 16, 0.92);
       z-index: 100; align-items: center; justify-content: center; padding: 14px;
@@ -615,7 +617,6 @@ def build_mini_app_html() -> str:
     <div class="live-badge"><i></i>LIVE</div>
     <div class="ticker-move" id="live-ticker"></div>
   </div>
-
   <div class="topbar">
     <div class="logo">PACK<span>RUSH</span></div>
     <div class="right-controls">
@@ -630,7 +631,6 @@ def build_mini_app_html() -> str:
       </div>
     </div>
   </div>
-
   <div class="main-nav">
     <button class="nav-pill active" onclick="switchTab('cases', this)" data-i18n="nav_cases">📦 Keyslar (32)</button>
     <button class="nav-pill" onclick="switchTab('battle', this)" data-i18n="nav_battle">⚔️ Keys Battle</button>
@@ -638,12 +638,10 @@ def build_mini_app_html() -> str:
     <button class="nav-pill" onclick="switchTab('myplayers', this)" data-i18n="nav_my">⚽ O'yinchilarim</button>
     <button class="nav-pill" onclick="switchTab('catalog', this)" data-i18n="nav_cat">🃏 O'yinchilar</button>
   </div>
-
   <div class="container">
     <div class="section active" id="sec-cases">
       <div class="cases-grid" id="cases-grid"></div>
     </div>
-
     <div class="section" id="sec-battle">
       <div class="battle-box">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:20px;color:var(--gold);" data-i18n="battle_title">⚔️ KEYS BATTLE (2–4 O'yinchi)</h3>
@@ -660,7 +658,6 @@ def build_mini_app_html() -> str:
         <div class="battle-arena" id="battle-arena"></div>
       </div>
     </div>
-
     <div class="section" id="sec-bonus">
       <div class="task-item">
         <div>
@@ -698,7 +695,6 @@ def build_mini_app_html() -> str:
         </div>
       </div>
     </div>
-
     <div class="section" id="sec-myplayers">
       <div class="sub-tabs">
         <button class="sub-tab active" onclick="switchMySub('active', this)">✅ Mavjud (<span id="cnt-active">0</span>)</button>
@@ -706,13 +702,11 @@ def build_mini_app_html() -> str:
       </div>
       <div class="players-grid" id="my-players-grid"></div>
     </div>
-
     <div class="section" id="sec-catalog">
       <input type="text" id="search-player" oninput="filterCatalog()" placeholder="🔍 Futbolchi ismini yozing (Messi, Yamal, Husanov...)" style="margin-bottom:12px;" />
       <div class="players-grid" id="catalog-grid"></div>
     </div>
   </div>
-
   <div class="modal" id="case-modal">
     <div class="modal-box">
       <h3 id="m-case-title" style="font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--gold);">Keys</h3>
@@ -728,7 +722,6 @@ def build_mini_app_html() -> str:
       <div id="m-case-drops" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;"></div>
     </div>
   </div>
-
   <div class="modal" id="shop-modal">
     <div class="modal-box">
       <h3 style="font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--gold);margin-bottom:10px;" data-i18n="shop_title">🪙 Token Sotib Olish</h3>
@@ -736,25 +729,22 @@ def build_mini_app_html() -> str:
       <button class="btn-small" style="width:100%;margin-top:8px;background:#1e293b;color:#fff;padding:10px;" onclick="closeModal('shop-modal')">Yopish</button>
     </div>
   </div>
-
   <script>
-    const tg = window.Telegram?.WebApp;
+    var tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {{ tg.ready(); tg.expand(); }}
-    const user = tg?.initDataUnsafe?.user || {{ id: 123456789, first_name: "Manager", username: "player" }};
+    var user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {{ id: 123456789, first_name: "Manager", username: "player" }};
+    var allCases = {cases_json};
+    var allPlayers = {players_json};
+    var allPackages = {packages_json};
+    var currentLang = "uz";
+    var myActive = [];
+    var mySold = [];
+    var currentMyTab = "active";
+    var selectedCaseId = null;
+    var battleSeats = 3;
+    var botUsername = "packrush_bot";
 
-    const allCases = {cases_json};
-    const allPlayers = {players_json};
-    const allPackages = {packages_json};
-
-    let currentLang = "uz";
-    let myActive = [];
-    let mySold = [];
-    let currentMyTab = "active";
-    let selectedCaseId = null;
-    let battleSeats = 3;
-    let botUsername = "packrush_bot";
-
-    const I18N = {{
+    var I18N = {{
       uz: {{
         nav_cases: "📦 Keyslar (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuslar",
         nav_my: "⚽ O'yinchilarim", nav_cat: "🃏 O'yinchilar",
@@ -765,7 +755,7 @@ def build_mini_app_html() -> str:
         t_daily: "📅 Kunlik kirish bonusi", t_bio: "📝 Telegram Bio'ga bot havolasini qo'yish",
         t_sub: "📢 Homiy kanalga obuna bo'lish", t_ref: "👥 Do'stni taklif qilish",
         btn_claim: "Olish", btn_check: "Tekshirish", btn_copy: "Havola",
-        promo_title: "🎟 Promokod kiritish:", shop_title: "🪙 Token Sotib Olish",
+        promo_title: "🎟 Promokod kiritish:", shop_title: "🪙 Token Sotib Olish"
       }},
       ru: {{
         nav_cases: "📦 Кейсы (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Бонусы",
@@ -777,7 +767,7 @@ def build_mini_app_html() -> str:
         t_daily: "📅 Ежедневный бонус", t_bio: "📝 Ссылка на бота в Bio Telegram",
         t_sub: "📢 Подписка на канал спонсора", t_ref: "👥 Пригласить друга",
         btn_claim: "Забрать", btn_check: "Проверить", btn_copy: "Ссылка",
-        promo_title: "🎟 Ввести промокод:", shop_title: "🪙 Купить Токены",
+        promo_title: "🎟 Ввести промокод:", shop_title: "🪙 Купить Токены"
       }},
       en: {{
         nav_cases: "📦 Cases (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuses",
@@ -789,123 +779,99 @@ def build_mini_app_html() -> str:
         t_daily: "📅 Daily Login Bonus", t_bio: "📝 Put bot link in Telegram Bio",
         t_sub: "📢 Subscribe to Sponsor Channel", t_ref: "👥 Invite a Friend",
         btn_claim: "Claim", btn_check: "Verify", btn_copy: "Link",
-        promo_title: "🎟 Enter Promo Code:", shop_title: "🪙 Buy Tokens",
+        promo_title: "🎟 Enter Promo Code:", shop_title: "🪙 Buy Tokens"
       }}
     }};
 
     function setLang(lang, btn) {{
       currentLang = lang;
-      document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".lang-btn").forEach(function(b) {{ b.classList.remove("active"); }});
       btn.classList.add("active");
-      const dict = I18N[lang];
-      document.querySelectorAll("[data-i18n]").forEach(el => {{
-        const k = el.getAttribute("data-i18n");
+      var dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach(function(el) {{
+        var k = el.getAttribute("data-i18n");
         if (dict[k]) el.innerText = dict[k];
       }});
       fetch("/api/set-lang", {{
         method: "POST",
         headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, lang }})
-      }}).catch(() => {{}});
+        body: JSON.stringify({{ user_id: user.id, lang: lang }})
+      }}).catch(function() {{}});
     }}
 
     function switchTab(name, btn) {{
-      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      document.querySelectorAll(".nav-pill").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".section").forEach(function(s) {{ s.classList.remove("active"); }});
+      document.querySelectorAll(".nav-pill").forEach(function(p) {{ p.classList.remove("active"); }});
       document.getElementById("sec-" + name).classList.add("active");
       btn.classList.add("active");
     }}
 
     function switchMySub(status, btn) {{
       currentMyTab = status;
-      document.querySelectorAll(".sub-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".sub-tab").forEach(function(t) {{ t.classList.remove("active"); }});
       btn.classList.add("active");
       renderMyPlayers();
     }}
 
     function selectSeats(n, btn) {{
       battleSeats = n;
-      document.querySelectorAll(".seat-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".seat-btn").forEach(function(b) {{ b.classList.remove("active"); }});
       btn.classList.add("active");
     }}
 
     function renderLiveTicker() {{
-      const sample = [...allPlayers.slice(0, 12), ...allPlayers.slice(0, 12)];
-      document.getElementById("live-ticker").innerHTML = sample.map(p => `
-        <div class="live-card" style="border-left-color:${{p.color}}">
-          <b>${{p.ovr}}</b> <span>${{p.name}}</span> <span style="color:#38bdf8;">${{p.value}} 🪙</span>
-        </div>
-      `).join("");
+      var sample = allPlayers.slice(0, 12).concat(allPlayers.slice(0, 12));
+      document.getElementById("live-ticker").innerHTML = sample.map(function(p) {{
+        return '<div class="live-card" style="border-left-color:' + p.color + '"><b>' + p.ovr + '</b> <span>' + p.name + '</span> <span style="color:#38bdf8;">' + p.value + ' 🪙</span></div>';
+      }}).join("");
     }}
 
     function renderCases() {{
-      document.getElementById("cases-grid").innerHTML = allCases.map((c, idx) => `
-        <div class="case-card ${{idx >= 24 ? 'vip' : ''}}" onclick="openCaseModal('${{c.id}}')">
-          <div class="case-emoji">${{c.emoji}}</div>
-          <div class="case-name">${{c.title}}</div>
-          <div class="case-sub">${{c.sub}}</div>
-          <div class="case-price">🪙 ${{c.price}}</div>
-        </div>
-      `).join("");
+      document.getElementById("cases-grid").innerHTML = allCases.map(function(c, idx) {{
+        var cls = idx >= 24 ? "case-card vip" : "case-card";
+        return '<div class="' + cls + '" onclick="openCaseModal(\'' + c.id + '\')"><div class="case-emoji">' + c.emoji + '</div><div class="case-name">' + c.title + '</div><div class="case-sub">' + c.sub + '</div><div class="case-price">🪙 ' + c.price + '</div></div>';
+      }}).join("");
     }}
 
     function renderBattleSelect() {{
-      document.getElementById("battle-case-select").innerHTML = allCases.map(c =>
-        `<option value="${{c.id}}">${{c.emoji}} ${{c.title}} — ${{c.price}} Token</option>`
-      ).join("");
+      document.getElementById("battle-case-select").innerHTML = allCases.map(function(c) {{
+        return '<option value="' + c.id + '">' + c.emoji + ' ' + c.title + ' — ' + c.price + ' Token</option>';
+      }}).join("");
     }}
 
     function renderCatalog(list) {{
-      document.getElementById("catalog-grid").innerHTML = list.map(p => `
-        <div class="p-card" style="border-color:${{p.color}}">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="p-ovr" style="color:${{p.color}}">${{p.ovr}}</span>
-            <span class="p-pos">${{p.pos}} • ${{p.rarity}}</span>
-          </div>
-          <div class="p-name">${{p.name}}</div>
-          <div class="p-val">Qiymati: ${{p.value}} 🪙</div>
-        </div>
-      `).join("");
+      document.getElementById("catalog-grid").innerHTML = list.map(function(p) {{
+        return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + ' • ' + p.rarity + '</span></div><div class="p-name">' + p.name + '</div><div class="p-val">Qiymati: ' + p.value + ' 🪙</div></div>';
+      }}).join("");
     }}
 
     function filterCatalog() {{
-      const q = document.getElementById("search-player").value.toLowerCase().trim();
-      renderCatalog(allPlayers.filter(p => p.name.toLowerCase().includes(q) || p.pos.toLowerCase().includes(q)));
+      var q = document.getElementById("search-player").value.toLowerCase().trim();
+      renderCatalog(allPlayers.filter(function(p) {{
+        return p.name.toLowerCase().indexOf(q) !== -1 || p.pos.toLowerCase().indexOf(q) !== -1;
+      }}));
     }}
 
     function renderMyPlayers() {{
       document.getElementById("cnt-active").innerText = myActive.length;
       document.getElementById("cnt-sold").innerText = mySold.length;
-      const list = currentMyTab === "active" ? myActive : mySold;
+      var list = currentMyTab === "active" ? myActive : mySold;
       if (!list.length) {{
-        document.getElementById("my-players-grid").innerHTML = `<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu bo'limda hozircha o'yinchilar yo'q</p>`;
+        document.getElementById("my-players-grid").innerHTML = '<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu bo\'limda hozircha o\'yinchilar yo\'q</p>';
         return;
       }}
-      document.getElementById("my-players-grid").innerHTML = list.map(p => `
-        <div class="p-card" style="border-color:${{p.color}}">
-          <div style="display:flex;justify-content:space-between;">
-            <span class="p-ovr" style="color:${{p.color}}">${{p.ovr}}</span>
-            <span class="p-pos">${{p.pos}}</span>
-          </div>
-          <div class="p-name">${{p.player_name}}</div>
-          <div class="p-val">${{p.value}} 🪙</div>
-          ${{currentMyTab === "active"
-            ? `<button class="btn-sell" onclick="sellPlayer(${{p.id}}, ${{p.value}})">Sotish (+${{p.value}} 🪙)</button>`
-            : `<div style="font-size:11px;color:#94a3b8;text-align:center;">Sotilgan</div>`}}
-        </div>
-      `).join("");
+      document.getElementById("my-players-grid").innerHTML = list.map(function(p) {{
+        var actionBtn = currentMyTab === "active"
+          ? '<button class="btn-sell" onclick="sellPlayer(' + p.id + ', ' + p.value + ')">Sotish (+' + p.value + ' 🪙)</button>'
+          : '<div style="font-size:11px;color:#94a3b8;text-align:center;">Sotilgan</div>';
+        return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + '</span></div><div class="p-name">' + p.player_name + '</div><div class="p-val">' + p.value + ' 🪙</div>' + actionBtn + '</div>';
+      }}).join("");
     }}
 
     function renderPackages() {{
-      document.getElementById("packages-list").innerHTML = allPackages.map(pkg => `
-        <div class="pkg-card">
-          <div>
-            <b style="color:var(--gold);font-size:16px;">🪙 ${{pkg.tokens}} Token</b>
-            <div style="font-size:11px;color:#38bdf8;">${{pkg.tag}}</div>
-          </div>
-          <button class="btn-small" onclick="alert('To\\'lov uchun admin bilan bog\\'laning yoki Telegram Stars orqali to\\'lang: ${{pkg.price_uzs}}')">${{pkg.price_uzs}}</button>
-        </div>
-      `).join("");
+      document.getElementById("packages-list").innerHTML = allPackages.map(function(pkg) {{
+        return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" onclick="alert(\'To\\\'lov uchun admin bilan bog\\\'laning: ' + pkg.price_uzs + '\')">' + pkg.price_uzs + '</button></div>';
+      }}).join("");
     }}
 
     renderLiveTicker();
@@ -915,20 +881,20 @@ def build_mini_app_html() -> str:
     renderMyPlayers();
     renderPackages();
 
-    async function syncUser() {{
-      try {{
-        const res = await fetch(`/api/bootstrap/${{user.id}}?username=${{encodeURIComponent(user.username || "")}}&first_name=${{encodeURIComponent(user.first_name || "Manager")}}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        botUsername = data.bot_username || "packrush_bot";
-        document.getElementById("tokens").innerText = data.user.tokens;
-        document.getElementById("ref-count").innerText = data.user.ref_count;
-        if (data.user.bio_claimed) document.getElementById("btn-bio").disabled = true;
-        if (data.user.sub_claimed) document.getElementById("btn-sub").disabled = true;
-        myActive = data.active_players || [];
-        mySold = data.sold_players || [];
-        renderMyPlayers();
-      }} catch (e) {{}}
+    function syncUser() {{
+      fetch("/api/bootstrap/" + user.id + "?username=" + encodeURIComponent(user.username || "") + "&first_name=" + encodeURIComponent(user.first_name || "Manager"))
+        .then(function(res) {{ return res.ok ? res.json() : null; }})
+        .then(function(data) {{
+          if (!data) return;
+          botUsername = data.bot_username || "packrush_bot";
+          document.getElementById("tokens").innerText = data.user.tokens;
+          document.getElementById("ref-count").innerText = data.user.ref_count;
+          if (data.user.bio_claimed) document.getElementById("btn-bio").disabled = true;
+          if (data.user.sub_claimed) document.getElementById("btn-sub").disabled = true;
+          myActive = data.active_players || [];
+          mySold = data.sold_players || [];
+          renderMyPlayers();
+        }}).catch(function() {{}});
     }}
     syncUser();
 
@@ -937,152 +903,150 @@ def build_mini_app_html() -> str:
 
     function openCaseModal(cid) {{
       selectedCaseId = cid;
-      const c = allCases.find(x => x.id === cid);
-      document.getElementById("m-case-title").innerText = `${{c.emoji}} ${{c.title}} (${{c.price}} 🪙)`;
-      document.getElementById("m-case-drops").innerHTML = c.cards.map(p => `
-        <span style="font-size:11px;background:#081026;border:1px solid ${{p.color}};padding:3px 7px;border-radius:6px;">
-          <b>${{p.ovr}}</b> ${{p.name}} (${{p.value}}🪙)
-        </span>
-      `).join("");
-      const tape = document.getElementById("r-tape");
+      var c = allCases.find(function(x) {{ return x.id === cid; }});
+      document.getElementById("m-case-title").innerText = c.emoji + " " + c.title + " (" + c.price + " 🪙)";
+      document.getElementById("m-case-drops").innerHTML = c.cards.map(function(p) {{
+        return '<span style="font-size:11px;background:#081026;border:1px solid ' + p.color + ';padding:3px 7px;border-radius:6px;"><b>' + p.ovr + '</b> ' + p.name + ' (' + p.value + '🪙)</span>';
+      }}).join("");
+      var tape = document.getElementById("r-tape");
       tape.style.transition = "none";
       tape.style.transform = "translateX(0px)";
-      tape.innerHTML = Array.from({{length: 12}}, (_, i) => {{
-        const p = c.cards[i % c.cards.length];
-        return `<div class="r-item" style="border-bottom-color:${{p.color}}"><b style="color:${{p.color}};font-size:20px;">${{p.ovr}}</b><span style="font-size:10px;">${{p.name}}</span></div>`;
-      }}).join("");
+      var preview = [];
+      for (var i = 0; i < 12; i++) {{
+        var p = c.cards[i % c.cards.length];
+        preview.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
+      }}
+      tape.innerHTML = preview.join("");
       document.getElementById("case-modal").classList.add("open");
     }}
 
-    async function spinCase() {{
-      const btn = document.getElementById("btn-spin");
+    function spinCase() {{
+      var btn = document.getElementById("btn-spin");
       btn.disabled = true;
-      try {{
-        const res = await fetch("/api/open-case", {{
-          method: "POST",
-          headers: {{ "Content-Type": "application/json" }},
-          body: JSON.stringify({{ user_id: user.id, case_id: selectedCaseId }})
-        }});
-        const data = await res.json();
-        if (!res.ok) {{ alert(data.detail || "Xatolik"); btn.disabled = false; return; }}
-
-        const c = allCases.find(x => x.id === selectedCaseId);
-        const tape = document.getElementById("r-tape");
-        const winIdx = 32;
-        const items = [];
-        for (let i = 0; i < 40; i++) {{
-          const p = (i === winIdx) ? data.won_player : c.cards[Math.floor(Math.random() * c.cards.length)];
-          items.push(`<div class="r-item" style="border-bottom-color:${{p.color}}"><b style="color:${{p.color}};font-size:20px;">${{p.ovr}}</b><span style="font-size:10px;">${{p.name}}</span></div>`);
+      fetch("/api/open-case", {{
+        method: "POST",
+        headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify({{ user_id: user.id, case_id: selectedCaseId }})
+      }}).then(function(res) {{
+        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+      }}).then(function(resp) {{
+        if (!resp.ok) {{
+          alert(resp.data.detail || "Xatolik");
+          btn.disabled = false;
+          return;
+        }}
+        var data = resp.data;
+        var c = allCases.find(function(x) {{ return x.id === selectedCaseId; }});
+        var tape = document.getElementById("r-tape");
+        var winIdx = 32;
+        var items = [];
+        for (var i = 0; i < 40; i++) {{
+          var p = (i === winIdx) ? data.won_player : c.cards[Math.floor(Math.random() * c.cards.length)];
+          items.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
         }}
         tape.style.transition = "none";
         tape.style.transform = "translateX(0px)";
         tape.innerHTML = items.join("");
         void tape.offsetWidth;
-
-        const boxW = document.getElementById("r-box").offsetWidth;
-        const targetX = -(winIdx * 114 - boxW / 2 + 57);
+        var boxW = document.getElementById("r-box").offsetWidth;
+        var targetX = -(winIdx * 114 - boxW / 2 + 57);
         tape.style.transition = "transform 3.6s cubic-bezier(0.1, 0.85, 0.15, 1)";
-        tape.style.transform = `translateX(${{targetX}}px)`;
-
-        setTimeout(() => {{
+        tape.style.transform = "translateX(" + targetX + "px)";
+        setTimeout(function() {{
           document.getElementById("tokens").innerText = data.new_tokens;
           myActive.unshift(data.saved_row);
           renderMyPlayers();
-          tg?.HapticFeedback?.notificationOccurred("success");
-          alert(`🎉 Tabriklaymiz! Sizga ${{data.won_player.name}} (${{data.won_player.ovr}} OVR • ${{data.won_player.value}} 🪙) tushdi!`);
+          alert("🎉 Tabriklaymiz! Sizga " + data.won_player.name + " (" + data.won_player.ovr + " OVR • " + data.won_player.value + " 🪙) tushdi!");
           btn.disabled = false;
         }}, 3700);
-      }} catch (e) {{
-        btn.disabled = false;
-      }}
+      }}).catch(function() {{ btn.disabled = false; }});
     }}
 
-    async function startBattle() {{
-      const cid = document.getElementById("battle-case-select").value;
-      const btn = document.getElementById("btn-start-battle");
+    function startBattle() {{
+      var cid = document.getElementById("battle-case-select").value;
+      var btn = document.getElementById("btn-start-battle");
       btn.disabled = true;
-      try {{
-        const res = await fetch("/api/battle", {{
-          method: "POST",
-          headers: {{ "Content-Type": "application/json" }},
-          body: JSON.stringify({{ user_id: user.id, case_id: cid, seats: battleSeats }})
-        }});
-        const data = await res.json();
+      fetch("/api/battle", {{
+        method: "POST",
+        headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify({{ user_id: user.id, case_id: cid, seats: battleSeats }})
+      }}).then(function(res) {{
+        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+      }}).then(function(resp) {{
         btn.disabled = false;
-        if (!res.ok) {{ alert(data.detail || "Xatolik"); return; }}
-
+        if (!resp.ok) {{ alert(resp.data.detail || "Xatolik"); return; }}
+        var data = resp.data;
         document.getElementById("tokens").innerText = data.new_tokens;
-        document.getElementById("battle-arena").innerHTML = data.participants.map(pt => `
-          <div class="battle-slot ${{pt.is_winner ? 'winner' : ''}}">
-            <div style="font-size:12px;font-weight:800;color:${{pt.is_winner ? 'var(--gold)' : '#94a3b8'}};">
-              ${{pt.name}} ${{pt.is_winner ? '👑 G\\'OLIB' : ''}}
-            </div>
-            <div style="font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:800;color:${{pt.card.color}};margin:4px 0;">${{pt.card.ovr}}</div>
-            <div style="font-size:12px;font-weight:700;">${{pt.card.name}}</div>
-            <div style="font-size:11px;color:var(--green);margin-top:3px;">${{pt.card.value}} 🪙</div>
-          </div>
-        `).join("");
-
+        document.getElementById("battle-arena").innerHTML = data.participants.map(function(pt) {{
+          var cls = pt.is_winner ? "battle-slot winner" : "battle-slot";
+          var crown = pt.is_winner ? " 👑 G'OLIB" : "";
+          var col = pt.is_winner ? "var(--gold)" : "#94a3b8";
+          return '<div class="' + cls + '"><div style="font-size:12px;font-weight:800;color:' + col + ';">' + pt.name + crown + '</div><div style="font-family:\'Rajdhani\',sans-serif;font-size:26px;font-weight:800;color:' + pt.card.color + ';margin:4px 0;">' + pt.card.ovr + '</div><div style="font-size:12px;font-weight:700;">' + pt.card.name + '</div><div style="font-size:11px;color:var(--green);margin-top:3px;">' + pt.card.value + ' 🪙</div></div>';
+        }}).join("");
         if (data.user_won) {{
-          myActive = [...data.added_rows, ...myActive];
+          myActive = data.added_rows.concat(myActive);
           renderMyPlayers();
-          alert(`🏆 G'ALABA! Barcha ${{battleSeats}} ta o'yinchi sizning "O'yinchilarim" bo'limingizga qo'shildi!`);
+          alert("🏆 G'ALABA! Barcha " + battleSeats + " ta o'yinchi sizning O'yinchilarim bo'limingizga qo'shildi!");
         }} else {{
           alert("😔 Bu safar raqib qimmatroq karta tortdi. Yana urinib ko'ring!");
         }}
-      }} catch (e) {{
-        btn.disabled = false;
-      }}
+      }}).catch(function() {{ btn.disabled = false; }});
     }}
 
-    async function sellPlayer(rowId, val) {{
-      const res = await fetch("/api/sell-player", {{
+    function sellPlayer(rowId, val) {{
+      fetch("/api/sell-player", {{
         method: "POST",
         headers: {{ "Content-Type": "application/json" }},
         body: JSON.stringify({{ user_id: user.id, row_id: rowId }})
+      }}).then(function(res) {{
+        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+      }}).then(function(resp) {{
+        if (!resp.ok) return alert(resp.data.detail);
+        document.getElementById("tokens").innerText = resp.data.new_tokens;
+        var idx = myActive.findIndex(function(x) {{ return x.id === rowId; }});
+        if (idx > -1) {{
+          var item = myActive.splice(idx, 1)[0];
+          mySold.unshift(item);
+          renderMyPlayers();
+        }}
       }});
-      const data = await res.json();
-      if (!res.ok) return alert(data.detail);
-      document.getElementById("tokens").innerText = data.new_tokens;
-      const idx = myActive.findIndex(x => x.id === rowId);
-      if (idx > -1) {{
-        const [item] = myActive.splice(idx, 1);
-        mySold.unshift(item);
-        renderMyPlayers();
-      }}
     }}
 
-    async function claimTask(type) {{
-      const res = await fetch("/api/claim-task", {{
+    function claimTask(type) {{
+      fetch("/api/claim-task", {{
         method: "POST",
         headers: {{ "Content-Type": "application/json" }},
         body: JSON.stringify({{ user_id: user.id, task_type: type }})
+      }}).then(function(res) {{
+        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+      }}).then(function(resp) {{
+        if (!resp.ok) return alert(resp.data.detail);
+        document.getElementById("tokens").innerText = resp.data.new_tokens;
+        alert("✅ +" + resp.data.reward + " Token qo'shildi!");
+        syncUser();
       }});
-      const data = await res.json();
-      if (!res.ok) return alert(data.detail);
-      document.getElementById("tokens").innerText = data.new_tokens;
-      alert(`✅ +${{data.reward}} Token qo'shildi!`);
-      syncUser();
     }}
 
-    async function applyPromo() {{
-      const code = document.getElementById("promo-input").value.trim();
+    function applyPromo() {{
+      var code = document.getElementById("promo-input").value.trim();
       if (!code) return;
-      const res = await fetch("/api/promo", {{
+      fetch("/api/promo", {{
         method: "POST",
         headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, code }})
+        body: JSON.stringify({{ user_id: user.id, code: code }})
+      }}).then(function(res) {{
+        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+      }}).then(function(resp) {{
+        if (!resp.ok) return alert(resp.data.detail);
+        document.getElementById("tokens").innerText = resp.data.new_tokens;
+        document.getElementById("promo-input").value = "";
+        alert("🎉 Promokod faollashtirildi: +" + resp.data.reward + " Token!");
       }});
-      const data = await res.json();
-      if (!res.ok) return alert(data.detail);
-      document.getElementById("tokens").innerText = data.new_tokens;
-      document.getElementById("promo-input").value = "";
-      alert(`🎉 Promokod faollashtirildi: +${{data.reward}} Token!`);
     }}
 
     function copyRef() {{
-      const link = `https://t.me/${{botUsername}}?start=${{user.id}}`;
-      navigator.clipboard?.writeText(link);
+      var link = "https://t.me/" + botUsername + "?start=" + user.id;
+      if (navigator.clipboard) navigator.clipboard.writeText(link);
       alert("🔗 Referal havolangiz nusxalandi:\n" + link);
     }}
   </script>
@@ -1189,11 +1153,10 @@ async def api_open_case(req: OpenCaseReq):
     won = random.choices(case["cards"], weights=[c["weight"] for c in case["cards"]], k=1)[0]
     if not db_pool:
         return {"new_tokens": 900, "won_player": won, "saved_row": {"id": 1, "player_name": won["name"], **won}}
-
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             u = await conn.fetchrow("SELECT tokens FROM users WHERE user_id = $1 FOR UPDATE", req.user_id)
-            if not u or u["tokens"] < case["price"]:
+            if not u or (u["tokens"] or 0) < case["price"]:
                 raise HTTPException(400, "Token yetarli emas! Bonuslar orqali bepul token oling.")
             new_tokens = u["tokens"] - case["price"]
             await conn.execute("UPDATE users SET tokens = $1 WHERE user_id = $2", new_tokens, req.user_id)
@@ -1214,10 +1177,8 @@ async def api_battle(req: BattleReq):
     seats = max(2, min(4, req.seats))
     if not case:
         raise HTTPException(404, "Keys topilmadi")
-
     bot_names = ["Aziz_Pro", "Sardor_FC", "Bekzod_UZ", "Javohir_10"]
     random.shuffle(bot_names)
-
     participants = []
     for i in range(seats):
         card = random.choices(case["cards"], weights=[c["weight"] for c in case["cards"]], k=1)[0]
@@ -1227,23 +1188,19 @@ async def api_battle(req: BattleReq):
             "card": card,
             "is_winner": False,
         })
-
     winner_idx = max(range(seats), key=lambda idx: (participants[idx]["card"]["value"], participants[idx]["card"]["ovr"]))
     participants[winner_idx]["is_winner"] = True
     user_won = (winner_idx == 0)
-
     if not db_pool:
         return {"new_tokens": 500, "participants": participants, "user_won": user_won, "added_rows": []}
-
     added_rows = []
     async with db_pool.acquire() as conn:
         async with conn.transaction():
             u = await conn.fetchrow("SELECT tokens FROM users WHERE user_id = $1 FOR UPDATE", req.user_id)
-            if not u or u["tokens"] < case["price"]:
+            if not u or (u["tokens"] or 0) < case["price"]:
                 raise HTTPException(400, "Battle uchun token yetarli emas!")
             new_tokens = u["tokens"] - case["price"]
             await conn.execute("UPDATE users SET tokens = $1 WHERE user_id = $2", new_tokens, req.user_id)
-
             if user_won:
                 for pt in participants:
                     c = pt["card"]
@@ -1256,7 +1213,6 @@ async def api_battle(req: BattleReq):
                         req.user_id, c["id"], c["name"], c["ovr"], c["pos"], c["rarity"], c["value"], c["color"],
                     )
                     added_rows.append(dict(row))
-
     return {"new_tokens": new_tokens, "participants": participants, "user_won": user_won, "added_rows": added_rows}
 
 
@@ -1274,7 +1230,7 @@ async def api_sell_player(req: SellReq):
                 raise HTTPException(404, "O'yinchi topilmadi")
             await conn.execute("UPDATE user_players SET status = 'sold' WHERE id = $1", req.row_id)
             new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = tokens + $1 WHERE user_id = $2 RETURNING tokens",
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2 RETURNING tokens",
                 p["value"], req.user_id,
             )
     return {"new_tokens": new_tokens}
@@ -1290,11 +1246,11 @@ async def api_claim_task(req: TaskReq):
         if not u:
             raise HTTPException(404, "Foydalanuvchi topilmadi")
         if req.task_type == "daily":
-            if now - u["last_daily"] < 86400:
+            if now - (u["last_daily"] or 0) < 86400:
                 raise HTTPException(400, "Kunlik bonusni 24 soatda bir marta olish mumkin!")
             reward = 150
             new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = tokens + $1, last_daily = $2 WHERE user_id = $3 RETURNING tokens",
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, last_daily = $2 WHERE user_id = $3 RETURNING tokens",
                 reward, now, req.user_id,
             )
         elif req.task_type == "bio":
@@ -1302,7 +1258,7 @@ async def api_claim_task(req: TaskReq):
                 raise HTTPException(400, "Bio bonusi allaqachon olingan!")
             reward = 300
             new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = tokens + $1, bio_claimed = TRUE WHERE user_id = $2 RETURNING tokens",
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, bio_claimed = TRUE WHERE user_id = $2 RETURNING tokens",
                 reward, req.user_id,
             )
         elif req.task_type == "sub":
@@ -1310,7 +1266,7 @@ async def api_claim_task(req: TaskReq):
                 raise HTTPException(400, "Obuna bonusi allaqachon olingan!")
             reward = 200
             new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = tokens + $1, sub_claimed = TRUE WHERE user_id = $2 RETURNING tokens",
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, sub_claimed = TRUE WHERE user_id = $2 RETURNING tokens",
                 reward, req.user_id,
             )
         else:
@@ -1334,7 +1290,7 @@ async def api_promo(req: PromoReq):
             await conn.execute("INSERT INTO promo_uses (user_id, code) VALUES ($1, $2)", req.user_id, code)
             await conn.execute("UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1", code)
             new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = tokens + $1 WHERE user_id = $2 RETURNING tokens",
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2 RETURNING tokens",
                 p["reward"], req.user_id,
             )
     return {"new_tokens": new_tokens, "reward": p["reward"]}
