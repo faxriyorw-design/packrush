@@ -64,7 +64,7 @@ ALL_PLAYERS = [
     {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 1850, "color": "#ec4899"},
 ]
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
-
+ 
 RAW_CASES = [
     ("c01", "Starter Kickoff", "Boshlang'ich keys", 100, "🔥", ["p23", "p26", "p22", "p21", "p17"]),
     ("c02", "2000s Talents", "2000-yillar yoshlari", 150, "⚡", ["p23", "p22", "p18", "p17", "p12"]),
