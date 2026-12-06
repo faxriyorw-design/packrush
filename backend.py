@@ -269,7 +269,7 @@ async def cmd_start(message: types.Message, command: CommandObject):
         inline_keyboard=[[InlineKeyboardButton(text=t["open_btn"], web_app=WebAppInfo(url=WEBAPP_URL))]]
     )
     await message.answer(
-        t["welcome"].format(name=message.from_user.first_name, tokens=user["tokens"]),
+       t["welcome"].format(name=message.from_user.first_name, tokens=user.get("tokens", user.get("coins", 1000))),
         parse_mode="HTML",
         reply_markup=inline_kb,
     )
