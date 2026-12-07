@@ -66,7 +66,7 @@ ALL_PLAYERS = [
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
  
 RAW_CASES = [
-    ("c01", "Starter Kickoff", "Boshlang'ich keys", 100, "🔥", ["p23", "p26", "p22", "p21", "p17"]),
+    ("c01", "Starter Kickoff", "BoshlanG'ich keys", 100, "🔥", ["p23", "p26", "p22", "p21", "p17"]),
     ("c02", "2000s Talents", "2000-yillar yoshlari", 150, "⚡", ["p23", "p22", "p18", "p17", "p12"]),
     ("c03", "Uzbekistan Stars", "Milliy terma jamoa", 200, "🇺🇿", ["p23", "p21", "p20", "p19", "p15"]),
     ("c04", "Wonderkids Box", "Kelajak yulduzlari", 250, "🌟", ["p23", "p22", "p18", "p17", "p12"]),
@@ -75,7 +75,7 @@ RAW_CASES = [
     ("c07", "LaLiga Stars", "Ispaniya chempionati", 550, "🇪🇸", ["p22", "p18", "p16", "p15", "p12"]),
     ("c08", "Serie A Classics", "Italiya futboli", 650, "🇮🇹", ["p26", "p21", "p29", "p9", "p4"]),
     ("c09", "Bundesliga Power", "Nemis mashinasi", 750, "🇩🇪", ["p23", "p26", "p15", "p14", "p8"]),
-    ("c10", "Golden Boy Pack", "Golden Boy g'oliblari", 850, "🏅", ["p22", "p17", "p15", "p12", "p1"]),
+    ("c10", "Golden Boy Pack", "Golden Boy G'oliblari", 850, "🏅", ["p22", "p17", "p15", "p12", "p1"]),
     ("c11", "Speedsters Pack", "Eng tezkor hujumchilar", 950, "💨", ["p24", "p25", "p16", "p13", "p7"]),
     ("c12", "Midfield Maestros", "Maydon markazi ustalari", 1100, "🎯", ["p26", "p27", "p15", "p10", "p5"]),
     ("c13", "Wall of Defense", "Eng kuchli himoyachilar", 1250, "🛡️", ["p23", "p19", "p27", "p30", "p9"]),
@@ -92,10 +92,10 @@ RAW_CASES = [
     ("c24", "1980s Golden Era", "1980-yillar klassikasi", 4900, "👑", ["p9", "p8", "p5", "p4", "p3"]),
     ("c25", "1970s Total Football", "1970-yillar futboli", 5500, "🏛️", ["p9", "p8", "p4", "p3", "p7"]),
     ("c26", "World Cup Winners", "Jahon chempionlari", 6200, "🌍", ["p13", "p7", "p5", "p4", "p1"]),
-    ("c27", "Ballon d'Or Pack", "Oltin to'p sohiblari", 7000, "⚽", ["p27", "p29", "p6", "p2", "p1"]),
+    ("c27", "Ballon d'Or Pack", "Oltin tO'p sohiblari", 7000, "⚽", ["p27", "p29", "p6", "p2", "p1"]),
     ("c28", "Iconic Moment", "Tarixiy lahzalar", 8200, "💎", ["p10", "p28", "p11", "p7", "p2"]),
     ("c29", "Legend Pack", "Buyuk afsonalar", 9500, "🔥", ["p9", "p8", "p6", "p5", "p3"]),
-    ("c30", "Show Time Strikers", "Super to'purarlar", 11000, "💥", ["p14", "p13", "p28", "p7", "p2"]),
+    ("c30", "Show Time Strikers", "Super tO'purarlar", 11000, "💥", ["p14", "p13", "p28", "p7", "p2"]),
     ("c31", "Big Time 2015", "MSN & BBC davri", 13000, "👑", ["p11", "p6", "p7", "p2", "p1"]),
     ("c32", "GOAT Ultimate Box", "Tarixdagi eng buyuklar", 15000, "🐐", ["p5", "p4", "p3", "p2", "p1"]),
 ]
@@ -111,10 +111,10 @@ for cid, title, sub, price, emoji, pids in RAW_CASES:
     CASES[cid] = {"id": cid, "title": title, "sub": sub, "price": price, "emoji": emoji, "cards": cards}
 
 TOKEN_PACKAGES = [
-    {"id": "t1", "tokens": 500, "price_uzs": "9 000 so'm", "stars": 45, "tag": "START"},
-    {"id": "t2", "tokens": 1500, "price_uzs": "24 000 so'm", "stars": 120, "tag": "+15% BONUS"},
-    {"id": "t3", "tokens": 5000, "price_uzs": "69 000 so'm", "stars": 350, "tag": "🔥 XIT"},
-    {"id": "t4", "tokens": 15000, "price_uzs": "179 000 so'm", "stars": 900, "tag": "VIP PACK"},
+    {"id": "t1", "tokens": 500, "price_uzs": "9 000 sO'm", "stars": 45, "tag": "START"},
+    {"id": "t2", "tokens": 1500, "price_uzs": "24 000 sO'm", "stars": 120, "tag": "+15% BONUS"},
+    {"id": "t3", "tokens": 5000, "price_uzs": "69 000 sO'm", "stars": 350, "tag": "🔥 XIT"},
+    {"id": "t4", "tokens": 15000, "price_uzs": "179 000 sO'm", "stars": 900, "tag": "VIP PACK"},
 ]
 
 
@@ -228,12 +228,12 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
 BOT_TEXTS = {
     "uz": {
         "welcome": "⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {name}!\n\n🪙 Balansingiz: <b>{tokens} Token</b>\n🎁 32 ta keys, 3–4 kishilik Keys Battle va afsonaviy kartalar sizni kutmoqda!",
-        "open_btn": "⚽ PackRush o'yinini ochish",
+        "open_btn": "⚽ PackRush O'yinini ochish",
         "menu_play": "⚽ O'yinni ochish (Mini App)",
         "menu_profile": "👤 Profilim",
-        "menu_ref": "👥 Do'stlarni taklif qilish",
-        "menu_lang": "🌐 Tilni o'zgartirish (UZ/RU/EN)",
-        "lang_set": "✅ Bot tili <b>O'zbekcha</b>ga o'zgartirildi!",
+        "menu_ref": "👥 DO'stlarni taklif qilish",
+        "menu_lang": "🌐 Tilni O'zgartirish (UZ/RU/EN)",
+        "lang_set": "✅ Bot tili <b>O'zbekcha</b>ga O'zgartirildi!",
     },
     "ru": {
         "welcome": "⚽ Добро пожаловать в <b>PackRush — eFootball</b>, {name}!\n\n🪙 Ваш баланс: <b>{tokens} Токенов</b>\n🎁 32 кейса, Keys Battle на 3–4 игрока и легендарные карточки ждут вас!",
@@ -291,7 +291,7 @@ async def cmd_start(message: types.Message, command: CommandObject):
     await message.answer("👇", reply_markup=get_reply_kb(lang))
 
 
-@dp.message(F.text.in_(["🌐 Tilni o'zgartirish (UZ/RU/EN)", "🌐 Сменить язык (UZ/RU/EN)", "🌐 Change Language (UZ/RU/EN)"]))
+@dp.message(F.text.in_(["🌐 Tilni O'zgartirish (UZ/RU/EN)", "🌐 Сменить язык (UZ/RU/EN)", "🌐 Change Language (UZ/RU/EN)"]))
 async def choose_lang_msg(message: types.Message):
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -327,12 +327,12 @@ async def bot_profile(message: types.Message):
     )
 
 
-@dp.message(F.text.in_(["👥 Do'stlarni taklif qilish", "👥 Пригласить друзей", "👥 Invite Friends"]))
+@dp.message(F.text.in_(["👥 DO'stlarni taklif qilish", "👥 Пригласить друзей", "👥 Invite Friends"]))
 async def bot_ref(message: types.Message):
     me = await bot.get_me()
     link = f"https://t.me/{me.username}?start={message.from_user.id}"
     await message.answer(
-        f"👥 Har bir taklif qilingan do'st uchun <b>+250 Token</b> olasiz!\n\n🔗 Havolangiz:\n<code>{link}</code>",
+        f"👥 Har bir taklif qilingan dO'st uchun <b>+250 Token</b> olasiz!\n\n🔗 Havolangiz:\n<code>{link}</code>",
         parse_mode="HTML",
     )
 
@@ -390,7 +390,7 @@ async def admin_delete_last_broadcast(message: types.Message):
             await message.answer("❌ O'chirish uchun yuborilgan umumiy xabar topilmadi.")
             return
         msgs = await conn.fetch("SELECT chat_id, message_id FROM broadcast_messages WHERE broadcast_id = $1", last_b)
-    status_msg = await message.answer(f"🗑 {len(msgs)} ta chatdan xabar o'chirilmoqda...")
+    status_msg = await message.answer(f"🗑 {len(msgs)} ta chatdan xabar O'chirilmoqda...")
     deleted = 0
     for row in msgs:
         try:
@@ -401,7 +401,7 @@ async def admin_delete_last_broadcast(message: types.Message):
             pass
     async with db_pool.acquire() as conn:
         await conn.execute("DELETE FROM broadcasts WHERE id = $1", last_b)
-    await status_msg.edit_text(f"✅ Oxirgi umumiy xabar <b>{deleted}</b> ta chatdan o'chirildi!", parse_mode="HTML")
+    await status_msg.edit_text(f"✅ Oxirgi umumiy xabar <b>{deleted}</b> ta chatdan O'chirildi!", parse_mode="HTML")
 
 
 @dp.message(Command("promo"))
@@ -636,7 +636,7 @@ def build_mini_app_html() -> str:
     <button class="nav-pill" onclick="switchTab('battle', this)" data-i18n="nav_battle">⚔️ Keys Battle</button>
     <button class="nav-pill" onclick="switchTab('bonus', this)" data-i18n="nav_bonus">🎁 Bonuslar</button>
     <button class="nav-pill" onclick="switchTab('myplayers', this)" data-i18n="nav_my">⚽ O'yinchilarim</button>
-    <button class="nav-pill" onclick="switchTab('catalog', this)" data-i18n="nav_cat">🃏 O'yinchilar</button>
+    <button class="nav-pill" onclick="switchTab('cataloG', this)" data-i18n="nav_cat">🃏 O'yinchilar</button>
   </div>
   <div class="container">
     <div class="section active" id="sec-cases">
@@ -645,7 +645,7 @@ def build_mini_app_html() -> str:
     <div class="section" id="sec-battle">
       <div class="battle-box">
         <h3 style="font-family:'Rajdhani',sans-serif;font-size:20px;color:var(--gold);" data-i18n="battle_title">⚔️ KEYS BATTLE (2–4 O'yinchi)</h3>
-        <p style="font-size:12px;color:#94a3b8;margin-top:4px;" data-i18n="battle_desc">Keys tanlang va xona oching. Eng qimmat o'yinchi tushgan ishtirokchi barcha tushgan o'yinchilarni yutib oladi!</p>
+        <p style="font-size:12px;color:#94a3b8;margin-top:4px;" data-i18n="battle_desc">Keys tanlang va xona oching. Eng qimmat O'yinchi tushgan ishtirokchi barcha tushgan O'yinchilarni yutib oladi!</p>
         <label class="form-label" data-i18n="choose_case">Keysni tanlang:</label>
         <select id="battle-case-select"></select>
         <label class="form-label" data-i18n="choose_seats">O'yinchilar soni (max 4):</label>
@@ -668,22 +668,22 @@ def build_mini_app_html() -> str:
       </div>
       <div class="task-item">
         <div>
-          <b data-i18n="t_bio">📝 Telegram Bio'ga bot havolasini qo'yish</b>
+          <b data-i18n="t_bio">📝 Telegram BiO'ga bot havolasini qO'yish</b>
           <div class="task-reward">+300 Token (Bir martalik)</div>
         </div>
-        <button class="btn-small" id="btn-bio" onclick="claimTask('bio')" data-i18n="btn_check">Tekshirish</button>
+        <button class="btn-small" id="btn-bio" onclick="claimTask('biO')" data-i18n="btn_check">Tekshirish</button>
       </div>
       <div class="task-item">
         <div>
-          <b data-i18n="t_sub">📢 Homiy kanalga obuna bo'lish</b>
+          <b data-i18n="t_sub">📢 Homiy kanalga obuna bO'lish</b>
           <div class="task-reward">+200 Token</div>
         </div>
         <button class="btn-small" id="btn-sub" onclick="claimTask('sub')" data-i18n="btn_check">Tekshirish</button>
       </div>
       <div class="task-item">
         <div>
-          <b data-i18n="t_ref">👥 Do'stni taklif qilish</b>
-          <div class="task-reward">+250 Token • Do'stlar: <span id="ref-count">0</span></div>
+          <b data-i18n="t_ref">👥 DO'stni taklif qilish</b>
+          <div class="task-reward">+250 Token • DO'stlar: <span id="ref-count">0</span></div>
         </div>
         <button class="btn-small" onclick="copyRef()" data-i18n="btn_copy">Havola</button>
       </div>
@@ -749,11 +749,11 @@ def build_mini_app_html() -> str:
         nav_cases: "📦 Keyslar (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuslar",
         nav_my: "⚽ O'yinchilarim", nav_cat: "🃏 O'yinchilar",
         battle_title: "⚔️ KEYS BATTLE (2–4 O'yinchi)",
-        battle_desc: "Keys tanlang va xona oching. Eng qimmat o'yinchi tushgan ishtirokchi barcha tushgan o'yinchilarni yutib oladi!",
+        battle_desc: "Keys tanlang va xona oching. Eng qimmat O'yinchi tushgan ishtirokchi barcha tushgan O'yinchilarni yutib oladi!",
         choose_case: "Keysni tanlang:", choose_seats: "O'yinchilar soni (max 4):",
         start_battle: "⚔️ Xona ochish va Battle boshlash",
-        t_daily: "📅 Kunlik kirish bonusi", t_bio: "📝 Telegram Bio'ga bot havolasini qo'yish",
-        t_sub: "📢 Homiy kanalga obuna bo'lish", t_ref: "👥 Do'stni taklif qilish",
+        t_daily: "📅 Kunlik kirish bonusi", t_bio: "📝 Telegram BiO'ga bot havolasini qO'yish",
+        t_sub: "📢 Homiy kanalga obuna bO'lish", t_ref: "👥 DO'stni taklif qilish",
         btn_claim: "Olish", btn_check: "Tekshirish", btn_copy: "Havola",
         promo_title: "🎟 Promokod kiritish:", shop_title: "🪙 Token Sotib Olish"
       }},
@@ -829,7 +829,7 @@ def build_mini_app_html() -> str:
     function renderCases() {{
       document.getElementById("cases-grid").innerHTML = allCases.map(function(c, idx) {{
         var cls = idx >= 24 ? "case-card vip" : "case-card";
-        return '<div class="' + cls + '" onclick="openCaseModal(\'' + c.id + '\')"><div class="case-emoji">' + c.emoji + '</div><div class="case-name">' + c.title + '</div><div class="case-sub">' + c.sub + '</div><div class="case-price">🪙 ' + c.price + '</div></div>';
+        return '<div class="' + cls + '" onclick="openCaseModal('' + c.id + '')"><div class="case-emoji">' + c.emoji + '</div><div class="case-name">' + c.title + '</div><div class="case-sub">' + c.sub + '</div><div class="case-price">🪙 ' + c.price + '</div></div>';
       }}).join("");
     }}
 
@@ -857,7 +857,7 @@ def build_mini_app_html() -> str:
       document.getElementById("cnt-sold").innerText = mySold.length;
       var list = currentMyTab === "active" ? myActive : mySold;
       if (!list.length) {{
-        document.getElementById("my-players-grid").innerHTML = '<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu bo\'limda hozircha o\'yinchilar yo\'q</p>';
+        document.getElementById("my-players-grid").innerHTML = '<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu bO'limda hozircha O'yinchilar yO'q</p>';
         return;
       }}
       document.getElementById("my-players-grid").innerHTML = list.map(function(p) {{
@@ -870,7 +870,7 @@ def build_mini_app_html() -> str:
 
     function renderPackages() {{
       document.getElementById("packages-list").innerHTML = allPackages.map(function(pkg) {{
-        return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" onclick="alert(\'To\\\'lov uchun admin bilan bog\\\'laning: ' + pkg.price_uzs + '\')">' + pkg.price_uzs + '</button></div>';
+        return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" onclick="alert('TO'lov uchun admin bilan boG'laning: ' + pkg.price_uzs + '')">' + pkg.price_uzs + '</button></div>';
       }}).join("");
     }}
 
@@ -981,14 +981,14 @@ def build_mini_app_html() -> str:
           var cls = pt.is_winner ? "battle-slot winner" : "battle-slot";
           var crown = pt.is_winner ? " 👑 G'OLIB" : "";
           var col = pt.is_winner ? "var(--gold)" : "#94a3b8";
-          return '<div class="' + cls + '"><div style="font-size:12px;font-weight:800;color:' + col + ';">' + pt.name + crown + '</div><div style="font-family:\'Rajdhani\',sans-serif;font-size:26px;font-weight:800;color:' + pt.card.color + ';margin:4px 0;">' + pt.card.ovr + '</div><div style="font-size:12px;font-weight:700;">' + pt.card.name + '</div><div style="font-size:11px;color:var(--green);margin-top:3px;">' + pt.card.value + ' 🪙</div></div>';
+          return '<div class="' + cls + '"><div style="font-size:12px;font-weight:800;color:' + col + ';">' + pt.name + crown + '</div><div style="font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:800;color:' + pt.card.color + ';margin:4px 0;">' + pt.card.ovr + '</div><div style="font-size:12px;font-weight:700;">' + pt.card.name + '</div><div style="font-size:11px;color:var(--green);margin-top:3px;">' + pt.card.value + ' 🪙</div></div>';
         }}).join("");
         if (data.user_won) {{
           myActive = data.added_rows.concat(myActive);
           renderMyPlayers();
-          alert("🏆 G'ALABA! Barcha " + battleSeats + " ta o'yinchi sizning O'yinchilarim bo'limingizga qo'shildi!");
+          alert("🏆 G'ALABA! Barcha " + battleSeats + " ta O'yinchi sizning O'yinchilarim bO'limingizga qO'shildi!");
         }} else {{
-          alert("😔 Bu safar raqib qimmatroq karta tortdi. Yana urinib ko'ring!");
+          alert("😔 Bu safar raqib qimmatroq karta tortdi. Yana urinib kO'ring!");
         }}
       }}).catch(function() {{ btn.disabled = false; }});
     }}
@@ -1022,7 +1022,7 @@ def build_mini_app_html() -> str:
       }}).then(function(resp) {{
         if (!resp.ok) return alert(resp.data.detail);
         document.getElementById("tokens").innerText = resp.data.new_tokens;
-        alert("✅ +" + resp.data.reward + " Token qo'shildi!");
+        alert("✅ +" + resp.data.reward + " Token qO'shildi!");
         syncUser();
       }});
     }}
@@ -1270,7 +1270,7 @@ async def api_claim_task(req: TaskReq):
                 reward, req.user_id,
             )
         else:
-            raise HTTPException(400, "Noto'g'ri topshiriq")
+            raise HTTPException(400, "NotO'G'ri topshiriq")
     return {"new_tokens": new_tokens, "reward": reward}
 
 
