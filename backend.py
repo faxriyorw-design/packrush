@@ -636,7 +636,7 @@ def build_mini_app_html() -> str:
     <button class="nav-pill" onclick="switchTab('battle', this)" data-i18n="nav_battle">⚔️ Keys Battle</button>
     <button class="nav-pill" onclick="switchTab('bonus', this)" data-i18n="nav_bonus">🎁 Bonuslar</button>
     <button class="nav-pill" onclick="switchTab('myplayers', this)" data-i18n="nav_my">⚽ O'yinchilarim</button>
-    <button class="nav-pill" onclick="switchTab('cataloG', this)" data-i18n="nav_cat">🃏 O'yinchilar</button>
+    <button class="nav-pill" onclick="switchTab('catalog', this)" data-i18n="nav_cat">🃏 O'yinchilar</button>
   </div>
   <div class="container">
     <div class="section active" id="sec-cases">
@@ -671,7 +671,7 @@ def build_mini_app_html() -> str:
           <b data-i18n="t_bio">📝 Telegram BiO'ga bot havolasini qO'yish</b>
           <div class="task-reward">+300 Token (Bir martalik)</div>
         </div>
-        <button class="btn-small" id="btn-bio" onclick="claimTask('biO')" data-i18n="btn_check">Tekshirish</button>
+        <button class="btn-small" id="btn-bio" onclick="claimTask('bio')" data-i18n="btn_check">Tekshirish</button>
       </div>
       <div class="task-item">
         <div>
