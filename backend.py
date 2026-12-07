@@ -729,327 +729,314 @@ def build_mini_app_html() -> str:
       <button class="btn-small" style="width:100%;margin-top:8px;background:#1e293b;color:#fff;padding:10px;" onclick="closeModal('shop-modal')">Yopish</button>
     </div>
   </div>
-  <script>
-    var tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) {{ tg.ready(); tg.expand(); }}
-    var user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {{ id: 123456789, first_name: "Manager", username: "player" }};
-    var allCases = {cases_json};
-    var allPlayers = {players_json};
-    var allPackages = {packages_json};
-    var currentLang = "uz";
-    var myActive = [];
-    var mySold = [];
-    var currentMyTab = "active";
-    var selectedCaseId = null;
-    var battleSeats = 3;
-    var botUsername = "packrush_bot";
+<script>
+var tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {{ tg.ready(); tg.expand(); }}
+var user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {{ id: 123456789, first_name: "Manager", username: "player" }};
+var allCases = {cases_json};
+var allPlayers = {players_json};
+var allPackages = {packages_json};
+var currentLang = "uz";
+var myActive = [];
+var mySold = [];
+var currentMyTab = "active";
+var selectedCaseId = null;
+var battleSeats = 3;
+var botUsername = "packrush_bot";
 
-    var I18N = {{
-      uz: {{
-        nav_cases: "📦 Keyslar (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuslar",
-        nav_my: "⚽ O'yinchilarim", nav_cat: "🃏 O'yinchilar",
-        battle_title: "⚔️ KEYS BATTLE (2–4 O'yinchi)",
-        battle_desc: "Keys tanlang va xona oching. Eng qimmat O'yinchi tushgan ishtirokchi barcha tushgan O'yinchilarni yutib oladi!",
-        choose_case: "Keysni tanlang:", choose_seats: "O'yinchilar soni (max 4):",
-        start_battle: "⚔️ Xona ochish va Battle boshlash",
-        t_daily: "📅 Kunlik kirish bonusi", t_bio: "📝 Telegram BiO'ga bot havolasini qO'yish",
-        t_sub: "📢 Homiy kanalga obuna bO'lish", t_ref: "👥 DO'stni taklif qilish",
-        btn_claim: "Olish", btn_check: "Tekshirish", btn_copy: "Havola",
-        promo_title: "🎟 Promokod kiritish:", shop_title: "🪙 Token Sotib Olish"
-      }},
-      ru: {{
-        nav_cases: "📦 Кейсы (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Бонусы",
-        nav_my: "⚽ Мои игроки", nav_cat: "🃏 Игроки",
-        battle_title: "⚔️ KEYS BATTLE (2–4 Игрока)",
-        battle_desc: "Выберите кейс и создайте комнату. Игрок с самой дорогой карточкой забирает всех выпавших игроков!",
-        choose_case: "Выберите кейс:", choose_seats: "Количество игроков (макс 4):",
-        start_battle: "⚔️ Создать комнату и начать Battle",
-        t_daily: "📅 Ежедневный бонус", t_bio: "📝 Ссылка на бота в Bio Telegram",
-        t_sub: "📢 Подписка на канал спонсора", t_ref: "👥 Пригласить друга",
-        btn_claim: "Забрать", btn_check: "Проверить", btn_copy: "Ссылка",
-        promo_title: "🎟 Ввести промокод:", shop_title: "🪙 Купить Токены"
-      }},
-      en: {{
-        nav_cases: "📦 Cases (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuses",
-        nav_my: "⚽ My Players", nav_cat: "🃏 Players",
-        battle_title: "⚔️ KEYS BATTLE (2–4 Players)",
-        battle_desc: "Pick a case and open a room. The player who pulls the highest value card wins all dropped players!",
-        choose_case: "Choose a case:", choose_seats: "Number of players (max 4):",
-        start_battle: "⚔️ Create Room & Start Battle",
-        t_daily: "📅 Daily Login Bonus", t_bio: "📝 Put bot link in Telegram Bio",
-        t_sub: "📢 Subscribe to Sponsor Channel", t_ref: "👥 Invite a Friend",
-        btn_claim: "Claim", btn_check: "Verify", btn_copy: "Link",
-        promo_title: "🎟 Enter Promo Code:", shop_title: "🪙 Buy Tokens"
-      }}
-    }};
+var I18N = {{
+  uz: {{
+    nav_cases: "📦 Keyslar (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuslar", nav_my: "⚽ Oʻyinchilarim", nav_cat: "🃏 Oʻyinchilar",
+    battle_title: "⚔️ KEYS BATTLE (2–4 Oʻyinchi)", battle_desc: "Keys tanlang va xona oching. Eng qimmat oʻyinchi tushgan ishtirokchi barcha tushgan oʻyinchilarni yutib oladi!",
+    choose_case: "Keysni tanlang:", choose_seats: "Oʻyinchilar soni (max 4):", start_battle: "⚔️ Xona ochish va Battle boshlash",
+    t_daily: "📅 Kunlik kirish bonusi", t_bio: "📝 Telegram Bioʻga bot havolasini qoʻyish", t_sub: "📢 Homiy kanalga obuna boʻlish", t_ref: "👥 Doʻstni taklif qilish",
+    btn_claim: "Olish", btn_check: "Tekshirish", btn_copy: "Havola", promo_title: "🎟 Promokod kiritish:", shop_title: "🪙 Token Sotib Olish"
+  }},
+  ru: {{
+    nav_cases: "📦 Кейсы (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Бонусы", nav_my: "⚽ Мои игроки", nav_cat: "🃏 Игроки",
+    battle_title: "⚔️ KEYS BATTLE (2–4 Игрока)", battle_desc: "Выберите кейс и создайте комнату. Игрок с самой дорогой карточкой забирает всех выпавших игроков!",
+    choose_case: "Выберите кейс:", choose_seats: "Количество игроков (макс 4):", start_battle: "⚔️ Создать комнату и начать Battle",
+    t_daily: "📅 Ежедневный бонус", t_bio: "📝 Ссылка на бота в Bio Telegram", t_sub: "📢 Подписка на канал спонсора", t_ref: "👥 Пригласить друга",
+    btn_claim: "Забрать", btn_check: "Проверить", btn_copy: "Ссылка", promo_title: "🎟 Ввести промокод:", shop_title: "🪙 Купить Токены"
+  }},
+  en: {{
+    nav_cases: "📦 Cases (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuses", nav_my: "⚽ My Players", nav_cat: "🃏 Players",
+    battle_title: "⚔️ KEYS BATTLE (2–4 Players)", battle_desc: "Pick a case and open a room. The player who pulls the highest value card wins all dropped players!",
+    choose_case: "Choose a case:", choose_seats: "Number of players (max 4):", start_battle: "⚔️ Create Room & Start Battle",
+    t_daily: "📅 Daily Login Bonus", t_bio: "📝 Put bot link in Telegram Bio", t_sub: "📢 Subscribe to Sponsor Channel", t_ref: "👥 Invite a Friend",
+    btn_claim: "Claim", btn_check: "Verify", btn_copy: "Link", promo_title: "🎟 Enter Promo Code:", shop_title: "🪙 Buy Tokens"
+  }}
+}};
 
-    function setLang(lang, btn) {{
-      currentLang = lang;
-      document.querySelectorAll(".lang-btn").forEach(function(b) {{ b.classList.remove("active"); }});
-      btn.classList.add("active");
-      var dict = I18N[lang];
-      document.querySelectorAll("[data-i18n]").forEach(function(el) {{
-        var k = el.getAttribute("data-i18n");
-        if (dict[k]) el.innerText = dict[k];
-      }});
-      fetch("/api/set-lang", {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, lang: lang }})
-      }}).catch(function() {{}});
+function setLang(lang, btn) {{
+  currentLang = lang;
+  document.querySelectorAll(".lang-btn").forEach(function(b) {{ b.classList.remove("active"); }});
+  btn.classList.add("active");
+  var dict = I18N[lang];
+  document.querySelectorAll("[data-i18n]").forEach(function(el) {{
+    var k = el.getAttribute("data-i18n");
+    if (dict[k]) el.innerText = dict[k];
+  }});
+  fetch("/api/set-lang", {{
+    method: "POST",
+    headers: {{ "Content-Type": "application/json" }},
+    body: JSON.stringify({{ user_id: user.id, lang: lang }})
+  }}).catch(function() {{}});
+}}
+
+function switchTab(name, btn) {{
+  document.querySelectorAll(".section").forEach(function(s) {{ s.classList.remove("active"); }});
+  document.querySelectorAll(".nav-pill").forEach(function(p) {{ p.classList.remove("active"); }});
+  var sec = document.getElementById("sec-" + name);
+  if (sec) sec.classList.add("active");
+  btn.classList.add("active");
+}}
+
+function switchMySub(status, btn) {{
+  currentMyTab = status;
+  document.querySelectorAll(".sub-tab").forEach(function(t) {{ t.classList.remove("active"); }});
+  btn.classList.add("active");
+  renderMyPlayers();
+}}
+
+function selectSeats(n, btn) {{
+  battleSeats = n;
+  document.querySelectorAll(".seat-btn").forEach(function(b) {{ b.classList.remove("active"); }});
+  btn.classList.add("active");
+}}
+
+function renderLiveTicker() {{
+  var sample = allPlayers.slice(0, 12).concat(allPlayers.slice(0, 12));
+  document.getElementById("live-ticker").innerHTML = sample.map(function(p) {{
+    return '<div class="live-card" style="border-left-color:' + p.color + '"><b>' + p.ovr + '</b> <span>' + p.name + '</span> <span style="color:#38bdf8;">' + p.value + ' 🪙</span></div>';
+  }}).join("");
+}}
+
+function renderCases() {{
+  document.getElementById("cases-grid").innerHTML = allCases.map(function(c, idx) {{
+    var cls = idx >= 24 ? "case-card vip" : "case-card";
+    return '<div class="' + cls + '" data-cid="' + c.id + '" onclick="openCaseModal(this.dataset.cid)"><div class="case-emoji">' + c.emoji + '</div><div class="case-name">' + c.title + '</div><div class="case-sub">' + c.sub + '</div><div class="case-price">🪙 ' + c.price + '</div></div>';
+  }}).join("");
+}}
+
+function renderBattleSelect() {{
+  document.getElementById("battle-case-select").innerHTML = allCases.map(function(c) {{
+    return '<option value="' + c.id + '">' + c.emoji + ' ' + c.title + ' — ' + c.price + ' Token</option>';
+  }}).join("");
+}}
+
+function renderCatalog(list) {{
+  document.getElementById("catalog-grid").innerHTML = list.map(function(p) {{
+    return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + ' • ' + p.rarity + '</span></div><div class="p-name">' + p.name + '</div><div class="p-val">Qiymati: ' + p.value + ' 🪙</div></div>';
+  }}).join("");
+}}
+
+function filterCatalog() {{
+  var q = document.getElementById("search-player").value.toLowerCase().trim();
+  renderCatalog(allPlayers.filter(function(p) {{
+    return p.name.toLowerCase().indexOf(q) !== -1 || p.pos.toLowerCase().indexOf(q) !== -1;
+  }}));
+}}
+
+function renderMyPlayers() {{
+  document.getElementById("cnt-active").innerText = myActive.length;
+  document.getElementById("cnt-sold").innerText = mySold.length;
+  var list = currentMyTab === "active" ? myActive : mySold;
+  if (!list.length) {{
+    document.getElementById("my-players-grid").innerHTML = '<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu boʻlimda hozircha oʻyinchilar yoʻq</p>';
+    return;
+  }}
+  document.getElementById("my-players-grid").innerHTML = list.map(function(p) {{
+    var actionBtn = currentMyTab === "active"
+      ? '<button class="btn-sell" onclick="sellPlayer(' + p.id + ', ' + p.value + ')">Sotish (+' + p.value + ' 🪙)</button>'
+      : '<div style="font-size:11px;color:#94a3b8;text-align:center;">Sotilgan</div>';
+    return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + '</span></div><div class="p-name">' + p.player_name + '</div><div class="p-val">' + p.value + ' 🪙</div>' + actionBtn + '</div>';
+  }}).join("");
+}}
+
+function renderPackages() {{
+  document.getElementById("packages-list").innerHTML = allPackages.map(function(pkg) {{
+    return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" data-price="' + pkg.price_uzs + '" onclick="alert(\'Toʻlov uchun admin bilan bogʻlaning: \' + this.dataset.price)">' + pkg.price_uzs + '</button></div>';
+  }}).join("");
+}}
+
+renderLiveTicker();
+renderCases();
+renderBattleSelect();
+renderCatalog(allPlayers);
+renderMyPlayers();
+renderPackages();
+
+function syncUser() {{
+  fetch("/api/bootstrap/" + user.id + "?username=" + encodeURIComponent(user.username || "") + "&first_name=" + encodeURIComponent(user.first_name || "Manager"))
+    .then(function(res) {{ return res.ok ? res.json() : null; }})
+    .then(function(data) {{
+      if (!data) return;
+      botUsername = data.bot_username || "packrush_bot";
+      document.getElementById("tokens").innerText = data.user.tokens;
+      document.getElementById("ref-count").innerText = data.user.ref_count;
+      if (data.user.bio_claimed) document.getElementById("btn-bio").disabled = true;
+      if (data.user.sub_claimed) document.getElementById("btn-sub").disabled = true;
+      myActive = data.active_players || [];
+      mySold = data.sold_players || [];
+      renderMyPlayers();
+    }}).catch(function() {{}});
+}}
+syncUser();
+
+function openShop() {{ document.getElementById("shop-modal").classList.add("open"); }}
+function closeModal(id) {{ document.getElementById(id).classList.remove("open"); }}
+
+function openCaseModal(cid) {{
+  selectedCaseId = cid;
+  var c = allCases.find(function(x) {{ return x.id === cid; }});
+  if (!c) return;
+  document.getElementById("m-case-title").innerText = c.emoji + " " + c.title + " (" + c.price + " 🪙)";
+  document.getElementById("m-case-drops").innerHTML = c.cards.map(function(p) {{
+    return '<span style="font-size:11px;background:#081026;border:1px solid ' + p.color + ';padding:3px 7px;border-radius:6px;"><b>' + p.ovr + '</b> ' + p.name + ' (' + p.value + '🪙)</span>';
+  }}).join("");
+  var tape = document.getElementById("r-tape");
+  tape.style.transition = "none";
+  tape.style.transform = "translateX(0px)";
+  var preview = [];
+  for (var i = 0; i < 12; i++) {{
+    var p = c.cards[i % c.cards.length];
+    preview.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
+  }}
+  tape.innerHTML = preview.join("");
+  document.getElementById("case-modal").classList.add("open");
+}}
+
+function spinCase() {{
+  var btn = document.getElementById("btn-spin");
+  btn.disabled = true;
+  fetch("/api/open-case", {{
+    method: "POST",
+    headers: {{ "Content-Type": "application/json" }},
+    body: JSON.stringify({{ user_id: user.id, case_id: selectedCaseId }})
+  }}).then(function(res) {{
+    return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+  }}).then(function(resp) {{
+    if (!resp.ok) {{
+      alert(resp.data.detail || "Xatolik");
+      btn.disabled = false;
+      return;
     }}
-
-    function switchTab(name, btn) {{
-      document.querySelectorAll(".section").forEach(function(s) {{ s.classList.remove("active"); }});
-      document.querySelectorAll(".nav-pill").forEach(function(p) {{ p.classList.remove("active"); }});
-      document.getElementById("sec-" + name).classList.add("active");
-      btn.classList.add("active");
+    var data = resp.data;
+    var c = allCases.find(function(x) {{ return x.id === selectedCaseId; }});
+    var tape = document.getElementById("r-tape");
+    var winIdx = 32;
+    var items = [];
+    for (var i = 0; i < 40; i++) {{
+      var p = (i === winIdx) ? data.won_player : c.cards[Math.floor(Math.random() * c.cards.length)];
+      items.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
     }}
+    tape.style.transition = "none";
+    tape.style.transform = "translateX(0px)";
+    tape.innerHTML = items.join("");
+    void tape.offsetWidth;
+    var boxW = document.getElementById("r-box").offsetWidth;
+    var targetX = -(winIdx * 114 - boxW / 2 + 57);
+    tape.style.transition = "transform 3.6s cubic-bezier(0.1, 0.85, 0.15, 1)";
+    tape.style.transform = "translateX(" + targetX + "px)";
+    setTimeout(function() {{
+      document.getElementById("tokens").innerText = data.new_tokens;
+      myActive.unshift(data.saved_row);
+      renderMyPlayers();
+      alert("🎉 Tabriklaymiz! Sizga " + data.won_player.name + " (" + data.won_player.ovr + " OVR • " + data.won_player.value + " 🪙) tushdi!");
+      btn.disabled = false;
+    }}, 3700);
+  }}).catch(function() {{ btn.disabled = false; }});
+}}
 
-    function switchMySub(status, btn) {{
-      currentMyTab = status;
-      document.querySelectorAll(".sub-tab").forEach(function(t) {{ t.classList.remove("active"); }});
-      btn.classList.add("active");
+function startBattle() {{
+  var cid = document.getElementById("battle-case-select").value;
+  var btn = document.getElementById("btn-start-battle");
+  btn.disabled = true;
+  fetch("/api/battle", {{
+    method: "POST",
+    headers: {{ "Content-Type": "application/json" }},
+    body: JSON.stringify({{ user_id: user.id, case_id: cid, seats: battleSeats }})
+  }}).then(function(res) {{
+    return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+  }}).then(function(resp) {{
+    btn.disabled = false;
+    if (!resp.ok) {{ alert(resp.data.detail || "Xatolik"); return; }}
+    var data = resp.data;
+    document.getElementById("tokens").innerText = data.new_tokens;
+    document.getElementById("battle-arena").innerHTML = data.participants.map(function(pt) {{
+      var cls = pt.is_winner ? "battle-slot winner" : "battle-slot";
+      var crown = pt.is_winner ? " 👑 GʻOLIB" : "";
+      var col = pt.is_winner ? "var(--gold)" : "#94a3b8";
+      return '<div class="' + cls + '"><div style="font-size:12px;font-weight:800;color:' + col + ';">' + pt.name + crown + '</div><div style="font-family:Rajdhani,sans-serif;font-size:26px;font-weight:800;color:' + pt.card.color + ';margin:4px 0;">' + pt.card.ovr + '</div><div style="font-size:12px;font-weight:700;">' + pt.card.name + '</div><div style="font-size:11px;color:var(--green);margin-top:3px;">' + pt.card.value + ' 🪙</div></div>';
+    }}).join("");
+    if (data.user_won) {{
+      myActive = data.added_rows.concat(myActive);
+      renderMyPlayers();
+      alert("🏆 GʻALABA! Barcha " + battleSeats + " ta oʻyinchi sizning Oʻyinchilarim boʻlimingizga qoʻshildi!");
+    }} else {{
+      alert("😔 Bu safar raqib qimmatroq karta tortdi. Yana urinib koʻring!");
+    }}
+  }}).catch(function() {{ btn.disabled = false; }});
+}}
+
+function sellPlayer(rowId, val) {{
+  fetch("/api/sell-player", {{
+    method: "POST",
+    headers: {{ "Content-Type": "application/json" }},
+    body: JSON.stringify({{ user_id: user.id, row_id: rowId }})
+  }}).then(function(res) {{
+    return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+  }}).then(function(resp) {{
+    if (!resp.ok) return alert(resp.data.detail);
+    document.getElementById("tokens").innerText = resp.data.new_tokens;
+    var idx = myActive.findIndex(function(x) {{ return x.id === rowId; }});
+    if (idx > -1) {{
+      var item = myActive.splice(idx, 1)[0];
+      mySold.unshift(item);
       renderMyPlayers();
     }}
+  }});
+}}
 
-    function selectSeats(n, btn) {{
-      battleSeats = n;
-      document.querySelectorAll(".seat-btn").forEach(function(b) {{ b.classList.remove("active"); }});
-      btn.classList.add("active");
-    }}
-
-    function renderLiveTicker() {{
-      var sample = allPlayers.slice(0, 12).concat(allPlayers.slice(0, 12));
-      document.getElementById("live-ticker").innerHTML = sample.map(function(p) {{
-        return '<div class="live-card" style="border-left-color:' + p.color + '"><b>' + p.ovr + '</b> <span>' + p.name + '</span> <span style="color:#38bdf8;">' + p.value + ' 🪙</span></div>';
-      }}).join("");
-    }}
-
-    function renderCases() {{
-      document.getElementById("cases-grid").innerHTML = allCases.map(function(c, idx) {{
-        var cls = idx >= 24 ? "case-card vip" : "case-card";
-        return '<div class="' + cls + '" onclick="openCaseModal('' + c.id + '')"><div class="case-emoji">' + c.emoji + '</div><div class="case-name">' + c.title + '</div><div class="case-sub">' + c.sub + '</div><div class="case-price">🪙 ' + c.price + '</div></div>';
-      }}).join("");
-    }}
-
-    function renderBattleSelect() {{
-      document.getElementById("battle-case-select").innerHTML = allCases.map(function(c) {{
-        return '<option value="' + c.id + '">' + c.emoji + ' ' + c.title + ' — ' + c.price + ' Token</option>';
-      }}).join("");
-    }}
-
-    function renderCatalog(list) {{
-      document.getElementById("catalog-grid").innerHTML = list.map(function(p) {{
-        return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + ' • ' + p.rarity + '</span></div><div class="p-name">' + p.name + '</div><div class="p-val">Qiymati: ' + p.value + ' 🪙</div></div>';
-      }}).join("");
-    }}
-
-    function filterCatalog() {{
-      var q = document.getElementById("search-player").value.toLowerCase().trim();
-      renderCatalog(allPlayers.filter(function(p) {{
-        return p.name.toLowerCase().indexOf(q) !== -1 || p.pos.toLowerCase().indexOf(q) !== -1;
-      }}));
-    }}
-
-    function renderMyPlayers() {{
-      document.getElementById("cnt-active").innerText = myActive.length;
-      document.getElementById("cnt-sold").innerText = mySold.length;
-      var list = currentMyTab === "active" ? myActive : mySold;
-      if (!list.length) {{
-        document.getElementById("my-players-grid").innerHTML = '<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu bO'limda hozircha O'yinchilar yO'q</p>';
-        return;
-      }}
-      document.getElementById("my-players-grid").innerHTML = list.map(function(p) {{
-        var actionBtn = currentMyTab === "active"
-          ? '<button class="btn-sell" onclick="sellPlayer(' + p.id + ', ' + p.value + ')">Sotish (+' + p.value + ' 🪙)</button>'
-          : '<div style="font-size:11px;color:#94a3b8;text-align:center;">Sotilgan</div>';
-        return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + '</span></div><div class="p-name">' + p.player_name + '</div><div class="p-val">' + p.value + ' 🪙</div>' + actionBtn + '</div>';
-      }}).join("");
-    }}
-
-    function renderPackages() {{
-      document.getElementById("packages-list").innerHTML = allPackages.map(function(pkg) {{
-        return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" onclick="alert('TO'lov uchun admin bilan boG'laning: ' + pkg.price_uzs + '')">' + pkg.price_uzs + '</button></div>';
-      }}).join("");
-    }}
-
-    renderLiveTicker();
-    renderCases();
-    renderBattleSelect();
-    renderCatalog(allPlayers);
-    renderMyPlayers();
-    renderPackages();
-
-    function syncUser() {{
-      fetch("/api/bootstrap/" + user.id + "?username=" + encodeURIComponent(user.username || "") + "&first_name=" + encodeURIComponent(user.first_name || "Manager"))
-        .then(function(res) {{ return res.ok ? res.json() : null; }})
-        .then(function(data) {{
-          if (!data) return;
-          botUsername = data.bot_username || "packrush_bot";
-          document.getElementById("tokens").innerText = data.user.tokens;
-          document.getElementById("ref-count").innerText = data.user.ref_count;
-          if (data.user.bio_claimed) document.getElementById("btn-bio").disabled = true;
-          if (data.user.sub_claimed) document.getElementById("btn-sub").disabled = true;
-          myActive = data.active_players || [];
-          mySold = data.sold_players || [];
-          renderMyPlayers();
-        }}).catch(function() {{}});
-    }}
+function claimTask(type) {{
+  fetch("/api/claim-task", {{
+    method: "POST",
+    headers: {{ "Content-Type": "application/json" }},
+    body: JSON.stringify({{ user_id: user.id, task_type: type }})
+  }}).then(function(res) {{
+    return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+  }}).then(function(resp) {{
+    if (!resp.ok) return alert(resp.data.detail);
+    document.getElementById("tokens").innerText = resp.data.new_tokens;
+    alert("✅ +" + resp.data.reward + " Token qoʻshildi!");
     syncUser();
+  }});
+}}
 
-    function openShop() {{ document.getElementById("shop-modal").classList.add("open"); }}
-    function closeModal(id) {{ document.getElementById(id).classList.remove("open"); }}
+function applyPromo() {{
+  var code = document.getElementById("promo-input").value.trim();
+  if (!code) return;
+  fetch("/api/promo", {{
+    method: "POST",
+    headers: {{ "Content-Type": "application/json" }},
+    body: JSON.stringify({{ user_id: user.id, code: code }})
+  }}).then(function(res) {{
+    return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
+  }}).then(function(resp) {{
+    if (!resp.ok) return alert(resp.data.detail);
+    document.getElementById("tokens").innerText = resp.data.new_tokens;
+    document.getElementById("promo-input").value = "";
+    alert("🎉 Promokod faollashtirildi: +" + resp.data.reward + " Token!");
+  }});
+}}
 
-    function openCaseModal(cid) {{
-      selectedCaseId = cid;
-      var c = allCases.find(function(x) {{ return x.id === cid; }});
-      document.getElementById("m-case-title").innerText = c.emoji + " " + c.title + " (" + c.price + " 🪙)";
-      document.getElementById("m-case-drops").innerHTML = c.cards.map(function(p) {{
-        return '<span style="font-size:11px;background:#081026;border:1px solid ' + p.color + ';padding:3px 7px;border-radius:6px;"><b>' + p.ovr + '</b> ' + p.name + ' (' + p.value + '🪙)</span>';
-      }}).join("");
-      var tape = document.getElementById("r-tape");
-      tape.style.transition = "none";
-      tape.style.transform = "translateX(0px)";
-      var preview = [];
-      for (var i = 0; i < 12; i++) {{
-        var p = c.cards[i % c.cards.length];
-        preview.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
-      }}
-      tape.innerHTML = preview.join("");
-      document.getElementById("case-modal").classList.add("open");
-    }}
-
-    function spinCase() {{
-      var btn = document.getElementById("btn-spin");
-      btn.disabled = true;
-      fetch("/api/open-case", {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, case_id: selectedCaseId }})
-      }}).then(function(res) {{
-        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
-      }}).then(function(resp) {{
-        if (!resp.ok) {{
-          alert(resp.data.detail || "Xatolik");
-          btn.disabled = false;
-          return;
-        }}
-        var data = resp.data;
-        var c = allCases.find(function(x) {{ return x.id === selectedCaseId; }});
-        var tape = document.getElementById("r-tape");
-        var winIdx = 32;
-        var items = [];
-        for (var i = 0; i < 40; i++) {{
-          var p = (i === winIdx) ? data.won_player : c.cards[Math.floor(Math.random() * c.cards.length)];
-          items.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
-        }}
-        tape.style.transition = "none";
-        tape.style.transform = "translateX(0px)";
-        tape.innerHTML = items.join("");
-        void tape.offsetWidth;
-        var boxW = document.getElementById("r-box").offsetWidth;
-        var targetX = -(winIdx * 114 - boxW / 2 + 57);
-        tape.style.transition = "transform 3.6s cubic-bezier(0.1, 0.85, 0.15, 1)";
-        tape.style.transform = "translateX(" + targetX + "px)";
-        setTimeout(function() {{
-          document.getElementById("tokens").innerText = data.new_tokens;
-          myActive.unshift(data.saved_row);
-          renderMyPlayers();
-          alert("🎉 Tabriklaymiz! Sizga " + data.won_player.name + " (" + data.won_player.ovr + " OVR • " + data.won_player.value + " 🪙) tushdi!");
-          btn.disabled = false;
-        }}, 3700);
-      }}).catch(function() {{ btn.disabled = false; }});
-    }}
-
-    function startBattle() {{
-      var cid = document.getElementById("battle-case-select").value;
-      var btn = document.getElementById("btn-start-battle");
-      btn.disabled = true;
-      fetch("/api/battle", {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, case_id: cid, seats: battleSeats }})
-      }}).then(function(res) {{
-        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
-      }}).then(function(resp) {{
-        btn.disabled = false;
-        if (!resp.ok) {{ alert(resp.data.detail || "Xatolik"); return; }}
-        var data = resp.data;
-        document.getElementById("tokens").innerText = data.new_tokens;
-        document.getElementById("battle-arena").innerHTML = data.participants.map(function(pt) {{
-          var cls = pt.is_winner ? "battle-slot winner" : "battle-slot";
-          var crown = pt.is_winner ? " 👑 G'OLIB" : "";
-          var col = pt.is_winner ? "var(--gold)" : "#94a3b8";
-          return '<div class="' + cls + '"><div style="font-size:12px;font-weight:800;color:' + col + ';">' + pt.name + crown + '</div><div style="font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:800;color:' + pt.card.color + ';margin:4px 0;">' + pt.card.ovr + '</div><div style="font-size:12px;font-weight:700;">' + pt.card.name + '</div><div style="font-size:11px;color:var(--green);margin-top:3px;">' + pt.card.value + ' 🪙</div></div>';
-        }}).join("");
-        if (data.user_won) {{
-          myActive = data.added_rows.concat(myActive);
-          renderMyPlayers();
-          alert("🏆 G'ALABA! Barcha " + battleSeats + " ta O'yinchi sizning O'yinchilarim bO'limingizga qO'shildi!");
-        }} else {{
-          alert("😔 Bu safar raqib qimmatroq karta tortdi. Yana urinib kO'ring!");
-        }}
-      }}).catch(function() {{ btn.disabled = false; }});
-    }}
-
-    function sellPlayer(rowId, val) {{
-      fetch("/api/sell-player", {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, row_id: rowId }})
-      }}).then(function(res) {{
-        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
-      }}).then(function(resp) {{
-        if (!resp.ok) return alert(resp.data.detail);
-        document.getElementById("tokens").innerText = resp.data.new_tokens;
-        var idx = myActive.findIndex(function(x) {{ return x.id === rowId; }});
-        if (idx > -1) {{
-          var item = myActive.splice(idx, 1)[0];
-          mySold.unshift(item);
-          renderMyPlayers();
-        }}
-      }});
-    }}
-
-    function claimTask(type) {{
-      fetch("/api/claim-task", {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, task_type: type }})
-      }}).then(function(res) {{
-        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
-      }}).then(function(resp) {{
-        if (!resp.ok) return alert(resp.data.detail);
-        document.getElementById("tokens").innerText = resp.data.new_tokens;
-        alert("✅ +" + resp.data.reward + " Token qO'shildi!");
-        syncUser();
-      }});
-    }}
-
-    function applyPromo() {{
-      var code = document.getElementById("promo-input").value.trim();
-      if (!code) return;
-      fetch("/api/promo", {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify({{ user_id: user.id, code: code }})
-      }}).then(function(res) {{
-        return res.json().then(function(data) {{ return {{ ok: res.ok, data: data }}; }});
-      }}).then(function(resp) {{
-        if (!resp.ok) return alert(resp.data.detail);
-        document.getElementById("tokens").innerText = resp.data.new_tokens;
-        document.getElementById("promo-input").value = "";
-        alert("🎉 Promokod faollashtirildi: +" + resp.data.reward + " Token!");
-      }});
-    }}
-
-    function copyRef() {{
-      var link = "https://t.me/" + botUsername + "?start=" + user.id;
-      if (navigator.clipboard) navigator.clipboard.writeText(link);
-      alert("🔗 Referal havolangiz nusxalandi:\n" + link);
-    }}
-  </script>
+function copyRef() {{
+  var link = "https://t.me/" + botUsername + "?start=" + user.id;
+  if (navigator.clipboard) navigator.clipboard.writeText(link);
+  alert("🔗 Referal havolangiz nusxalandi:\\n" + link);
+}}
+</script>
 </body>
 </html>"""
 
