@@ -852,7 +852,7 @@ function renderMyPlayers() {
 
 function renderPackages() {
   document.getElementById("packages-list").innerHTML = allPackages.map(function(pkg) {
-    return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" data-price="' + pkg.price_uzs + '" onclick="alert(\'alert("Admin bilan boglaning: " + this.dataset.price) uchun admin bilan bogʻlaning: \' + this.dataset.price)">' + pkg.price_uzs + '</button></div>';
+    return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" data-price="' + pkg.price_uzs + '" onclick="alert('Admin bilan boglaning: ' + this.dataset.price)" uchun admin bilan bogʻlaning: \' + this.dataset.price)">' + pkg.price_uzs + '</button></div>';
   }).join("");
 }
 
