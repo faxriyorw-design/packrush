@@ -31,8 +31,7 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 db_pool: asyncpg.Pool | None = None
 
-IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
-
+IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets/players"
 ALL_PLAYERS = [
     {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15", "img": f"{IMG_BASE}/p1.jpg"},
     {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15", "img": f"{IMG_BASE}/p2.jpg"},
