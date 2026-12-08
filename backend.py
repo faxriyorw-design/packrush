@@ -31,37 +31,39 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 db_pool: asyncpg.Pool | None = None
 
+IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
+
 ALL_PLAYERS = [
-    {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15"},
-    {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15"},
-    {"id": "p3", "name": "Pelé (1970 King)", "ovr": 106, "pos": "SS", "rarity": "Big Time", "value": 4500, "color": "#facc15"},
-    {"id": "p4", "name": "D. Maradona (1986)", "ovr": 105, "pos": "AMF", "rarity": "Big Time", "value": 4000, "color": "#facc15"},
-    {"id": "p5", "name": "Z. Zidane (1998 WC)", "ovr": 104, "pos": "AMF", "rarity": "Epic", "value": 2800, "color": "#ec4899"},
-    {"id": "p6", "name": "Ronaldinho (2005)", "ovr": 104, "pos": "LWF", "rarity": "Epic", "value": 2700, "color": "#ec4899"},
-    {"id": "p7", "name": "Ronaldo Nazário (2002)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3800, "color": "#facc15"},
-    {"id": "p8", "name": "J. Cruyff (1974)", "ovr": 104, "pos": "SS", "rarity": "Epic", "value": 2600, "color": "#ec4899"},
-    {"id": "p9", "name": "P. Maldini (1994)", "ovr": 103, "pos": "CB", "rarity": "Epic", "value": 2200, "color": "#ec4899"},
-    {"id": "p10", "name": "D. Beckham (1999 UCL)", "ovr": 102, "pos": "RMF", "rarity": "Epic", "value": 1900, "color": "#ec4899"},
-    {"id": "p11", "name": "Neymar Jr (Santos 2011)", "ovr": 103, "pos": "LWF", "rarity": "Epic", "value": 2300, "color": "#ec4899"},
-    {"id": "p12", "name": "Lamine Yamal", "ovr": 102, "pos": "RWF", "rarity": "Epic", "value": 1800, "color": "#ec4899"},
-    {"id": "p13", "name": "K. Mbappé", "ovr": 102, "pos": "CF", "rarity": "Highlight", "value": 1400, "color": "#38bdf8"},
-    {"id": "p14", "name": "E. Haaland", "ovr": 101, "pos": "CF", "rarity": "Highlight", "value": 1250, "color": "#38bdf8"},
-    {"id": "p15", "name": "J. Bellingham", "ovr": 101, "pos": "AMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8"},
-    {"id": "p16", "name": "Vinícius Jr", "ovr": 101, "pos": "LWF", "rarity": "Highlight", "value": 1150, "color": "#38bdf8"},
-    {"id": "p17", "name": "Endrick", "ovr": 99, "pos": "CF", "rarity": "Trending", "value": 650, "color": "#10b981"},
-    {"id": "p18", "name": "Arda Güler", "ovr": 98, "pos": "AMF", "rarity": "Trending", "value": 520, "color": "#10b981"},
-    {"id": "p19", "name": "A. Husanov", "ovr": 97, "pos": "CB", "rarity": "Trending", "value": 480, "color": "#10b981"},
-    {"id": "p20", "name": "A. Fayzullayev", "ovr": 97, "pos": "AMF", "rarity": "Trending", "value": 450, "color": "#10b981"},
-    {"id": "p21", "name": "E. Shomurodov", "ovr": 96, "pos": "CF", "rarity": "Trending", "value": 360, "color": "#10b981"},
-    {"id": "p22", "name": "Gavi", "ovr": 96, "pos": "CMF", "rarity": "Trending", "value": 320, "color": "#10b981"},
-    {"id": "p23", "name": "Kobbie Mainoo", "ovr": 95, "pos": "CMF", "rarity": "Base", "value": 180, "color": "#94a3b8"},
-    {"id": "p24", "name": "B. Saka", "ovr": 98, "pos": "RWF", "rarity": "Highlight", "value": 580, "color": "#38bdf8"},
-    {"id": "p25", "name": "M. Salah", "ovr": 99, "pos": "RWF", "rarity": "Highlight", "value": 720, "color": "#38bdf8"},
-    {"id": "p26", "name": "K. De Bruyne", "ovr": 98, "pos": "AMF", "rarity": "Base", "value": 240, "color": "#94a3b8"},
-    {"id": "p27", "name": "Rodri", "ovr": 99, "pos": "DMF", "rarity": "Highlight", "value": 690, "color": "#38bdf8"},
-    {"id": "p28", "name": "T. Henry (2004)", "ovr": 103, "pos": "CF", "rarity": "Epic", "value": 2400, "color": "#ec4899"},
-    {"id": "p29", "name": "Kaká (2007)", "ovr": 103, "pos": "AMF", "rarity": "Epic", "value": 2350, "color": "#ec4899"},
-    {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 1850, "color": "#ec4899"},
+    {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15", "img": f"{IMG_BASE}/p1.jpg"},
+    {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15", "img": f"{IMG_BASE}/p2.jpg"},
+    {"id": "p3", "name": "Pelé (1970 King)", "ovr": 106, "pos": "SS", "rarity": "Big Time", "value": 4500, "color": "#facc15", "img": f"{IMG_BASE}/p3.jpg"},
+    {"id": "p4", "name": "D. Maradona (1986)", "ovr": 105, "pos": "AMF", "rarity": "Big Time", "value": 4000, "color": "#facc15", "img": f"{IMG_BASE}/p4.jpg"},
+    {"id": "p5", "name": "Z. Zidane (1998 WC)", "ovr": 104, "pos": "AMF", "rarity": "Epic", "value": 2800, "color": "#ec4899", "img": f"{IMG_BASE}/p5.jpg"},
+    {"id": "p6", "name": "Ronaldinho (2005)", "ovr": 104, "pos": "LWF", "rarity": "Epic", "value": 2700, "color": "#ec4899", "img": f"{IMG_BASE}/p6.jpg"},
+    {"id": "p7", "name": "Ronaldo Nazário (2002)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3800, "color": "#facc15", "img": f"{IMG_BASE}/p7.jpg"},
+    {"id": "p8", "name": "J. Cruyff (1974)", "ovr": 104, "pos": "SS", "rarity": "Epic", "value": 2600, "color": "#ec4899", "img": f"{IMG_BASE}/p8.jpg"},
+    {"id": "p9", "name": "P. Maldini (1994)", "ovr": 103, "pos": "CB", "rarity": "Epic", "value": 2200, "color": "#ec4899", "img": f"{IMG_BASE}/p9.jpg"},
+    {"id": "p10", "name": "D. Beckham (1999 UCL)", "ovr": 102, "pos": "RMF", "rarity": "Epic", "value": 1900, "color": "#ec4899", "img": f"{IMG_BASE}/p10.jpg"},
+    {"id": "p11", "name": "Neymar Jr (Santos 2011)", "ovr": 103, "pos": "LWF", "rarity": "Epic", "value": 2300, "color": "#ec4899", "img": f"{IMG_BASE}/p11.jpg"},
+    {"id": "p12", "name": "Lamine Yamal", "ovr": 102, "pos": "RWF", "rarity": "Epic", "value": 1800, "color": "#ec4899", "img": f"{IMG_BASE}/p12.jpg"},
+    {"id": "p13", "name": "K. Mbappé", "ovr": 102, "pos": "CF", "rarity": "Highlight", "value": 1400, "color": "#38bdf8", "img": f"{IMG_BASE}/p13.jpg"},
+    {"id": "p14", "name": "E. Haaland", "ovr": 101, "pos": "CF", "rarity": "Highlight", "value": 1250, "color": "#38bdf8", "img": f"{IMG_BASE}/p14.jpg"},
+    {"id": "p15", "name": "J. Bellingham", "ovr": 101, "pos": "AMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/p15.jpg"},
+    {"id": "p16", "name": "Vinícius Jr", "ovr": 101, "pos": "LWF", "rarity": "Highlight", "value": 1150, "color": "#38bdf8", "img": f"{IMG_BASE}/p16.jpg"},
+    {"id": "p17", "name": "Endrick", "ovr": 99, "pos": "CF", "rarity": "Trending", "value": 650, "color": "#10b981", "img": f"{IMG_BASE}/p17.jpg"},
+    {"id": "p18", "name": "Arda Güler", "ovr": 98, "pos": "AMF", "rarity": "Trending", "value": 520, "color": "#10b981", "img": f"{IMG_BASE}/p18.jpg"},
+    {"id": "p19", "name": "A. Husanov", "ovr": 97, "pos": "CB", "rarity": "Trending", "value": 480, "color": "#10b981", "img": f"{IMG_BASE}/p19.jpg"},
+    {"id": "p20", "name": "A. Fayzullayev", "ovr": 97, "pos": "AMF", "rarity": "Trending", "value": 450, "color": "#10b981", "img": f"{IMG_BASE}/p20.jpg"},
+    {"id": "p21", "name": "E. Shomurodov", "ovr": 96, "pos": "CF", "rarity": "Trending", "value": 360, "color": "#10b981", "img": f"{IMG_BASE}/p21.jpg"},
+    {"id": "p22", "name": "Gavi", "ovr": 96, "pos": "CMF", "rarity": "Trending", "value": 320, "color": "#10b981", "img": f"{IMG_BASE}/p22.jpg"},
+    {"id": "p23", "name": "Kobbie Mainoo", "ovr": 95, "pos": "CMF", "rarity": "Base", "value": 180, "color": "#94a3b8", "img": f"{IMG_BASE}/p23.jpg"},
+    {"id": "p24", "name": "B. Saka", "ovr": 98, "pos": "RWF", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": f"{IMG_BASE}/p24.jpg"},
+    {"id": "p25", "name": "M. Salah", "ovr": 99, "pos": "RWF", "rarity": "Highlight", "value": 720, "color": "#38bdf8", "img": f"{IMG_BASE}/p25.jpg"},
+    {"id": "p26", "name": "K. De Bruyne", "ovr": 98, "pos": "AMF", "rarity": "Base", "value": 240, "color": "#94a3b8", "img": f"{IMG_BASE}/p26.jpg"},
+    {"id": "p27", "name": "Rodri", "ovr": 99, "pos": "DMF", "rarity": "Highlight", "value": 690, "color": "#38bdf8", "img": f"{IMG_BASE}/p27.jpg"},
+    {"id": "p28", "name": "T. Henry (2004)", "ovr": 103, "pos": "CF", "rarity": "Epic", "value": 2400, "color": "#ec4899", "img": f"{IMG_BASE}/p28.jpg"},
+    {"id": "p29", "name": "Kaká (2007)", "ovr": 103, "pos": "AMF", "rarity": "Epic", "value": 2350, "color": "#ec4899", "img": f"{IMG_BASE}/p29.jpg"},
+    {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 1850, "color": "#ec4899", "img": f"{IMG_BASE}/p30.jpg"},
 ]
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 
@@ -428,861 +430,575 @@ async def admin_create_promo(message: types.Message):
                 uses,
             )
     await message.answer(f"✅ Promokod yaratildi: <code>{code}</code> — <b>{reward} Token</b> ({uses} ta odam uchun)", parse_mode="HTML")
-
-
 def build_mini_app_html() -> str:
-    html = """<!DOCTYPE html>
+    return """<!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PackRush — eFootball Arena</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700;800&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #050a18;
-      --card: rgba(14, 24, 52, 0.9);
-      --border: rgba(56, 189, 248, 0.22);
-      --cyan: #38bdf8;
-      --gold: #facc15;
-      --pink: #ec4899;
-      --green: #10b981;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 50% -10%, #102a6b 0%, #050a18 55%);
-      color: #f8fafc;
-      min-height: 100vh;
-      padding-bottom: 35px;
-    }
-    .live-strip {
-      display: flex; align-items: center; background: #080f24;
-      border-bottom: 1px solid var(--border); padding: 6px 0; overflow: hidden;
-    }
-    .live-badge {
-      background: #080f24; padding: 4px 10px; font-family: 'Rajdhani', sans-serif;
-      font-weight: 800; font-size: 12px; color: #10b981; display: flex; align-items: center; gap: 5px; z-index: 3;
-    }
-    .live-badge i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
-    .ticker-move { display: flex; gap: 8px; white-space: nowrap; animation: scrollLeft 30s linear infinite; }
-    @keyframes scrollLeft { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-    .live-card {
-      display: inline-flex; align-items: center; gap: 7px;
-      background: rgba(255, 255, 255, 0.06); border-left: 3px solid var(--gold);
-      padding: 4px 10px; border-radius: 7px; font-size: 11px;
-    }
-    .live-card b { font-family: 'Rajdhani', sans-serif; color: var(--gold); font-size: 14px; }
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 12px; background: rgba(9, 16, 38, 0.92);
-      border-bottom: 1px solid var(--border); gap: 8px;
-    }
-    .logo { font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 800; }
-    .logo span { color: var(--gold); }
-    .right-controls { display: flex; align-items: center; gap: 6px; }
-    .lang-switch { display: flex; background: #0d1736; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-    .lang-btn { background: none; border: none; color: #94a3b8; font-size: 10px; font-weight: 800; padding: 5px 6px; cursor: pointer; }
-    .lang-btn.active { background: var(--cyan); color: #04091a; }
-    .wallet-box {
-      display: flex; align-items: center; gap: 6px; background: #0d1736;
-      border: 1px solid rgba(250, 204, 21, 0.45); padding: 4px 6px 4px 10px;
-      border-radius: 10px; font-family: 'Rajdhani', sans-serif; font-weight: 800; font-size: 16px; color: var(--gold);
-    }
-    .btn-plus {
-      width: 24px; height: 24px; border-radius: 7px; border: none; background: var(--green);
-      color: #032215; font-weight: 900; font-size: 17px; cursor: pointer;
-    }
-    .main-nav {
-      display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto;
-      background: rgba(7, 13, 32, 0.85); border-bottom: 1px solid var(--border);
-    }
-    .main-nav::-webkit-scrollbar { display: none; }
-    .nav-pill {
-      white-space: nowrap; padding: 8px 13px; border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.08); background: #0e1836;
-      color: #94a3b8; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .nav-pill.active {
-      background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff;
-      border-color: var(--cyan); box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
-    }
-    .container { padding: 14px 12px; max-width: 640px; margin: 0 auto; }
-    .section { display: none; }
-    .section.active { display: block; }
-    .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .case-card {
-      background: linear-gradient(155deg, #111f47 0%, #091128 100%);
-      border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 15px;
-      padding: 12px; text-align: center; cursor: pointer;
-    }
-    .case-card:active { transform: scale(0.96); }
-    .case-card.vip {
-      border-color: rgba(250, 204, 21, 0.6);
-      background: linear-gradient(155deg, #3b1245 0%, #10193d 60%, #3d2c07 100%);
-    }
-    .case-emoji { font-size: 36px; margin: 4px 0; }
-    .case-name { font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 800; color: #fff; }
-    .case-sub { font-size: 11px; color: #8ba3d4; margin-bottom: 8px; }
-    .case-price {
-      display: inline-block; background: rgba(250, 204, 21, 0.16);
-      border: 1px solid rgba(250, 204, 21, 0.45); color: var(--gold);
-      font-family: 'Rajdhani', sans-serif; font-weight: 800; font-size: 14px;
-      padding: 4px 12px; border-radius: 8px;
-    }
-    .battle-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
-    .form-label { font-size: 12px; color: #94a3b8; margin: 10px 0 6px; display: block; font-weight: 700; }
-    select, input[type="text"] {
-      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #283b6b;
-      background: #081026; color: #fff; font-size: 13px; outline: none;
-    }
-    .seats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .seat-btn {
-      padding: 10px; border-radius: 10px; border: 1px solid #283b6b;
-      background: #081026; color: #cbd5e1; font-weight: 800; cursor: pointer;
-    }
-    .seat-btn.active { background: var(--gold); color: #050a18; border-color: var(--gold); }
-    .btn-action {
-      width: 100%; padding: 13px; border: none; border-radius: 12px;
-      font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 800;
-      text-transform: uppercase; cursor: pointer;
-      background: linear-gradient(90deg, #facc15, #f59e0b); color: #050a18;
-    }
-    .battle-arena { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
-    .battle-slot { background: #081026; border: 1.5px solid #243663; border-radius: 14px; padding: 12px; text-align: center; }
-    .battle-slot.winner { border-color: var(--gold); box-shadow: 0 0 20px rgba(250, 204, 21, 0.35); }
-    .task-item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 13px; margin-bottom: 10px; gap: 10px;
-    }
-    .task-reward { color: var(--green); font-size: 12px; font-weight: 800; margin-top: 3px; }
-    .btn-small {
-      padding: 8px 14px; border: none; border-radius: 9px; font-weight: 800;
-      font-size: 12px; cursor: pointer; background: var(--cyan); color: #04091a;
-    }
-    .btn-small:disabled { opacity: 0.45; }
-    .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-    .sub-tab {
-      flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0b1430; color: #94a3b8; font-weight: 800; font-size: 12px; cursor: pointer;
-    }
-    .sub-tab.active { background: var(--cyan); color: #04091a; }
-    .players-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .p-card {
-      background: linear-gradient(160deg, #12214a 0%, #080f24 100%);
-      border: 1.5px solid #28407a; border-radius: 14px; padding: 12px;
-    }
-    .p-ovr { font-family: 'Rajdhani', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; color: var(--gold); }
-    .p-pos { font-size: 11px; font-weight: 800; color: var(--cyan); }
-    .p-name { font-size: 13px; font-weight: 800; margin: 6px 0; }
-    .p-val { font-size: 12px; color: var(--green); font-weight: 700; margin-bottom: 8px; }
-    .btn-sell {
-      width: 100%; padding: 7px; border-radius: 8px; background: rgba(16, 185, 129, 0.2);
-      border: 1px solid var(--green); color: #34d399; font-weight: 800; font-size: 11px; cursor: pointer;
-    }
-    .modal {
-      display: none; position: fixed; inset: 0; background: rgba(3, 6, 16, 0.92);
-      z-index: 100; align-items: center; justify-content: center; padding: 14px;
-    }
-    .modal.open { display: flex; }
-    .modal-box {
-      background: #0d1736; border: 1px solid var(--cyan); border-radius: 20px;
-      width: 100%; max-width: 440px; padding: 18px; text-align: center; max-height: 90vh; overflow-y: auto;
-    }
-    .roulette-wrap {
-      position: relative; height: 125px; background: #060b1c; border: 2px solid #233666;
-      border-radius: 14px; overflow: hidden; margin: 14px 0;
-    }
-    .pointer { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: var(--gold); z-index: 5; }
-    .tape { display: flex; height: 100%; align-items: center; will-change: transform; }
-    .r-item {
-      min-width: 106px; height: 102px; margin: 0 4px; background: #111e42;
-      border-radius: 10px; padding: 8px; display: flex; flex-direction: column;
-      justify-content: space-between; border-bottom: 4px solid var(--gold);
-    }
-    .pkg-card {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #081026; border: 1px solid #263b70; border-radius: 12px; padding: 12px; margin-bottom: 8px; text-align: left;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>PackRush — eFootball Arena</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090d;
+    --surface: #11131a;
+    --surface-2: #181b25;
+    --border: rgba(255,255,255,0.07);
+    --text: #f8fafc;
+    --muted: #8b94a8;
+    --accent: #3b82f6;
+    --gold: #facc15;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 50% -10%, rgba(59,130,246,0.14), transparent 55%),
+      url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.025' stroke-width='1.2'%3E%3Ccircle cx='40' cy='40' r='16'/%3E%3Cpath d='M10 10h14v20H10zM56 50h14v20H56z'/%3E%3C/g%3E%3C/svg%3E");
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* LIVE TICKER (SHOT STYLE) */
+  .live-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    background: #0b0d13;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .live-badge {
+    writing-mode: vertical-rl; transform: rotate(180deg);
+    font-size: 10px; font-weight: 900; letter-spacing: 1px;
+    color: #22c55e; background: rgba(34,197,94,0.12);
+    padding: 8px 4px; border-radius: 6px; border: 1px solid rgba(34,197,94,0.25);
+  }
+  .live-track {
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  }
+  .live-track::-webkit-scrollbar { display: none; }
+  .live-card {
+    min-width: 82px; height: 86px; border-radius: 12px;
+    background: linear-gradient(180deg, #161923 0%, #0e1017 100%);
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding: 6px 4px; flex-shrink: 0;
+  }
+  .live-card img {
+    position: absolute; top: 4px; width: 54px; height: 54px;
+    object-fit: cover; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.15);
+  }
+  .live-card .ovr-tag {
+    position: absolute; top: 4px; left: 5px;
+    font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+    background: rgba(0,0,0,0.75);
+  }
+  .live-card .p-title {
+    position: relative; z-index: 2; font-size: 9.5px; font-weight: 700;
+    color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px;
+  }
+  .live-card .glow-line {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(11,13,19,0.85); backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 50;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    font-size: 20px; font-weight: 900; letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #fff, #93c5fd);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .online-pill {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; color: #94a3b8;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+  .wallet {
+    display: flex; align-items: center; gap: 8px;
+    background: #151822; border: 1px solid var(--border);
+    padding: 5px 6px 5px 12px; border-radius: 12px;
+  }
+  .bal { font-weight: 800; font-size: 14px; color: var(--gold); }
+  .plus-btn {
+    background: #22c55e; color: #052e16; border: none;
+    width: 26px; height: 26px; border-radius: 8px;
+    font-weight: 900; font-size: 16px; cursor: pointer;
+  }
+
+  /* NAV TABS */
+  .nav {
+    display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    background: transparent; border: none; color: var(--muted);
+    font-size: 12.5px; font-weight: 700; padding: 8px 12px;
+    border-radius: 10px; cursor: pointer; white-space: nowrap; transition: 0.2s;
+  }
+  .nav-btn.active {
+    color: #fff; background: #181c28;
+    box-shadow: inset 0 -2px 0 #3b82f6;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
+
+  /* HERO BANNER */
+  .hero-banner {
+    background: linear-gradient(135deg, #171c2c 0%, #0f121b 60%, #1e1b4b 100%);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 18px; padding: 16px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: relative; overflow: hidden;
+  }
+  .hero-banner h2 { font-size: 17px; font-weight: 900; margin-bottom: 4px; }
+  .hero-banner p { font-size: 12px; color: #94a3b8; }
+  .hero-cta {
+    background: linear-gradient(135deg, #facc15, #eab308);
+    color: #090a0f; border: none; padding: 10px 16px; border-radius: 12px;
+    font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+
+  /* CASES GRID (SHOT STYLE) */
+  .cases-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); gap: 12px;
+  }
+  .case-card {
+    background: linear-gradient(180deg, #151823 0%, #0d0f16 100%);
+    border: 1px solid var(--border);
+    border-radius: 18px; padding: 12px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    cursor: pointer; transition: transform 0.2s, border-color 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .case-card:hover { transform: translateY(-3px); border-color: rgba(250,204,21,0.45); }
+  .case-visual {
+    width: 100%; height: 112px; border-radius: 14px;
+    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(15,18,27,0.9));
+    display: flex; align-items: center; justify-content: center;
+    position: relative; margin-bottom: 10px;
+  }
+  .case-visual img.star-preview {
+    width: 78px; height: 78px; object-fit: cover; border-radius: 50%;
+    border: 2px solid rgba(250,204,21,0.5);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.65);
+  }
+  .case-emoji-badge {
+    position: absolute; bottom: 6px; right: 8px;
+    background: rgba(0,0,0,0.75); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px 6px; font-size: 14px;
+  }
+  .case-title { font-size: 13.5px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+  .case-sub { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .price-pill {
+    background: #1b2030; border: 1px solid rgba(250,204,21,0.25);
+    color: var(--gold); font-weight: 800; font-size: 12.5px;
+    padding: 6px 14px; border-radius: 10px; width: 100%;
+  }
+
+  /* EFOOTBALL PLAYER CARD */
+  .players-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
+  }
+  .ef-card {
+    border-radius: 16px; padding: 10px;
+    background: linear-gradient(160deg, #1a1e2e 0%, #0c0e14 100%);
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .ef-top {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    z-index: 2; margin-bottom: 4px;
+  }
+  .ef-ovr { font-size: 20px; font-weight: 900; line-height: 1; }
+  .ef-pos { font-size: 10px; font-weight: 800; opacity: 0.85; }
+  .ef-rarity {
+    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+    background: rgba(0,0,0,0.6); text-transform: uppercase;
+  }
+  .ef-avatar {
+    width: 88px; height: 88px; border-radius: 50%; object-fit: cover;
+    margin: 4px 0 8px; border: 2px solid rgba(255,255,255,0.2);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  .ef-name { font-size: 12px; font-weight: 800; text-align: center; margin-bottom: 6px; }
+  .sell-btn {
+    width: 100%; padding: 6px; border-radius: 8px; border: none;
+    background: rgba(239,68,68,0.16); color: #fca5a5;
+    font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+
+  /* MODAL & ROULETTE */
+  .modal {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 540px; background: #11141d;
+    border: 1px solid var(--border); border-radius: 22px; padding: 18px;
+  }
+  .roulette-wrap {
+    position: relative; overflow: hidden; height: 140px;
+    background: #090b10; border-radius: 14px; border: 1px solid var(--border);
+    margin: 14px 0;
+  }
+  .roulette-pin {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+    background: var(--gold); z-index: 10; box-shadow: 0 0 12px var(--gold);
+  }
+  .roulette-strip {
+    display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%;
+    transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1);
+  }
+  .r-item {
+    min-width: 104px; height: 118px; border-radius: 12px;
+    background: #151924; border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 6px; text-align: center; flex-shrink: 0;
+  }
+  .r-item img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; margin-bottom: 5px; }
+  .btn-primary {
+    width: 100%; padding: 13px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  }
+  .input-dark {
+    width: 100%; padding: 11px 12px; border-radius: 10px;
+    background: #0b0d13; border: 1px solid var(--border); color: #fff;
+    margin-bottom: 10px;
+  }
+</style>
 </head>
 <body>
-  <div class="live-strip">
-    <div class="live-badge"><i></i>LIVE</div>
-    <div class="ticker-move" id="live-ticker"></div>
+
+<div class="live-bar">
+  <div class="live-badge">LIVE</div>
+  <div class="live-track" id="liveTrack"></div>
+</div>
+
+<div class="header">
+  <div class="brand">
+    <div class="logo">PACK RUSH</div>
+    <div class="online-pill"><span class="dot"></span> <span id="onlineCnt">1 284</span></div>
   </div>
-  <div class="topbar">
-    <div class="logo">PACK<span>RUSH</span></div>
-    <div class="right-controls">
-      <div class="lang-switch">
-        <button class="lang-btn active" onclick="setLang('uz', this)">UZB</button>
-        <button class="lang-btn" onclick="setLang('ru', this)">RUS</button>
-        <button class="lang-btn" onclick="setLang('en', this)">ENG</button>
-      </div>
-      <div class="wallet-box">
-        <span>🪙 <span id="tokens">1000</span></span>
-        <button class="btn-plus" onclick="openShop()">+</button>
-      </div>
-    </div>
+  <div class="wallet">
+    <span class="bal">🪙 <span id="balVal">0</span></span>
+    <button class="plus-btn" onclick="switchTab('shop')">+</button>
   </div>
-  <div class="main-nav">
-    <button class="nav-pill active" onclick="switchTab('cases', this)" data-i18n="nav_cases">📦 Keyslar (32)</button>
-    <button class="nav-pill" onclick="switchTab('battle', this)" data-i18n="nav_battle">⚔️ Keys Battle</button>
-    <button class="nav-pill" onclick="switchTab('bonus', this)" data-i18n="nav_bonus">🎁 Bonuslar</button>
-    <button class="nav-pill" onclick="switchTab('myplayers', this)" data-i18n="nav_my">⚽ Oʻyinchilarim</button>
-    <button class="nav-pill" onclick="switchTab('catalog', this)" data-i18n="nav_cat">🃏 Oʻyinchilar</button>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" data-tab="cases" onclick="switchTab('cases')">📦 Keyslar (32)</button>
+  <button class="nav-btn" data-tab="battle" onclick="switchTab('battle')">⚔️ Keys Battle</button>
+  <button class="nav-btn" data-tab="bonus" onclick="switchTab('bonus')">🎁 Bonuslar</button>
+  <button class="nav-btn" data-tab="my" onclick="switchTab('my')">⚽ Oʻyinchilarim</button>
+  <button class="nav-btn" data-tab="all" onclick="switchTab('all')">🃏 Barcha kartalar</button>
+</div>
+
+<div class="container">
+  <!-- CASES -->
+  <div id="tab-cases" class="section active">
+    <div class="hero-banner">
+      <div>
+        <h2>🔥 eFootball Big Time & Epic Arena</h2>
+        <p>Har kunlik bepul bonus va afsonaviy oʻyinchilar toʻplami</p>
+      </div>
+      <button class="hero-cta" onclick="claimDaily()">🎁 Kunlik +250 🪙</button>
+    </div>
+    <div class="cases-grid" id="casesGrid"></div>
   </div>
-  <div class="container">
-    <div class="section active" id="sec-cases">
-      <div class="cases-grid" id="cases-grid"></div>
-    </div>
-    <div class="section" id="sec-battle">
-      <div class="battle-box">
-        <h3 style="font-family:'Rajdhani',sans-serif;font-size:20px;color:var(--gold);" data-i18n="battle_title">⚔️ KEYS BATTLE (2–4 Oʻyinchi)</h3>
-        <p style="font-size:12px;color:#94a3b8;margin-top:4px;" data-i18n="battle_desc">Keys tanlang va xona oching. Eng qimmat oʻyinchi tushgan ishtirokchi barcha tushgan oʻyinchilarni yutib oladi!</p>
-        <label class="form-label" data-i18n="choose_case">Keysni tanlang:</label>
-        <select id="battle-case-select"></select>
-        <label class="form-label" data-i18n="choose_seats">Oʻyinchilar soni (max 4):</label>
-        <div class="seats-row">
-          <button class="seat-btn" onclick="selectSeats(2, this)">2 Kishi</button>
-          <button class="seat-btn active" onclick="selectSeats(3, this)">3 Kishi</button>
-          <button class="seat-btn" onclick="selectSeats(4, this)">4 Kishi</button>
-        </div>
-        <button class="btn-action" id="btn-start-battle" onclick="startBattle()" data-i18n="start_battle">⚔️ Xona ochish va Battle boshlash</button>
-        <div class="battle-arena" id="battle-arena"></div>
-      </div>
-    </div>
-    <div class="section" id="sec-bonus">
-      <div class="task-item">
-        <div>
-          <b data-i18n="t_daily">📅 Kunlik kirish bonusi</b>
-          <div class="task-reward">+150 Token / 24h</div>
-        </div>
-        <button class="btn-small" onclick="claimTask('daily')" data-i18n="btn_claim">Olish</button>
-      </div>
-      <div class="task-item">
-        <div>
-          <b data-i18n="t_bio">📝 Telegram Bioʻga bot havolasini qoʻyish</b>
-          <div class="task-reward">+300 Token (Bir martalik)</div>
-        </div>
-        <button class="btn-small" id="btn-bio" onclick="claimTask('bio')" data-i18n="btn_check">Tekshirish</button>
-      </div>
-      <div class="task-item">
-        <div>
-          <b data-i18n="t_sub">📢 Homiy kanalga obuna boʻlish</b>
-          <div class="task-reward">+200 Token</div>
-        </div>
-        <button class="btn-small" id="btn-sub" onclick="claimTask('sub')" data-i18n="btn_check">Tekshirish</button>
-      </div>
-      <div class="task-item">
-        <div>
-          <b data-i18n="t_ref">👥 Doʻstni taklif qilish</b>
-          <div class="task-reward">+250 Token • Doʻstlar: <span id="ref-count">0</span></div>
-        </div>
-        <button class="btn-small" onclick="copyRef()" data-i18n="btn_copy">Havola</button>
-      </div>
-      <div class="battle-box" style="margin-top:12px;">
-        <b style="font-size:13px;" data-i18n="promo_title">🎟 Promokod kiritish:</b>
-        <div style="display:flex;gap:8px;margin-top:8px;">
-          <input type="text" id="promo-input" placeholder="KODNI YOZING..." />
-          <button class="btn-small" onclick="applyPromo()">OK</button>
-        </div>
-      </div>
-    </div>
-    <div class="section" id="sec-myplayers">
-      <div class="sub-tabs">
-        <button class="sub-tab active" onclick="switchMySub('active', this)">✅ Mavjud (<span id="cnt-active">0</span>)</button>
-        <button class="sub-tab" onclick="switchMySub('sold', this)">💰 Sotilgan (<span id="cnt-sold">0</span>)</button>
-      </div>
-      <div class="players-grid" id="my-players-grid"></div>
-    </div>
-    <div class="section" id="sec-catalog">
-      <input type="text" id="search-player" oninput="filterCatalog()" placeholder="🔍 Futbolchi ismini yozing (Messi, Yamal, Husanov...)" style="margin-bottom:12px;" />
-      <div class="players-grid" id="catalog-grid"></div>
+
+  <!-- BATTLE -->
+  <div id="tab-battle" class="section">
+    <div class="card-panel">
+      <h3 style="margin-bottom:6px;">⚔️ Keys Battle (1v1 Botga qarshi)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Kimning oʻyinchisi qimmatroq tushsa — ikkala kartani ham yutib oladi!</p>
+      <select id="battleCaseSelect" class="input-dark"></select>
+      <button class="btn-primary" onclick="startBattle()">⚔️ Battle boshlash</button>
+      <div id="battleResult" style="margin-top:14px;"></div>
     </div>
   </div>
-  <div class="modal" id="case-modal">
-    <div class="modal-box">
-      <h3 id="m-case-title" style="font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--gold);">Keys</h3>
-      <div class="roulette-wrap" id="r-box">
-        <div class="pointer"></div>
-        <div class="tape" id="r-tape"></div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn-action" id="btn-spin" onclick="spinCase()">Ochish</button>
-        <button class="btn-small" style="background:#1e293b;color:#fff;" onclick="closeModal('case-modal')">✕</button>
-      </div>
-      <div style="font-size:11px;color:#94a3b8;margin:12px 0 6px;">Keys ichidagi futbolchilar:</div>
-      <div id="m-case-drops" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;"></div>
+
+  <!-- BONUS -->
+  <div id="tab-bonus" class="section">
+    <div class="card-panel">
+      <h3>🎁 Kunlik bonus</h3>
+      <p style="font-size:12px;color:var(--muted);margin:6px 0 12px;">Har 24 soatda 250 token oling.</p>
+      <button class="btn-primary" onclick="claimDaily()">Bonusni olish (+250 🪙)</button>
+    </div>
+    <div class="card-panel">
+      <h3>🎟 Promokod</h3>
+      <input id="promoInput" class="input-dark" placeholder="Promokodni kiriting..." />
+      <button class="btn-primary" onclick="applyPromo()">Faollashtirish</button>
     </div>
   </div>
-  <div class="modal" id="shop-modal">
-    <div class="modal-box">
-      <h3 style="font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--gold);margin-bottom:10px;" data-i18n="shop_title">🪙 Token Sotib Olish</h3>
-      <div id="packages-list"></div>
-      <button class="btn-small" style="width:100%;margin-top:8px;background:#1e293b;color:#fff;padding:10px;" onclick="closeModal('shop-modal')">Yopish</button>
-    </div>
+
+  <!-- MY PLAYERS -->
+  <div id="tab-my" class="section">
+    <div class="players-grid" id="myPlayersGrid"></div>
   </div>
+
+  <!-- ALL PLAYERS -->
+  <div id="tab-all" class="section">
+    <div class="players-grid" id="allPlayersGrid"></div>
+  </div>
+
+  <!-- SHOP -->
+  <div id="tab-shop" class="section">
+    <div class="cases-grid" id="shopGrid"></div>
+  </div>
+</div>
+
+<!-- CASE OPEN MODAL -->
+<div class="modal" id="caseModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3 id="mTitle">Case</h3>
+      <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <div class="roulette-wrap">
+      <div class="roulette-pin"></div>
+      <div class="roulette-strip" id="rStrip"></div>
+    </div>
+    <div id="winBox" style="text-align:center;margin-bottom:12px;"></div>
+    <button class="btn-primary" id="spinBtn" onclick="spinCase()">Ochish</button>
+    <div id="caseContents" class="players-grid" style="margin-top:14px;max-height:210px;overflow-y:auto;"></div>
+  </div>
+</div>
+
 <script>
-var tg = window.Telegram && window.Telegram.WebApp;
+const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
-var user = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: 123456789, first_name: "Manager", username: "player" };
-var allCases = __CASES_JSON__;
-var allPlayers = __PLAYERS_JSON__;
-var allPackages = __PACKAGES_JSON__;
-var currentLang = "uz";
-var myActive = [];
-var mySold = [];
-var currentMyTab = "active";
-var selectedCaseId = null;
-var battleSeats = 3;
-var botUsername = "packrush_bot";
+const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
 
-var I18N = {
-  uz: {
-    nav_cases: "📦 Keyslar (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuslar", nav_my: "⚽ Oʻyinchilarim", nav_cat: "🃏 Oʻyinchilar",
-    battle_title: "⚔️ KEYS BATTLE (2–4 Oʻyinchi)", battle_desc: "Keys tanlang va xona oching. Eng qimmat oʻyinchi tushgan ishtirokchi barcha tushgan oʻyinchilarni yutib oladi!",
-    choose_case: "Keysni tanlang:", choose_seats: "Oʻyinchilar soni (max 4):", start_battle: "⚔️ Xona ochish va Battle boshlash",
-    t_daily: "📅 Kunlik kirish bonusi", t_bio: "📝 Telegram Bioʻga bot havolasini qoʻyish", t_sub: "📢 Homiy kanalga obuna boʻlish", t_ref: "👥 Doʻstni taklif qilish",
-    btn_claim: "Olish", btn_check: "Tekshirish", btn_copy: "Havola", promo_title: "🎟 Promokod kiritish:", shop_title: "🪙 Token Sotib Olish"
-  },
-  ru: {
-    nav_cases: "📦 Кейсы (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Бонусы", nav_my: "⚽ Мои игроки", nav_cat: "🃏 Игроки",
-    battle_title: "⚔️ KEYS BATTLE (2–4 Игрока)", battle_desc: "Выберите кейс и создайте комнату. Игрок с самой дорогой карточкой забирает всех выпавших игроков!",
-    choose_case: "Выберите кейс:", choose_seats: "Количество игроков (макс 4):", start_battle: "⚔️ Создать комнату и начать Battle",
-    t_daily: "📅 Ежедневный бонус", t_bio: "📝 Ссылка на бота в Bio Telegram", t_sub: "📢 Подписка на канал спонсора", t_ref: "👥 Пригласить друга",
-    btn_claim: "Забрать", btn_check: "Проверить", btn_copy: "Ссылка", promo_title: "🎟 Ввести промокод:", shop_title: "🪙 Купить Токены"
-  },
-  en: {
-    nav_cases: "📦 Cases (32)", nav_battle: "⚔️ Keys Battle", nav_bonus: "🎁 Bonuses", nav_my: "⚽ My Players", nav_cat: "🃏 Players",
-    battle_title: "⚔️ KEYS BATTLE (2–4 Players)", battle_desc: "Pick a case and open a room. The player who pulls the highest value card wins all dropped players!",
-    choose_case: "Choose a case:", choose_seats: "Number of players (max 4):", start_battle: "⚔️ Create Room & Start Battle",
-    t_daily: "📅 Daily Login Bonus", t_bio: "📝 Put bot link in Telegram Bio", t_sub: "📢 Subscribe to Sponsor Channel", t_ref: "👥 Invite a Friend",
-    btn_claim: "Claim", btn_check: "Verify", btn_copy: "Link", promo_title: "🎟 Enter Promo Code:", shop_title: "🪙 Buy Tokens"
-  }
-};
+let STATE = { cases: [], players: [], packages: [], me: { tokens: 0, inventory: [] } };
+let currentCase = null;
 
-function setLang(lang, btn) {
-  currentLang = lang;
-  document.querySelectorAll(".lang-btn").forEach(function(b) { b.classList.remove("active"); });
-  btn.classList.add("active");
-  var dict = I18N[lang];
-  document.querySelectorAll("[data-i18n]").forEach(function(el) {
-    var k = el.getAttribute("data-i18n");
-    if (dict[k]) el.innerText = dict[k];
-  });
-  fetch("/api/set-lang", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, lang: lang })
-  }).catch(function() {});
+async function api(path, body = null) {
+  const opts = body
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : { method: "GET" };
+  const res = await fetch(path, opts);
+  return res.json();
 }
 
-function switchTab(name, btn) {
-  document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
-  document.querySelectorAll(".nav-pill").forEach(function(p) { p.classList.remove("active"); });
-  var sec = document.getElementById("sec-" + name);
-  if (sec) sec.classList.add("active");
-  btn.classList.add("active");
+async function init() {
+  const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
+  STATE = data;
+  renderAll();
 }
 
-function switchMySub(status, btn) {
-  currentMyTab = status;
-  document.querySelectorAll(".sub-tab").forEach(function(t) { t.classList.remove("active"); });
-  btn.classList.add("active");
-  renderMyPlayers();
-}
+function renderAll() {
+  document.getElementById("balVal").textContent = STATE.me.tokens;
 
-function selectSeats(n, btn) {
-  battleSeats = n;
-  document.querySelectorAll(".seat-btn").forEach(function(b) { b.classList.remove("active"); });
-  btn.classList.add("active");
-}
+  // LIVE BAR
+  const liveTrack = document.getElementById("liveTrack");
+  const topPlayers = [...STATE.players].slice(0, 14);
+  liveTrack.innerHTML = [...topPlayers, ...topPlayers].map(p => `
+    <div class="live-card">
+      <span class="ovr-tag" style="color:${p.color}">${p.ovr}</span>
+      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div class="p-title">${p.name.split('(')[0]}</div>
+      <div class="glow-line" style="background:${p.color};box-shadow:0 0 10px ${p.color}"></div>
+    </div>
+  `).join("");
 
-function renderLiveTicker() {
-  var sample = allPlayers.slice(0, 12).concat(allPlayers.slice(0, 12));
-  document.getElementById("live-ticker").innerHTML = sample.map(function(p) {
-    return '<div class="live-card" style="border-left-color:' + p.color + '"><b>' + p.ovr + '</b> <span>' + p.name + '</span> <span style="color:#38bdf8;">' + p.value + ' 🪙</span></div>';
+  // CASES
+  document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
+    const star = c.cards[c.cards.length - 1];
+    return `
+      <div class="case-card" onclick="openCaseModal('${c.id}')">
+        <div class="case-visual">
+          <img class="star-preview" src="${star.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+          <span class="case-emoji-badge">${c.emoji}</span>
+        </div>
+        <div class="case-title">${c.title}</div>
+        <div class="case-sub">${c.sub}</div>
+        <div class="price-pill">🪙 ${c.price}</div>
+      </div>
+    `;
   }).join("");
+
+  // BATTLE SELECT
+  document.getElementById("battleCaseSelect").innerHTML = STATE.cases.map(c =>
+    `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
+  ).join("");
+
+  // MY PLAYERS
+  const inv = STATE.me.inventory || [];
+  document.getElementById("myPlayersGrid").innerHTML = inv.length
+    ? inv.map(item => renderPlayerCard(item, true)).join("")
+    : `<p style="color:var(--muted);">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
+
+  // ALL PLAYERS
+  document.getElementById("allPlayersGrid").innerHTML = STATE.players.map(p => renderPlayerCard(p, false)).join("");
+
+  // SHOP
+  document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
+    <div class="case-card" onclick="buyTokens('${pkg.id}')">
+      <div style="font-size:11px;font-weight:900;color:#22c55e;margin-bottom:6px;">${pkg.tag}</div>
+      <div class="case-title">🪙 ${pkg.tokens} Token</div>
+      <div class="case-sub">${pkg.price_uzs} / ⭐ ${pkg.stars}</div>
+      <div class="price-pill">Sotib olish</div>
+    </div>
+  `).join("");
 }
 
-function renderCases() {
-  document.getElementById("cases-grid").innerHTML = allCases.map(function(c, idx) {
-    var cls = idx >= 24 ? "case-card vip" : "case-card";
-    return '<div class="' + cls + '" data-cid="' + c.id + '" onclick="openCaseModal(this.dataset.cid)"><div class="case-emoji">' + c.emoji + '</div><div class="case-name">' + c.title + '</div><div class="case-sub">' + c.sub + '</div><div class="case-price">🪙 ' + c.price + '</div></div>';
-  }).join("");
+function renderPlayerCard(p, canSell) {
+  return `
+    <div class="ef-card" style="border-color:${p.color}55;box-shadow:inset 0 0 24px ${p.color}18;">
+      <div class="ef-top">
+        <div>
+          <div class="ef-ovr" style="color:${p.color}">${p.ovr}</div>
+          <div class="ef-pos">${p.pos}</div>
+        </div>
+        <span class="ef-rarity" style="color:${p.color}">${p.rarity}</span>
+      </div>
+      <img class="ef-avatar" src="${p.img}" style="border-color:${p.color}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div class="ef-name">${p.name}</div>
+      ${canSell
+        ? `<button class="sell-btn" onclick="sellPlayer(${p.inv_id})">Sotish (+${p.value} 🪙)</button>`
+        : `<div style="font-size:11px;color:var(--gold);font-weight:800;">🪙 ${p.value}</div>`}
+    </div>
+  `;
 }
 
-function renderBattleSelect() {
-  document.getElementById("battle-case-select").innerHTML = allCases.map(function(c) {
-    return '<option value="' + c.id + '">' + c.emoji + ' ' + c.title + ' — ' + c.price + ' Token</option>';
-  }).join("");
+function switchTab(tab) {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.getElementById("tab-" + tab).classList.add("active");
 }
-
-function renderCatalog(list) {
-  document.getElementById("catalog-grid").innerHTML = list.map(function(p) {
-    return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + ' • ' + p.rarity + '</span></div><div class="p-name">' + p.name + '</div><div class="p-val">Qiymati: ' + p.value + ' 🪙</div></div>';
-  }).join("");
-}
-
-function filterCatalog() {
-  var q = document.getElementById("search-player").value.toLowerCase().trim();
-  renderCatalog(allPlayers.filter(function(p) {
-    return p.name.toLowerCase().indexOf(q) !== -1 || p.pos.toLowerCase().indexOf(q) !== -1;
-  }));
-}
-
-function renderMyPlayers() {
-  document.getElementById("cnt-active").innerText = myActive.length;
-  document.getElementById("cnt-sold").innerText = mySold.length;
-  var list = currentMyTab === "active" ? myActive : mySold;
-  if (!list.length) {
-    document.getElementById("my-players-grid").innerHTML = '<p style="grid-column:span 2;text-align:center;color:#64748b;padding:24px;">Bu boʻlimda hozircha oʻyinchilar yoʻq</p>';
-    return;
-  }
-  document.getElementById("my-players-grid").innerHTML = list.map(function(p) {
-    var actionBtn = currentMyTab === "active"
-      ? '<button class="btn-sell" onclick="sellPlayer(' + p.id + ', ' + p.value + ')">Sotish (+' + p.value + ' 🪙)</button>'
-      : '<div style="font-size:11px;color:#94a3b8;text-align:center;">Sotilgan</div>';
-    return '<div class="p-card" style="border-color:' + p.color + '"><div style="display:flex;justify-content:space-between;"><span class="p-ovr" style="color:' + p.color + '">' + p.ovr + '</span><span class="p-pos">' + p.pos + '</span></div><div class="p-name">' + p.player_name + '</div><div class="p-val">' + p.value + ' 🪙</div>' + actionBtn + '</div>';
-  }).join("");
-}
-
-function renderPackages() {
-  document.getElementById("packages-list").innerHTML = allPackages.map(function(pkg) {
-    return '<div class="pkg-card"><div><b style="color:var(--gold);font-size:16px;">🪙 ' + pkg.tokens + ' Token</b><div style="font-size:11px;color:#38bdf8;">' + pkg.tag + '</div></div><button class="btn-small" data-price="' + pkg.price_uzs + '" onclick="alert(&quot;Admin bilan boglaning: &quot; + this.dataset.price)">' + pkg.price_uzs + '</button></div>';
-  }).join("");
-}
-
-renderLiveTicker();
-renderCases();
-renderBattleSelect();
-renderCatalog(allPlayers);
-renderMyPlayers();
-renderPackages();
-
-function syncUser() {
-  fetch("/api/bootstrap/" + user.id + "?username=" + encodeURIComponent(user.username || "") + "&first_name=" + encodeURIComponent(user.first_name || "Manager"))
-    .then(function(res) { return res.ok ? res.json() : null; })
-    .then(function(data) {
-      if (!data) return;
-      botUsername = data.bot_username || "packrush_bot";
-      document.getElementById("tokens").innerText = data.user.tokens;
-      document.getElementById("ref-count").innerText = data.user.ref_count;
-      if (data.user.bio_claimed) document.getElementById("btn-bio").disabled = true;
-      if (data.user.sub_claimed) document.getElementById("btn-sub").disabled = true;
-      myActive = data.active_players || [];
-      mySold = data.sold_players || [];
-      renderMyPlayers();
-    }).catch(function() {});
-}
-syncUser();
-
-function openShop() { document.getElementById("shop-modal").classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
 function openCaseModal(cid) {
-  selectedCaseId = cid;
-  var c = allCases.find(function(x) { return x.id === cid; });
-  if (!c) return;
-  document.getElementById("m-case-title").innerText = c.emoji + " " + c.title + " (" + c.price + " 🪙)";
-  document.getElementById("m-case-drops").innerHTML = c.cards.map(function(p) {
-    return '<span style="font-size:11px;background:#081026;border:1px solid ' + p.color + ';padding:3px 7px;border-radius:6px;"><b>' + p.ovr + '</b> ' + p.name + ' (' + p.value + '🪙)</span>';
-  }).join("");
-  var tape = document.getElementById("r-tape");
-  tape.style.transition = "none";
-  tape.style.transform = "translateX(0px)";
-  var preview = [];
-  for (var i = 0; i < 12; i++) {
-    var p = c.cards[i % c.cards.length];
-    preview.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
+  currentCase = STATE.cases.find(x => x.id === cid);
+  if (!currentCase) return;
+  document.getElementById("mTitle").textContent = `${currentCase.emoji} ${currentCase.title}`;
+  document.getElementById("winBox").innerHTML = "";
+  document.getElementById("spinBtn").textContent = `Ochish (🪙 ${currentCase.price})`;
+  document.getElementById("spinBtn").disabled = false;
+
+  const strip = document.getElementById("rStrip");
+  strip.style.transition = "none";
+  strip.style.transform = "translateX(0px)";
+  const items = [];
+  for (let i = 0; i < 36; i++) items.push(currentCase.cards[i % currentCase.cards.length]);
+  strip.innerHTML = items.map(p => `
+    <div class="r-item" style="border-color:${p.color}66">
+      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div style="font-size:10px;font-weight:800;color:${p.color}">${p.ovr} ${p.pos}</div>
+      <div style="font-size:10px;font-weight:700;">${p.name.split('(')[0]}</div>
+    </div>
+  `).join("");
+
+  document.getElementById("caseContents").innerHTML = currentCase.cards.map(p => renderPlayerCard(p, false)).join("");
+  document.getElementById("caseModal").classList.add("open");
+}
+
+function closeModal() { document.getElementById("caseModal").classList.remove("open"); }
+
+async function spinCase() {
+  if (!currentCase) return;
+  const btn = document.getElementById("spinBtn");
+  btn.disabled = true;
+  const res = await api("/api/open", { user_id: user.id, case_id: currentCase.id });
+  if (res.error) { alert(res.error); btn.disabled = false; return; }
+
+  const won = res.player;
+  const strip = document.getElementById("rStrip");
+  const items = [];
+  for (let i = 0; i < 40; i++) {
+    items.push(i === 32 ? won : currentCase.cards[Math.floor(Math.random() * currentCase.cards.length)]);
   }
-  tape.innerHTML = preview.join("");
-  document.getElementById("case-modal").classList.add("open");
-}
+  strip.innerHTML = items.map(p => `
+    <div class="r-item" style="border-color:${p.color}66">
+      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div style="font-size:10px;font-weight:800;color:${p.color}">${p.ovr} ${p.pos}</div>
+      <div style="font-size:10px;font-weight:700;">${p.name.split('(')[0]}</div>
+    </div>
+  `).join("");
 
-function spinCase() {
-  var btn = document.getElementById("btn-spin");
-  btn.disabled = true;
-  fetch("/api/open-case", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, case_id: selectedCaseId })
-  }).then(function(res) {
-    return res.json().then(function(data) { return { ok: res.ok, data: data }; });
-  }).then(function(resp) {
-    if (!resp.ok) {
-      alert(resp.data.detail || "Xatolik");
-      btn.disabled = false;
-      return;
-    }
-    var data = resp.data;
-    var c = allCases.find(function(x) { return x.id === selectedCaseId; });
-    var tape = document.getElementById("r-tape");
-    var winIdx = 32;
-    var items = [];
-    for (var i = 0; i < 40; i++) {
-      var p = (i === winIdx) ? data.won_player : c.cards[Math.floor(Math.random() * c.cards.length)];
-      items.push('<div class="r-item" style="border-bottom-color:' + p.color + '"><b style="color:' + p.color + ';font-size:20px;">' + p.ovr + '</b><span style="font-size:10px;">' + p.name + '</span></div>');
-    }
-    tape.style.transition = "none";
-    tape.style.transform = "translateX(0px)";
-    tape.innerHTML = items.join("");
-    void tape.offsetWidth;
-    var boxW = document.getElementById("r-box").offsetWidth;
-    var targetX = -(winIdx * 114 - boxW / 2 + 57);
-    tape.style.transition = "transform 3.6s cubic-bezier(0.1, 0.85, 0.15, 1)";
-    tape.style.transform = "translateX(" + targetX + "px)";
-    setTimeout(function() {
-      document.getElementById("tokens").innerText = data.new_tokens;
-      myActive.unshift(data.saved_row);
-      renderMyPlayers();
-      alert("🎉 Tabriklaymiz! Sizga " + data.won_player.name + " (" + data.won_player.ovr + " OVR • " + data.won_player.value + " 🪙) tushdi!");
-      btn.disabled = false;
-    }, 3700);
-  }).catch(function() { btn.disabled = false; });
-}
+  requestAnimationFrame(() => {
+    strip.style.transition = "transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
+    strip.style.transform = `translateX(-${32 * 112 + 52}px)`;
+  });
 
-function startBattle() {
-  var cid = document.getElementById("battle-case-select").value;
-  var btn = document.getElementById("btn-start-battle");
-  btn.disabled = true;
-  fetch("/api/battle", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, case_id: cid, seats: battleSeats })
-  }).then(function(res) {
-    return res.json().then(function(data) { return { ok: res.ok, data: data }; });
-  }).then(function(resp) {
+  setTimeout(async () => {
+    document.getElementById("winBox").innerHTML = `
+      <div style="padding:10px;border-radius:12px;background:#181c28;border:1px solid ${won.color}">
+        <div style="font-size:12px;color:#94a3b8;">Tabriklaymiz! Sizga tushdi:</div>
+        <div style="font-size:16px;font-weight:900;color:${won.color}">${won.name} (${won.ovr})</div>
+      </div>
+    `;
     btn.disabled = false;
-    if (!resp.ok) { alert(resp.data.detail || "Xatolik"); return; }
-    var data = resp.data;
-    document.getElementById("tokens").innerText = data.new_tokens;
-    document.getElementById("battle-arena").innerHTML = data.participants.map(function(pt) {
-      var cls = pt.is_winner ? "battle-slot winner" : "battle-slot";
-      var crown = pt.is_winner ? " 👑 GʻOLIB" : "";
-      var col = pt.is_winner ? "var(--gold)" : "#94a3b8";
-      return '<div class="' + cls + '"><div style="font-size:12px;font-weight:800;color:' + col + ';">' + pt.name + crown + '</div><div style="font-family:Rajdhani,sans-serif;font-size:26px;font-weight:800;color:' + pt.card.color + ';margin:4px 0;">' + pt.card.ovr + '</div><div style="font-size:12px;font-weight:700;">' + pt.card.name + '</div><div style="font-size:11px;color:var(--green);margin-top:3px;">' + pt.card.value + ' 🪙</div></div>';
-    }).join("");
-    if (data.user_won) {
-      myActive = data.added_rows.concat(myActive);
-      renderMyPlayers();
-      alert("🏆 GʻALABA! Barcha " + battleSeats + " ta oʻyinchi sizning Oʻyinchilarim boʻlimingizga qoʻshildi!");
-    } else {
-      alert("😔 Bu safar raqib qimmatroq karta tortdi. Yana urinib koʻring!");
-    }
-  }).catch(function() { btn.disabled = false; });
+    await init();
+  }, 4300);
 }
 
-function sellPlayer(rowId, val) {
-  fetch("/api/sell-player", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, row_id: rowId })
-  }).then(function(res) {
-    return res.json().then(function(data) { return { ok: res.ok, data: data }; });
-  }).then(function(resp) {
-    if (!resp.ok) return alert(resp.data.detail);
-    document.getElementById("tokens").innerText = resp.data.new_tokens;
-    var idx = myActive.findIndex(function(x) { return x.id === rowId; });
-    if (idx > -1) {
-      var item = myActive.splice(idx, 1)[0];
-      mySold.unshift(item);
-      renderMyPlayers();
-    }
-  });
+async function sellPlayer(invId) {
+  const res = await api("/api/sell", { user_id: user.id, inv_id: invId });
+  if (res.error) return alert(res.error);
+  await init();
 }
 
-function claimTask(type) {
-  fetch("/api/claim-task", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, task_type: type })
-  }).then(function(res) {
-    return res.json().then(function(data) { return { ok: res.ok, data: data }; });
-  }).then(function(resp) {
-    if (!resp.ok) return alert(resp.data.detail);
-    document.getElementById("tokens").innerText = resp.data.new_tokens;
-    alert("✅ +" + resp.data.reward + " Token qoʻshildi!");
-    syncUser();
-  });
+async function claimDaily() {
+  const res = await api("/api/daily", { user_id: user.id });
+  alert(res.message || res.error);
+  await init();
 }
 
-function applyPromo() {
-  var code = document.getElementById("promo-input").value.trim();
+async function applyPromo() {
+  const code = document.getElementById("promoInput").value.trim();
   if (!code) return;
-  fetch("/api/promo", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: user.id, code: code })
-  }).then(function(res) {
-    return res.json().then(function(data) { return { ok: res.ok, data: data }; });
-  }).then(function(resp) {
-    if (!resp.ok) return alert(resp.data.detail);
-    document.getElementById("tokens").innerText = resp.data.new_tokens;
-    document.getElementById("promo-input").value = "";
-    alert("🎉 Promokod faollashtirildi: +" + resp.data.reward + " Token!");
-  });
+  const res = await api("/api/promo", { user_id: user.id, code });
+  alert(res.message || res.error);
+  await init();
 }
 
-function copyRef() {
-  var link = "https://t.me/" + botUsername + "?start=" + user.id;
-  if (navigator.clipboard) navigator.clipboard.writeText(link);
-  alert("🔗 Referal havolangiz nusxalandi:\\n" + link);
+async function startBattle() {
+  const cid = document.getElementById("battleCaseSelect").value;
+  const res = await api("/api/battle", { user_id: user.id, case_id: cid });
+  if (res.error) return alert(res.error);
+  document.getElementById("battleResult").innerHTML = `
+    <div style="padding:12px;border-radius:12px;background:#0d1018;border:1px solid var(--border)">
+      <div><b>Siz:</b> ${res.user_player.name} (🪙 ${res.user_player.value})</div>
+      <div><b>Bot:</b> ${res.bot_player.name} (🪙 ${res.bot_player.value})</div>
+      <div style="margin-top:8px;font-weight:900;color:${res.won ? '#22c55e' : '#ef4444'}">
+        ${res.won ? '🏆 GʻALABA! Ikkala karta ham sizniki!' : '❌ Yutqazdingiz!'}
+      </div>
+    </div>
+  `;
+  await init();
 }
+
+async function buyTokens(pkgId) {
+  const res = await api("/api/invoice", { user_id: user.id, package_id: pkgId });
+  if (res.invoice_link && tg) tg.openInvoice(res.invoice_link, () => init());
+  else alert(res.error || "Telegram ichidan oching");
+}
+
+init();
 </script>
 </body>
 </html>"""
-    return (
-        html.replace("__CASES_JSON__", json.dumps(list(CASES.values()), ensure_ascii=False))
-            .replace("__PLAYERS_JSON__", json.dumps(ALL_PLAYERS, ensure_ascii=False))
-            .replace("__PACKAGES_JSON__", json.dumps(TOKEN_PACKAGES, ensure_ascii=False))
-    )
 
-
-MINI_APP_HTML = build_mini_app_html()
-
-
-class LangReq(BaseModel):
-    user_id: int
-    lang: str
-
-
-class OpenCaseReq(BaseModel):
-    user_id: int
-    case_id: str
-
-
-class BattleReq(BaseModel):
-    user_id: int
-    case_id: str
-    seats: int = 3
-
-
-class SellReq(BaseModel):
-    user_id: int
-    row_id: int
-
-
-class TaskReq(BaseModel):
-    user_id: int
-    task_type: str
-
-
-class PromoReq(BaseModel):
-    user_id: int
-    code: str
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    await init_db()
-    polling_task = asyncio.create_task(dp.start_polling(bot)) if BOT_TOKEN else None
-    yield
-    if polling_task:
-        polling_task.cancel()
-    if db_pool:
-        await db_pool.close()
-
-
-app = FastAPI(lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-
-
-@app.get("/")
-async def health():
-    return {"status": "PackRush 24/7 OK"}
-
-
-@app.get("/app", response_class=HTMLResponse)
-async def serve_app():
-    return MINI_APP_HTML
-
-
-@app.get("/api/bootstrap/{user_id}")
-async def bootstrap(user_id: int, username: str = "", first_name: str = "Manager"):
-    user = await get_or_create_user(user_id, username, first_name)
-    active_players, sold_players = [], []
-    if db_pool:
-        async with db_pool.acquire() as conn:
-            rows = await conn.fetch("SELECT * FROM user_players WHERE user_id = $1 ORDER BY id DESC LIMIT 200", user_id)
-            for r in rows:
-                d = dict(r)
-                d.pop("created_at", None)
-                if d["status"] == "active":
-                    active_players.append(d)
-                else:
-                    sold_players.append(d)
-    me = await bot.get_me() if BOT_TOKEN else None
-    user.pop("created_at", None)
-    return {
-        "user": user,
-        "bot_username": me.username if me else "packrush_bot",
-        "active_players": active_players,
-        "sold_players": sold_players,
-    }
-
-
-@app.post("/api/set-lang")
-async def api_set_lang(req: LangReq):
-    if db_pool and req.lang in ("uz", "ru", "en"):
-        async with db_pool.acquire() as conn:
-            await conn.execute("UPDATE users SET lang = $1 WHERE user_id = $2", req.lang, req.user_id)
-    return {"ok": True}
-
-
-@app.post("/api/open-case")
-async def api_open_case(req: OpenCaseReq):
-    case = CASES.get(req.case_id)
-    if not case:
-        raise HTTPException(404, "Keys topilmadi")
-    won = random.choices(case["cards"], weights=[c["weight"] for c in case["cards"]], k=1)[0]
-    if not db_pool:
-        return {"new_tokens": 900, "won_player": won, "saved_row": {"id": 1, "player_name": won["name"], **won}}
-    async with db_pool.acquire() as conn:
-        async with conn.transaction():
-            u = await conn.fetchrow("SELECT tokens FROM users WHERE user_id = $1 FOR UPDATE", req.user_id)
-            if not u or (u["tokens"] or 0) < case["price"]:
-                raise HTTPException(400, "Token yetarli emas! Bonuslar orqali bepul token oling.")
-            new_tokens = u["tokens"] - case["price"]
-            await conn.execute("UPDATE users SET tokens = $1 WHERE user_id = $2", new_tokens, req.user_id)
-            saved = await conn.fetchrow(
-                """
-                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color, status)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'active')
-                RETURNING id, player_id, player_name, ovr, pos, rarity, value, color, status
-                """,
-                req.user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"],
-            )
-    return {"new_tokens": new_tokens, "won_player": won, "saved_row": dict(saved)}
-
-
-@app.post("/api/battle")
-async def api_battle(req: BattleReq):
-    case = CASES.get(req.case_id)
-    seats = max(2, min(4, req.seats))
-    if not case:
-        raise HTTPException(404, "Keys topilmadi")
-    bot_names = ["Aziz_Pro", "Sardor_FC", "Bekzod_UZ", "Javohir_10"]
-    random.shuffle(bot_names)
-    participants = []
-    for i in range(seats):
-        card = random.choices(case["cards"], weights=[c["weight"] for c in case["cards"]], k=1)[0]
-        participants.append({
-            "name": "Siz (You)" if i == 0 else bot_names[i - 1],
-            "is_user": i == 0,
-            "card": card,
-            "is_winner": False,
-        })
-    winner_idx = max(range(seats), key=lambda idx: (participants[idx]["card"]["value"], participants[idx]["card"]["ovr"]))
-    participants[winner_idx]["is_winner"] = True
-    user_won = (winner_idx == 0)
-    if not db_pool:
-        return {"new_tokens": 500, "participants": participants, "user_won": user_won, "added_rows": []}
-    added_rows = []
-    async with db_pool.acquire() as conn:
-        async with conn.transaction():
-            u = await conn.fetchrow("SELECT tokens FROM users WHERE user_id = $1 FOR UPDATE", req.user_id)
-            if not u or (u["tokens"] or 0) < case["price"]:
-                raise HTTPException(400, "Battle uchun token yetarli emas!")
-            new_tokens = u["tokens"] - case["price"]
-            await conn.execute("UPDATE users SET tokens = $1 WHERE user_id = $2", new_tokens, req.user_id)
-            if user_won:
-                for pt in participants:
-                    c = pt["card"]
-                    row = await conn.fetchrow(
-                        """
-                        INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color, status)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'active')
-                        RETURNING id, player_id, player_name, ovr, pos, rarity, value, color, status
-                        """,
-                        req.user_id, c["id"], c["name"], c["ovr"], c["pos"], c["rarity"], c["value"], c["color"],
-                    )
-                    added_rows.append(dict(row))
-    return {"new_tokens": new_tokens, "participants": participants, "user_won": user_won, "added_rows": added_rows}
-
-
-@app.post("/api/sell-player")
-async def api_sell_player(req: SellReq):
-    if not db_pool:
-        return {"new_tokens": 1200}
-    async with db_pool.acquire() as conn:
-        async with conn.transaction():
-            p = await conn.fetchrow(
-                "SELECT * FROM user_players WHERE id = $1 AND user_id = $2 AND status = 'active' FOR UPDATE",
-                req.row_id, req.user_id,
-            )
-            if not p:
-                raise HTTPException(404, "Oʻyinchi topilmadi")
-            await conn.execute("UPDATE user_players SET status = 'sold' WHERE id = $1", req.row_id)
-            new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2 RETURNING tokens",
-                p["value"], req.user_id,
-            )
-    return {"new_tokens": new_tokens}
-
-
-@app.post("/api/claim-task")
-async def api_claim_task(req: TaskReq):
-    if not db_pool:
-        return {"new_tokens": 1150, "reward": 150}
-    now = int(time.time())
-    async with db_pool.acquire() as conn:
-        u = await conn.fetchrow("SELECT * FROM users WHERE user_id = $1", req.user_id)
-        if not u:
-            raise HTTPException(404, "Foydalanuvchi topilmadi")
-        if req.task_type == "daily":
-            if now - (u["last_daily"] or 0) < 86400:
-                raise HTTPException(400, "Kunlik bonusni 24 soatda bir marta olish mumkin!")
-            reward = 150
-            new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, last_daily = $2 WHERE user_id = $3 RETURNING tokens",
-                reward, now, req.user_id,
-            )
-        elif req.task_type == "bio":
-            if u["bio_claimed"]:
-                raise HTTPException(400, "Bio bonusi allaqachon olingan!")
-            reward = 300
-            new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, bio_claimed = TRUE WHERE user_id = $2 RETURNING tokens",
-                reward, req.user_id,
-            )
-        elif req.task_type == "sub":
-            if u["sub_claimed"]:
-                raise HTTPException(400, "Obuna bonusi allaqachon olingan!")
-            reward = 200
-            new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, sub_claimed = TRUE WHERE user_id = $2 RETURNING tokens",
-                reward, req.user_id,
-            )
-        else:
-            raise HTTPException(400, "Notoʻgʻri topshiriq")
-    return {"new_tokens": new_tokens, "reward": reward}
-
-
-@app.post("/api/promo")
-async def api_promo(req: PromoReq):
-    code = req.code.strip().upper()
-    if not db_pool:
-        return {"new_tokens": 1500, "reward": 500}
-    async with db_pool.acquire() as conn:
-        async with conn.transaction():
-            p = await conn.fetchrow("SELECT * FROM promo_codes WHERE code = $1 FOR UPDATE", code)
-            if not p or p["uses_left"] <= 0:
-                raise HTTPException(400, "Bunday promokod mavjud emas yoki limiti tugagan!")
-            used = await conn.fetchval("SELECT 1 FROM promo_uses WHERE user_id = $1 AND code = $2", req.user_id, code)
-            if used:
-                raise HTTPException(400, "Siz bu promokoddan foydalangansiz!")
-            await conn.execute("INSERT INTO promo_uses (user_id, code) VALUES ($1, $2)", req.user_id, code)
-            await conn.execute("UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1", code)
-            new_tokens = await conn.fetchval(
-                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2 RETURNING tokens",
-                p["reward"], req.user_id,
-            )
-    return {"new_tokens": new_tokens, "reward": p["reward"]}
-
-
-if __name__ == "__main__":
-    uvicorn.run("backend:app", host="0.0.0.0", port=int(os.getenv("PORT", 8000)))
