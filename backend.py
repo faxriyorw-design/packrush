@@ -31,8 +31,7 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 db_pool: asyncpg.Pool | None = None
 
-IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets/players"
-
+IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
 ALL_PLAYERS = [
     {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15", "img": f"{IMG_BASE}/p1.jpg"},
     {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15", "img": f"{IMG_BASE}/p2.jpg"},
@@ -483,7 +482,25 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+ONLINE_SESSIONS: dict[int, float] = {}
+LIVE_DROPS: list[dict] = []
 
+def record_drop(user_name: str, player: dict, case_title: str):
+    LIVE_DROPS.insert(0, {
+        "user": user_name[:12],
+        "case": case_title,
+        "player": player,
+        "ts": int(time.time()),
+    })
+    if len(LIVE_DROPS) > 25:
+        LIVE_DROPS.pop()
+
+def get_online_count() -> int:
+    now = time.time()
+    expired = [uid for uid, ts in ONLINE_SESSIONS.items() if now - ts > 45]
+    for uid in expired:
+        del ONLINE_SESSIONS[uid]
+    return max(1, len(ONLINE_SESSIONS))
 
 @app.get("/")
 async def root():
@@ -492,6 +509,7 @@ async def root():
 
 @app.get("/api/state")
 async def api_state(user_id: int, first_name: str = "Manager", username: str = ""):
+    ONLINE_SESSIONS[user_id] = time.time()
     u = await get_or_create_user(user_id, username, first_name)
     inv = []
     if db_pool:
@@ -514,6 +532,8 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
                     "img": p_info.get("img", f"{IMG_BASE}/p1.jpg"),
                 })
     return {
+        "online": get_online_count(),
+        "live_drops": LIVE_DROPS,
         "cases": list(CASES.values()),
         "players": ALL_PLAYERS,
         "packages": TOKEN_PACKAGES,
@@ -535,6 +555,7 @@ async def api_open(req: OpenReq):
     if u["tokens"] < case_obj["price"]:
         return {"error": "Token yetarli emas!"}
     won = pick_card(case_obj)
+    record_drop(u.get("first_name", "Manager"), won, case_obj["title"])
     if db_pool:
         async with db_pool.acquire() as conn:
             await conn.execute("UPDATE users SET tokens = tokens - $1 WHERE user_id = $2", case_obj["price"], req.user_id)
@@ -666,338 +687,360 @@ def build_mini_app_html() -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>PackRush — eFootball Arena</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #08090d;
-    --surface: #11131a;
-    --surface-2: #181b25;
-    --border: rgba(255,255,255,0.07);
+    --bg: #07080c;
+    --card: #10131c;
+    --card-hover: #161a26;
+    --border: rgba(255,255,255,0.08);
     --text: #f8fafc;
-    --muted: #8b94a8;
-    --accent: #3b82f6;
+    --muted: #8b95aa;
     --gold: #facc15;
-    --green: #10b981;
+    --green: #22c55e;
+    --blue: #3b82f6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
   body {
-    font-family: 'Inter', sans-serif;
-    background-color: var(--bg);
-    background-image: radial-gradient(circle at 50% -10%, rgba(59,130,246,0.14), transparent 55%),
-      url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.025' stroke-width='1.2'%3E%3Ccircle cx='40' cy='40' r='16'/%3E%3Cpath d='M10 10h14v20H10zM56 50h14v20H56z'/%3E%3C/g%3E%3C/svg%3E");
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(59,130,246,0.18), transparent),
+      radial-gradient(circle at 90% 80%, rgba(250,204,21,0.06), transparent 40%);
     color: var(--text);
     min-height: 100vh;
-    padding-bottom: 40px;
+    padding-bottom: 84px;
+    overflow-x: hidden;
   }
 
-  .live-bar {
+  /* LIVE TICKER */
+  .live-wrap {
     display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px;
-    background: #0b0d13;
+    padding: 8px 10px;
+    background: rgba(10,12,18,0.95);
     border-bottom: 1px solid var(--border);
-    overflow: hidden;
   }
-  .live-badge {
-    writing-mode: vertical-rl; transform: rotate(180deg);
-    font-size: 10px; font-weight: 900; letter-spacing: 1px;
-    color: #22c55e; background: rgba(34,197,94,0.12);
-    padding: 8px 4px; border-radius: 6px; border: 1px solid rgba(34,197,94,0.25);
+  .live-pill {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 8px 6px; border-radius: 10px;
+    background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3);
+    color: #4ade80; font-size: 9px; font-weight: 900; letter-spacing: 0.8px;
+    flex-shrink: 0;
   }
-  .live-track {
-    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  .pulse {
+    width: 7px; height: 7px; border-radius: 50%; background: #22c55e;
+    animation: pulseAnim 1.4s infinite;
   }
-  .live-track::-webkit-scrollbar { display: none; }
-  .live-card {
-    min-width: 82px; height: 86px; border-radius: 12px;
-    background: linear-gradient(180deg, #161923 0%, #0e1017 100%);
+  @keyframes pulseAnim {
+    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.75); }
+    70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  }
+  .live-feed {
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; width: 100%;
+  }
+  .live-feed::-webkit-scrollbar { display: none; }
+  .drop-chip {
+    min-width: 84px; height: 84px; border-radius: 14px;
+    background: linear-gradient(180deg, #151925 0%, #0d1018 100%);
     border: 1px solid var(--border);
     position: relative; overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    padding: 6px 4px; flex-shrink: 0;
+    padding: 5px; flex-shrink: 0;
+    animation: slideIn 0.35s ease;
   }
-  .live-card img {
-    position: absolute; top: 4px; width: 54px; height: 54px;
-    object-fit: cover; border-radius: 50%;
-    border: 1.5px solid rgba(255,255,255,0.15);
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+  .drop-chip img {
+    position: absolute; top: 5px; width: 48px; height: 48px;
+    border-radius: 50%; object-fit: cover;
+    border: 1.5px solid rgba(255,255,255,0.2);
   }
-  .live-card .ovr-tag {
+  .drop-chip .ovr {
     position: absolute; top: 4px; left: 5px;
-    font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
-    background: rgba(0,0,0,0.75);
+    font-size: 9px; font-weight: 900; background: rgba(0,0,0,0.75);
+    padding: 1px 4px; border-radius: 5px;
   }
-  .live-card .p-title {
-    position: relative; z-index: 2; font-size: 9.5px; font-weight: 700;
-    color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px;
+  .drop-chip .pname {
+    position: relative; z-index: 2; font-size: 9.5px; font-weight: 800;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px;
   }
-  .live-card .glow-line {
-    position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+  .drop-chip .uname {
+    position: relative; z-index: 2; font-size: 8px; color: var(--muted);
   }
+  .drop-chip .bar { position: absolute; bottom: 0; left: 0; right: 0; height: 2.5px; }
 
-  .header {
+  /* STICKY TOP HEADER */
+  .topbar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px;
-    background: rgba(11,13,19,0.85); backdrop-filter: blur(12px);
-    position: sticky; top: 0; z-index: 50;
+    padding: 10px 14px;
+    background: rgba(11,13,20,0.82); backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 40;
     border-bottom: 1px solid var(--border);
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .logo {
-    font-size: 20px; font-weight: 900; letter-spacing: 0.5px;
-    background: linear-gradient(90deg, #fff, #93c5fd);
+  .logo-box { display: flex; align-items: center; gap: 8px; }
+  .logo-txt {
+    font-size: 18px; font-weight: 900; letter-spacing: 0.4px;
+    background: linear-gradient(90deg, #ffffff, #60a5fa);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
-  .online-pill {
+  .online-box {
     display: flex; align-items: center; gap: 5px;
-    font-size: 11px; font-weight: 700; color: #94a3b8;
+    background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
+    padding: 3px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 800; color: #4ade80;
   }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-  .wallet {
+  .bal-box {
     display: flex; align-items: center; gap: 8px;
-    background: #151822; border: 1px solid var(--border);
-    padding: 5px 6px 5px 12px; border-radius: 12px;
+    background: #141824; border: 1px solid var(--border);
+    padding: 4px 5px 4px 11px; border-radius: 12px;
   }
-  .bal { font-weight: 800; font-size: 14px; color: var(--gold); }
-  .plus-btn {
-    background: #22c55e; color: #052e16; border: none;
-    width: 26px; height: 26px; border-radius: 8px;
-    font-weight: 900; font-size: 16px; cursor: pointer;
+  .bal-num { font-size: 13.5px; font-weight: 900; color: var(--gold); }
+  .add-btn {
+    width: 26px; height: 26px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #042f14; font-weight: 900; font-size: 17px; cursor: pointer;
+    transition: transform 0.15s;
   }
+  .add-btn:active { transform: scale(0.92); }
 
-  .nav {
-    display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav-btn {
-    background: transparent; border: none; color: var(--muted);
-    font-size: 12.5px; font-weight: 700; padding: 8px 12px;
-    border-radius: 10px; cursor: pointer; white-space: nowrap; transition: 0.2s;
-  }
-  .nav-btn.active {
-    color: #fff; background: #181c28;
-    box-shadow: inset 0 -2px 0 #3b82f6;
-  }
+  /* MAIN CONTAINER */
+  .wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
 
-  .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
-
-  .hero-banner {
-    background: linear-gradient(135deg, #171c2c 0%, #0f121b 60%, #1e1b4b 100%);
-    border: 1px solid rgba(99,102,241,0.25);
-    border-radius: 18px; padding: 16px; margin-bottom: 16px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    position: relative; overflow: hidden;
+  .banner {
+    background: linear-gradient(135deg, #161d31 0%, #0f1320 65%, #1e1b4b 100%);
+    border: 1px solid rgba(99,102,241,0.28);
+    border-radius: 18px; padding: 14px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .hero-banner h2 { font-size: 17px; font-weight: 900; margin-bottom: 4px; }
-  .hero-banner p { font-size: 12px; color: #94a3b8; }
-  .hero-cta {
+  .banner h2 { font-size: 15px; font-weight: 900; margin-bottom: 3px; }
+  .banner p { font-size: 11.5px; color: var(--muted); }
+  .banner-btn {
     background: linear-gradient(135deg, #facc15, #eab308);
-    color: #090a0f; border: none; padding: 10px 16px; border-radius: 12px;
-    font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap;
+    color: #090a0f; border: none; border-radius: 11px;
+    padding: 9px 13px; font-size: 11.5px; font-weight: 900;
+    cursor: pointer; white-space: nowrap; transition: transform 0.15s;
   }
+  .banner-btn:active { transform: scale(0.95); }
 
-  .cases-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); gap: 12px;
+  /* CASES GRID */
+  .grid-cases {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
   }
-  .case-card {
-    background: linear-gradient(180deg, #151823 0%, #0d0f16 100%);
-    border: 1px solid var(--border);
-    border-radius: 18px; padding: 12px;
+  @media (min-width: 640px) { .grid-cases { grid-template-columns: repeat(4, 1fr); } }
+  .c-card {
+    background: linear-gradient(180deg, #131722 0%, #0c0e15 100%);
+    border: 1px solid var(--border); border-radius: 18px; padding: 11px;
     display: flex; flex-direction: column; align-items: center; text-align: center;
-    cursor: pointer; transition: transform 0.2s, border-color 0.2s;
-    position: relative; overflow: hidden;
+    cursor: pointer; transition: transform 0.18s ease, border-color 0.18s ease;
   }
-  .case-card:hover { transform: translateY(-3px); border-color: rgba(250,204,21,0.45); }
-  .case-visual {
-    width: 100%; height: 112px; border-radius: 14px;
-    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(15,18,27,0.9));
+  .c-card:active { transform: scale(0.96); border-color: rgba(250,204,21,0.5); }
+  .c-img-wrap {
+    width: 100%; height: 104px; border-radius: 13px;
+    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(12,14,21,0.95));
     display: flex; align-items: center; justify-content: center;
-    position: relative; margin-bottom: 10px;
+    position: relative; margin-bottom: 9px;
   }
-  .case-visual img.star-preview {
-    width: 78px; height: 78px; object-fit: cover; border-radius: 50%;
-    border: 2px solid rgba(250,204,21,0.5);
+  .c-img-wrap img {
+    width: 74px; height: 74px; border-radius: 50%; object-fit: cover;
+    border: 2px solid rgba(250,204,21,0.45);
     box-shadow: 0 8px 20px rgba(0,0,0,0.65);
   }
-  .case-emoji-badge {
-    position: absolute; bottom: 6px; right: 8px;
+  .c-badge {
+    position: absolute; bottom: 6px; right: 6px;
     background: rgba(0,0,0,0.75); border: 1px solid var(--border);
-    border-radius: 8px; padding: 2px 6px; font-size: 14px;
+    border-radius: 8px; padding: 2px 6px; font-size: 13px;
   }
-  .case-title { font-size: 13.5px; font-weight: 800; color: #fff; margin-bottom: 2px; }
-  .case-sub { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
-  .price-pill {
-    background: #1b2030; border: 1px solid rgba(250,204,21,0.25);
-    color: var(--gold); font-weight: 800; font-size: 12.5px;
-    padding: 6px 14px; border-radius: 10px; width: 100%;
+  .c-name { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+  .c-desc { font-size: 10.5px; color: var(--muted); margin-bottom: 9px; }
+  .c-price {
+    width: 100%; padding: 6px 10px; border-radius: 10px;
+    background: #181d2c; border: 1px solid rgba(250,204,21,0.25);
+    color: var(--gold); font-size: 12px; font-weight: 900;
   }
 
-  .players-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
-  }
-  .ef-card {
-    border-radius: 16px; padding: 10px;
-    background: linear-gradient(160deg, #1a1e2e 0%, #0c0e14 100%);
-    border: 1px solid var(--border);
-    position: relative; overflow: hidden;
+  /* PLAYER CARDS */
+  .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .grid-players { grid-template-columns: repeat(4, 1fr); } }
+  .p-card {
+    background: linear-gradient(160deg, #171c2b 0%, #0b0d14 100%);
+    border: 1px solid var(--border); border-radius: 16px; padding: 10px;
     display: flex; flex-direction: column; align-items: center;
   }
-  .ef-top {
-    width: 100%; display: flex; justify-content: space-between; align-items: center;
-    z-index: 2; margin-bottom: 4px;
-  }
-  .ef-ovr { font-size: 20px; font-weight: 900; line-height: 1; }
-  .ef-pos { font-size: 10px; font-weight: 800; opacity: 0.85; }
-  .ef-rarity {
-    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
-    background: rgba(0,0,0,0.6); text-transform: uppercase;
-  }
-  .ef-avatar {
-    width: 88px; height: 88px; border-radius: 50%; object-fit: cover;
-    margin: 4px 0 8px; border: 2px solid rgba(255,255,255,0.2);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
-  }
-  .ef-name { font-size: 12px; font-weight: 800; text-align: center; margin-bottom: 6px; }
-  .sell-btn {
+  .p-head { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .p-ovr { font-size: 19px; font-weight: 900; line-height: 1; }
+  .p-pos { font-size: 10px; font-weight: 800; opacity: 0.85; }
+  .p-rar { font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.6); text-transform: uppercase; }
+  .p-ava { width: 82px; height: 82px; border-radius: 50%; object-fit: cover; margin: 4px 0 8px; border: 2px solid rgba(255,255,255,0.2); }
+  .p-nm { font-size: 11.5px; font-weight: 800; text-align: center; margin-bottom: 6px; }
+  .btn-sell {
     width: 100%; padding: 6px; border-radius: 8px; border: none;
-    background: rgba(239,68,68,0.16); color: #fca5a5;
+    background: rgba(239,68,68,0.18); color: #fca5a5;
     font-size: 11px; font-weight: 800; cursor: pointer;
   }
 
+  /* PANEL & INPUTS */
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 15px; margin-bottom: 12px;
+  }
+  .inp {
+    width: 100%; padding: 11px 12px; border-radius: 11px;
+    background: #0a0c12; border: 1px solid var(--border);
+    color: #fff; font-size: 13px; margin: 8px 0 10px;
+  }
+  .btn-main {
+    width: 100%; padding: 12px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .btn-main:active { transform: scale(0.98); }
+
+  /* BOTTOM GLASS NAVIGATION */
+  .bottom-nav {
+    position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60;
+    max-width: 560px; margin: 0 auto;
+    background: rgba(15,18,28,0.88); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 6px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  }
+  .b-tab {
+    background: transparent; border: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: 6px 2px; border-radius: 12px;
+    font-size: 10px; font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .b-tab span.ico { font-size: 16px; }
+  .b-tab.active {
+    background: rgba(59,130,246,0.18); color: #fff;
+  }
+
+  /* MODAL & ROULETTE */
   .modal {
     display: none; position: fixed; inset: 0; z-index: 100;
     background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
     align-items: center; justify-content: center; padding: 14px;
   }
   .modal.open { display: flex; }
-  .modal-box {
-    width: 100%; max-width: 540px; background: #11141d;
-    border: 1px solid var(--border); border-radius: 22px; padding: 18px;
+  .modal-card {
+    width: 100%; max-width: 500px; background: #10131d;
+    border: 1px solid var(--border); border-radius: 22px; padding: 16px;
   }
-  .roulette-wrap {
-    position: relative; overflow: hidden; height: 140px;
-    background: #090b10; border-radius: 14px; border: 1px solid var(--border);
-    margin: 14px 0;
+  .r-box {
+    position: relative; overflow: hidden; height: 134px;
+    background: #080a0f; border-radius: 14px; border: 1px solid var(--border);
+    margin: 12px 0;
   }
-  .roulette-pin {
+  .r-pin {
     position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
     background: var(--gold); z-index: 10; box-shadow: 0 0 12px var(--gold);
   }
-  .roulette-strip {
+  .r-strip {
     display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%;
     transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1);
   }
-  .r-item {
-    min-width: 104px; height: 118px; border-radius: 12px;
-    background: #151924; border: 1px solid var(--border);
+  .r-cell {
+    min-width: 100px; height: 112px; border-radius: 12px;
+    background: #141824; border: 1px solid var(--border);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 6px; text-align: center; flex-shrink: 0;
+    padding: 5px; text-align: center; flex-shrink: 0;
   }
-  .r-item img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; margin-bottom: 5px; }
-  .btn-primary {
-    width: 100%; padding: 13px; border-radius: 12px; border: none;
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
-  }
-  .section { display: none; }
-  .section.active { display: block; }
-  .card-panel {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 16px; margin-bottom: 12px;
-  }
-  .input-dark {
-    width: 100%; padding: 11px 12px; border-radius: 10px;
-    background: #0b0d13; border: 1px solid var(--border); color: #fff;
-    margin-bottom: 10px;
-  }
+  .r-cell img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; }
+  .sec { display: none; animation: fadeIn 0.2s ease; }
+  .sec.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 </head>
 <body>
 
-<div class="live-bar">
-  <div class="live-badge">LIVE</div>
-  <div class="live-track" id="liveTrack"></div>
+<div class="live-wrap">
+  <div class="live-pill"><span class="pulse"></span>LIVE</div>
+  <div class="live-feed" id="liveFeed"></div>
 </div>
 
-<div class="header">
-  <div class="brand">
-    <div class="logo">PACK RUSH</div>
-    <div class="online-pill"><span class="dot"></span> <span id="onlineCnt">1 284</span></div>
+<div class="topbar">
+  <div class="logo-box">
+    <div class="logo-txt">PACK RUSH</div>
+    <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span> online</div>
   </div>
-  <div class="wallet">
-    <span class="bal">🪙 <span id="balVal">0</span></span>
-    <button class="plus-btn" onclick="switchTab('shop')">+</button>
+  <div class="bal-box">
+    <span class="bal-num">🪙 <span id="balVal">0</span></span>
+    <button class="add-btn" onclick="goTab('shop')">+</button>
   </div>
 </div>
 
-<div class="nav">
-  <button class="nav-btn active" data-tab="cases" onclick="switchTab('cases')">📦 Keyslar (32)</button>
-  <button class="nav-btn" data-tab="battle" onclick="switchTab('battle')">⚔️ Keys Battle</button>
-  <button class="nav-btn" data-tab="bonus" onclick="switchTab('bonus')">🎁 Bonuslar</button>
-  <button class="nav-btn" data-tab="my" onclick="switchTab('my')">⚽ Oʻyinchilarim</button>
-  <button class="nav-btn" data-tab="all" onclick="switchTab('all')">🃏 Barcha kartalar</button>
-</div>
-
-<div class="container">
-  <div id="tab-cases" class="section active">
-    <div class="hero-banner">
+<div class="wrap">
+  <div id="sec-cases" class="sec active">
+    <div class="banner">
       <div>
-        <h2>🔥 eFootball Big Time & Epic Arena</h2>
-        <p>Har kunlik bepul bonus va afsonaviy oʻyinchilar toʻplami</p>
+        <h2>🔥 eFootball Big Time Arena</h2>
+        <p>Har kunlik bepul bonus va afsonaviy oʻyinchilar</p>
       </div>
-      <button class="hero-cta" onclick="claimDaily()">🎁 Kunlik +250 🪙</button>
+      <button class="banner-btn" onclick="claimDaily()">🎁 +250 🪙</button>
     </div>
-    <div class="cases-grid" id="casesGrid"></div>
+    <div class="grid-cases" id="casesGrid"></div>
   </div>
 
-  <div id="tab-battle" class="section">
-    <div class="card-panel">
-      <h3 style="margin-bottom:6px;">⚔️ Keys Battle (1v1 Botga qarshi)</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Kimning oʻyinchisi qimmatroq tushsa — ikkala kartani ham yutib oladi!</p>
-      <select id="battleCaseSelect" class="input-dark"></select>
-      <button class="btn-primary" onclick="startBattle()">⚔️ Battle boshlash</button>
-      <div id="battleResult" style="margin-top:14px;"></div>
+  <div id="sec-battle" class="sec">
+    <div class="panel">
+      <h3>⚔️ Keys Battle (1v1)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Kimning oʻyinchisi qimmatroq tushsa — ikkala kartani ham yutadi!</p>
+      <select id="battleSelect" class="inp"></select>
+      <button class="btn-main" onclick="startBattle()">⚔️ Battle boshlash</button>
+      <div id="battleOut" style="margin-top:12px;"></div>
     </div>
   </div>
 
-  <div id="tab-bonus" class="section">
-    <div class="card-panel">
+  <div id="sec-bonus" class="sec">
+    <div class="panel">
       <h3>🎁 Kunlik bonus</h3>
-      <p style="font-size:12px;color:var(--muted);margin:6px 0 12px;">Har 24 soatda 250 token oling.</p>
-      <button class="btn-primary" onclick="claimDaily()">Bonusni olish (+250 🪙)</button>
+      <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">Har 24 soatda 250 token oling.</p>
+      <button class="btn-main" onclick="claimDaily()">Bonusni olish (+250 🪙)</button>
     </div>
-    <div class="card-panel">
+    <div class="panel">
       <h3>🎟 Promokod</h3>
-      <input id="promoInput" class="input-dark" placeholder="Promokodni kiriting..." />
-      <button class="btn-primary" onclick="applyPromo()">Faollashtirish</button>
+      <input id="promoInp" class="inp" placeholder="Promokodni kiriting..." />
+      <button class="btn-main" onclick="applyPromo()">Faollashtirish</button>
     </div>
   </div>
 
-  <div id="tab-my" class="section">
-    <div class="players-grid" id="myPlayersGrid"></div>
+  <div id="sec-my" class="sec">
+    <div class="grid-players" id="myGrid"></div>
   </div>
 
-  <div id="tab-all" class="section">
-    <div class="players-grid" id="allPlayersGrid"></div>
+  <div id="sec-all" class="sec">
+    <div class="grid-players" id="allGrid"></div>
   </div>
 
-  <div id="tab-shop" class="section">
-    <div class="cases-grid" id="shopGrid"></div>
+  <div id="sec-shop" class="sec">
+    <div class="grid-cases" id="shopGrid"></div>
   </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
+  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
+  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
+  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
+  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
 </div>
 
 <div class="modal" id="caseModal">
-  <div class="modal-box">
+  <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <h3 id="mTitle">Case</h3>
       <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
     </div>
-    <div class="roulette-wrap">
-      <div class="roulette-pin"></div>
-      <div class="roulette-strip" id="rStrip"></div>
+    <div class="r-box">
+      <div class="r-pin"></div>
+      <div class="r-strip" id="rStrip"></div>
     </div>
-    <div id="winBox" style="text-align:center;margin-bottom:12px;"></div>
-    <button class="btn-primary" id="spinBtn" onclick="spinCase()">Ochish</button>
-    <div id="caseContents" class="players-grid" style="margin-top:14px;max-height:210px;overflow-y:auto;"></div>
+    <div id="winOut" style="text-align:center;margin-bottom:10px;"></div>
+    <button class="btn-main" id="spinBtn" onclick="spinCase()">Ochish</button>
+    <div id="mCards" class="grid-players" style="margin-top:12px;max-height:200px;overflow-y:auto;"></div>
   </div>
 </div>
 
@@ -1006,189 +1049,196 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
 
-let STATE = { cases: [], players: [], packages: [], me: { tokens: 0, inventory: [] } };
-let currentCase = null;
+let STATE = { cases: [], players: [], packages: [], live_drops: [], online: 1, me: { tokens: 0, inventory: [] } };
+let activeCase = null;
 
-async function api(path, body = null) {
+async function api(url, body = null) {
   const opts = body
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
     : { method: "GET" };
-  const res = await fetch(path, opts);
-  return res.json();
+  const r = await fetch(url, opts);
+  return r.json();
 }
 
-async function init() {
+async function syncState() {
   const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
   STATE = data;
-  renderAll();
+  render();
 }
 
-function renderAll() {
+function render() {
   document.getElementById("balVal").textContent = STATE.me.tokens;
+  document.getElementById("onlineNum").textContent = STATE.online || 1;
 
-  const liveTrack = document.getElementById("liveTrack");
-  const topPlayers = [...STATE.players].slice(0, 14);
-  liveTrack.innerHTML = [...topPlayers, ...topPlayers].map(p => `
-    <div class="live-card">
-      <span class="ovr-tag" style="color:${p.color}">${p.ovr}</span>
-      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div class="p-title">${p.name.split('(')[0]}</div>
-      <div class="glow-line" style="background:${p.color};box-shadow:0 0 10px ${p.color}"></div>
-    </div>
-  `).join("");
+  const drops = (STATE.live_drops && STATE.live_drops.length)
+    ? STATE.live_drops
+    : STATE.players.slice(0, 10).map(p => ({ user: "Arena", player: p }));
 
-  document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
-    const star = c.cards[c.cards.length - 1];
+  document.getElementById("liveFeed").innerHTML = drops.map(d => {
+    const p = d.player;
     return `
-      <div class="case-card" onclick="openCaseModal('${c.id}')">
-        <div class="case-visual">
-          <img class="star-preview" src="${star.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-          <span class="case-emoji-badge">${c.emoji}</span>
-        </div>
-        <div class="case-title">${c.title}</div>
-        <div class="case-sub">${c.sub}</div>
-        <div class="price-pill">🪙 ${c.price}</div>
+      <div class="drop-chip">
+        <span class="ovr" style="color:${p.color}">${p.ovr}</span>
+        <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+        <div class="pname">${p.name.split('(')[0]}</div>
+        <div class="uname">${d.user}</div>
+        <div class="bar" style="background:${p.color};box-shadow:0 0 8px ${p.color}"></div>
       </div>
     `;
   }).join("");
 
-  document.getElementById("battleCaseSelect").innerHTML = STATE.cases.map(c =>
+  document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
+    const top = c.cards[c.cards.length - 1];
+    return `
+      <div class="c-card" onclick="openCase('${c.id}')">
+        <div class="c-img-wrap">
+          <img src="${top.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+          <span class="c-badge">${c.emoji}</span>
+        </div>
+        <div class="c-name">${c.title}</div>
+        <div class="c-desc">${c.sub}</div>
+        <div class="c-price">🪙 ${c.price}</div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("battleSelect").innerHTML = STATE.cases.map(c =>
     `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
   ).join("");
 
   const inv = STATE.me.inventory || [];
-  document.getElementById("myPlayersGrid").innerHTML = inv.length
-    ? inv.map(item => renderPlayerCard(item, true)).join("")
-    : `<p style="color:var(--muted);">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
+  document.getElementById("myGrid").innerHTML = inv.length
+    ? inv.map(p => cardHTML(p, true)).join("")
+    : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px;">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
 
-  document.getElementById("allPlayersGrid").innerHTML = STATE.players.map(p => renderPlayerCard(p, false)).join("");
+  document.getElementById("allGrid").innerHTML = STATE.players.map(p => cardHTML(p, false)).join("");
 
   document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
-    <div class="case-card" onclick="buyTokens('${pkg.id}')">
-      <div style="font-size:11px;font-weight:900;color:#22c55e;margin-bottom:6px;">${pkg.tag}</div>
-      <div class="case-title">🪙 ${pkg.tokens} Token</div>
-      <div class="case-sub">${pkg.price_uzs} / ⭐ ${pkg.stars}</div>
-      <div class="price-pill">Sotib olish</div>
+    <div class="c-card" onclick="buyPkg('${pkg.id}')">
+      <div style="font-size:10px;font-weight:900;color:#4ade80;margin-bottom:6px;">${pkg.tag}</div>
+      <div class="c-name">🪙 ${pkg.tokens} Token</div>
+      <div class="c-desc">${pkg.price_uzs} • ⭐ ${pkg.stars}</div>
+      <div class="c-price">Sotib olish</div>
     </div>
   `).join("");
 }
 
-function renderPlayerCard(p, canSell) {
+function cardHTML(p, sellable) {
   return `
-    <div class="ef-card" style="border-color:${p.color}55;box-shadow:inset 0 0 24px ${p.color}18;">
-      <div class="ef-top">
+    <div class="p-card" style="border-color:${p.color}55;box-shadow:inset 0 0 20px ${p.color}18;">
+      <div class="p-head">
         <div>
-          <div class="ef-ovr" style="color:${p.color}">${p.ovr}</div>
-          <div class="ef-pos">${p.pos}</div>
+          <div class="p-ovr" style="color:${p.color}">${p.ovr}</div>
+          <div class="p-pos">${p.pos}</div>
         </div>
-        <span class="ef-rarity" style="color:${p.color}">${p.rarity}</span>
+        <span class="p-rar" style="color:${p.color}">${p.rarity}</span>
       </div>
-      <img class="ef-avatar" src="${p.img}" style="border-color:${p.color}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div class="ef-name">${p.name}</div>
-      ${canSell
-        ? `<button class="sell-btn" onclick="sellPlayer(${p.inv_id})">Sotish (+${p.value} 🪙)</button>`
+      <img class="p-ava" src="${p.img}" style="border-color:${p.color}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div class="p-nm">${p.name}</div>
+      ${sellable
+        ? `<button class="btn-sell" onclick="sellCard(${p.inv_id})">Sotish (+${p.value} 🪙)</button>`
         : `<div style="font-size:11px;color:var(--gold);font-weight:800;">🪙 ${p.value}</div>`}
     </div>
   `;
 }
 
-function switchTab(tab) {
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-  document.getElementById("tab-" + tab).classList.add("active");
+function goTab(t) {
+  document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
+  document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
+  document.getElementById("sec-" + t).classList.add("active");
 }
 
-function openCaseModal(cid) {
-  currentCase = STATE.cases.find(x => x.id === cid);
-  if (!currentCase) return;
-  document.getElementById("mTitle").textContent = `${currentCase.emoji} ${currentCase.title}`;
-  document.getElementById("winBox").innerHTML = "";
-  document.getElementById("spinBtn").textContent = `Ochish (🪙 ${currentCase.price})`;
+function openCase(cid) {
+  activeCase = STATE.cases.find(x => x.id === cid);
+  if (!activeCase) return;
+  document.getElementById("mTitle").textContent = `${activeCase.emoji} ${activeCase.title}`;
+  document.getElementById("winOut").innerHTML = "";
+  document.getElementById("spinBtn").textContent = `Ochish (🪙 ${activeCase.price})`;
   document.getElementById("spinBtn").disabled = false;
 
   const strip = document.getElementById("rStrip");
   strip.style.transition = "none";
   strip.style.transform = "translateX(0px)";
-  const items = [];
-  for (let i = 0; i < 36; i++) items.push(currentCase.cards[i % currentCase.cards.length]);
-  strip.innerHTML = items.map(p => `
-    <div class="r-item" style="border-color:${p.color}66">
+  const list = [];
+  for (let i = 0; i < 36; i++) list.push(activeCase.cards[i % activeCase.cards.length]);
+  strip.innerHTML = list.map(p => `
+    <div class="r-cell" style="border-color:${p.color}66">
       <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div style="font-size:10px;font-weight:800;color:${p.color}">${p.ovr} ${p.pos}</div>
-      <div style="font-size:10px;font-weight:700;">${p.name.split('(')[0]}</div>
+      <div style="font-size:10px;font-weight:900;color:${p.color}">${p.ovr} ${p.pos}</div>
+      <div style="font-size:9.5px;font-weight:700;">${p.name.split('(')[0]}</div>
     </div>
   `).join("");
 
-  document.getElementById("caseContents").innerHTML = currentCase.cards.map(p => renderPlayerCard(p, false)).join("");
+  document.getElementById("mCards").innerHTML = activeCase.cards.map(p => cardHTML(p, false)).join("");
   document.getElementById("caseModal").classList.add("open");
 }
 
 function closeModal() { document.getElementById("caseModal").classList.remove("open"); }
 
 async function spinCase() {
-  if (!currentCase) return;
+  if (!activeCase) return;
   const btn = document.getElementById("spinBtn");
   btn.disabled = true;
-  const res = await api("/api/open", { user_id: user.id, case_id: currentCase.id });
+  const res = await api("/api/open", { user_id: user.id, case_id: activeCase.id });
   if (res.error) { alert(res.error); btn.disabled = false; return; }
 
   const won = res.player;
   const strip = document.getElementById("rStrip");
-  const items = [];
+  const list = [];
   for (let i = 0; i < 40; i++) {
-    items.push(i === 32 ? won : currentCase.cards[Math.floor(Math.random() * currentCase.cards.length)]);
+    list.push(i === 32 ? won : activeCase.cards[Math.floor(Math.random() * activeCase.cards.length)]);
   }
-  strip.innerHTML = items.map(p => `
-    <div class="r-item" style="border-color:${p.color}66">
+  strip.innerHTML = list.map(p => `
+    <div class="r-cell" style="border-color:${p.color}66">
       <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div style="font-size:10px;font-weight:800;color:${p.color}">${p.ovr} ${p.pos}</div>
-      <div style="font-size:10px;font-weight:700;">${p.name.split('(')[0]}</div>
+      <div style="font-size:10px;font-weight:900;color:${p.color}">${p.ovr} ${p.pos}</div>
+      <div style="font-size:9.5px;font-weight:700;">${p.name.split('(')[0]}</div>
     </div>
   `).join("");
 
   requestAnimationFrame(() => {
     strip.style.transition = "transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
-    strip.style.transform = `translateX(-${32 * 112 + 52}px)`;
+    strip.style.transform = `translateX(-${32 * 108 + 50}px)`;
   });
 
   setTimeout(async () => {
-    document.getElementById("winBox").innerHTML = `
-      <div style="padding:10px;border-radius:12px;background:#181c28;border:1px solid ${won.color}">
-        <div style="font-size:12px;color:#94a3b8;">Tabriklaymiz! Sizga tushdi:</div>
-        <div style="font-size:16px;font-weight:900;color:${won.color}">${won.name} (${won.ovr})</div>
+    document.getElementById("winOut").innerHTML = `
+      <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
+        <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
+        <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr})</div>
       </div>
     `;
     btn.disabled = false;
-    await init();
+    await syncState();
   }, 4300);
 }
 
-async function sellPlayer(invId) {
-  const res = await api("/api/sell", { user_id: user.id, inv_id: invId });
+async function sellCard(id) {
+  const res = await api("/api/sell", { user_id: user.id, inv_id: id });
   if (res.error) return alert(res.error);
-  await init();
+  await syncState();
 }
 
 async function claimDaily() {
   const res = await api("/api/daily", { user_id: user.id });
   alert(res.message || res.error);
-  await init();
+  await syncState();
 }
 
 async function applyPromo() {
-  const code = document.getElementById("promoInput").value.trim();
+  const code = document.getElementById("promoInp").value.trim();
   if (!code) return;
   const res = await api("/api/promo", { user_id: user.id, code });
   alert(res.message || res.error);
-  await init();
+  await syncState();
 }
 
 async function startBattle() {
-  const cid = document.getElementById("battleCaseSelect").value;
+  const cid = document.getElementById("battleSelect").value;
   const res = await api("/api/battle", { user_id: user.id, case_id: cid });
   if (res.error) return alert(res.error);
-  document.getElementById("battleResult").innerHTML = `
-    <div style="padding:12px;border-radius:12px;background:#0d1018;border:1px solid var(--border)">
+  document.getElementById("battleOut").innerHTML = `
+    <div style="padding:12px;border-radius:12px;background:#0b0d14;border:1px solid var(--border)">
       <div><b>Siz:</b> ${res.user_player.name} (🪙 ${res.user_player.value})</div>
       <div><b>Bot:</b> ${res.bot_player.name} (🪙 ${res.bot_player.value})</div>
       <div style="margin-top:8px;font-weight:900;color:${res.won ? '#22c55e' : '#ef4444'}">
@@ -1196,20 +1246,17 @@ async function startBattle() {
       </div>
     </div>
   `;
-  await init();
+  await syncState();
 }
 
-async function buyTokens(pkgId) {
-  const res = await api("/api/invoice", { user_id: user.id, package_id: pkgId });
-  if (res.invoice_link && tg) tg.openInvoice(res.invoice_link, () => init());
+async function buyPkg(pid) {
+  const res = await api("/api/invoice", { user_id: user.id, package_id: pid });
+  if (res.invoice_link && tg) tg.openInvoice(res.invoice_link, () => syncState());
   else alert(res.error || "Telegram ichidan oching");
 }
 
-init();
+syncState();
+setInterval(syncState, 5000);
 </script>
 </body>
 </html>"""
-
-
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
