@@ -32,6 +32,7 @@ dp = Dispatcher()
 db_pool: asyncpg.Pool | None = None
 
 IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
+
 ALL_PLAYERS = [
     {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15", "img": f"{IMG_BASE}/p1.jpg"},
     {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15", "img": f"{IMG_BASE}/p2.jpg"},
@@ -482,8 +483,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
 ONLINE_SESSIONS: dict[int, float] = {}
 LIVE_DROPS: list[dict] = []
+
 
 def record_drop(user_name: str, player: dict, case_title: str):
     LIVE_DROPS.insert(0, {
@@ -495,12 +498,14 @@ def record_drop(user_name: str, player: dict, case_title: str):
     if len(LIVE_DROPS) > 25:
         LIVE_DROPS.pop()
 
+
 def get_online_count() -> int:
     now = time.time()
     expired = [uid for uid, ts in ONLINE_SESSIONS.items() if now - ts > 45]
     for uid in expired:
         del ONLINE_SESSIONS[uid]
     return max(1, len(ONLINE_SESSIONS))
+
 
 @app.get("/")
 async def root():
@@ -692,7 +697,6 @@ def build_mini_app_html() -> str:
   :root {
     --bg: #07080c;
     --card: #10131c;
-    --card-hover: #161a26;
     --border: rgba(255,255,255,0.08);
     --text: #f8fafc;
     --muted: #8b95aa;
@@ -714,7 +718,6 @@ def build_mini_app_html() -> str:
     overflow-x: hidden;
   }
 
-  /* LIVE TICKER */
   .live-wrap {
     display: flex; align-items: center; gap: 8px;
     padding: 8px 10px;
@@ -770,7 +773,6 @@ def build_mini_app_html() -> str:
   }
   .drop-chip .bar { position: absolute; bottom: 0; left: 0; right: 0; height: 2.5px; }
 
-  /* STICKY TOP HEADER */
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 14px;
@@ -804,7 +806,6 @@ def build_mini_app_html() -> str:
   }
   .add-btn:active { transform: scale(0.92); }
 
-  /* MAIN CONTAINER */
   .wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
 
   .banner {
@@ -823,7 +824,6 @@ def build_mini_app_html() -> str:
   }
   .banner-btn:active { transform: scale(0.95); }
 
-  /* CASES GRID */
   .grid-cases {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
   }
@@ -859,7 +859,6 @@ def build_mini_app_html() -> str:
     color: var(--gold); font-size: 12px; font-weight: 900;
   }
 
-  /* PLAYER CARDS */
   .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   @media (min-width: 640px) { .grid-players { grid-template-columns: repeat(4, 1fr); } }
   .p-card {
@@ -879,7 +878,6 @@ def build_mini_app_html() -> str:
     font-size: 11px; font-weight: 800; cursor: pointer;
   }
 
-  /* PANEL & INPUTS */
   .panel {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 18px; padding: 15px; margin-bottom: 12px;
@@ -897,7 +895,6 @@ def build_mini_app_html() -> str:
   }
   .btn-main:active { transform: scale(0.98); }
 
-  /* BOTTOM GLASS NAVIGATION */
   .bottom-nav {
     position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60;
     max-width: 560px; margin: 0 auto;
@@ -918,7 +915,6 @@ def build_mini_app_html() -> str:
     background: rgba(59,130,246,0.18); color: #fff;
   }
 
-  /* MODAL & ROULETTE */
   .modal {
     display: none; position: fixed; inset: 0; z-index: 100;
     background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
@@ -1260,3 +1256,7 @@ setInterval(syncState, 5000);
 </script>
 </body>
 </html>"""
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
