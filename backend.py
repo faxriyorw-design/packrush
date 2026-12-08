@@ -32,6 +32,7 @@ dp = Dispatcher()
 db_pool: asyncpg.Pool | None = None
 
 IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets/players"
+
 ALL_PLAYERS = [
     {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15", "img": f"{IMG_BASE}/p1.jpg"},
     {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15", "img": f"{IMG_BASE}/p2.jpg"},
@@ -64,6 +65,7 @@ ALL_PLAYERS = [
     {"id": "p29", "name": "Kaká (2007)", "ovr": 103, "pos": "AMF", "rarity": "Epic", "value": 2350, "color": "#ec4899", "img": f"{IMG_BASE}/p29.jpg"},
     {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 1850, "color": "#ec4899", "img": f"{IMG_BASE}/p30.jpg"},
 ]
+
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 
 RAW_CASES = [
@@ -146,6 +148,7 @@ async def init_db():
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_claimed BOOLEAN DEFAULT FALSE;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS sub_claimed BOOLEAN DEFAULT FALSE;
+
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
                 user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
@@ -160,6 +163,7 @@ async def init_db():
                 created_at TIMESTAMP DEFAULT NOW()
             );
             CREATE INDEX IF NOT EXISTS idx_user_players_uid_status ON user_players(user_id, status);
+
             CREATE TABLE IF NOT EXISTS promo_codes (
                 code TEXT PRIMARY KEY,
                 reward INT NOT NULL,
@@ -228,7 +232,7 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
 
 BOT_TEXTS = {
     "uz": {
-        "welcome": "⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {name}!\n\n🪙 Balansingiz: <b>{tokens} Token</b>\n🎁 32 ta keys, 3–4 kishilik Keys Battle va afsonaviy kartalar sizni kutmoqda!",
+        "welcome": "⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {name}!\n\n🪙 Balansingiz: <b>{tokens} Token</b>\n🎁 32 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
         "open_btn": "⚽ PackRush oʻyinini ochish",
         "menu_play": "⚽ Oʻyinni ochish (Mini App)",
         "menu_profile": "👤 Profilim",
@@ -237,7 +241,7 @@ BOT_TEXTS = {
         "lang_set": "✅ Bot tili <b>Oʻzbekcha</b>ga oʻzgartirildi!",
     },
     "ru": {
-        "welcome": "⚽ Добро пожаловать в <b>PackRush — eFootball</b>, {name}!\n\n🪙 Ваш баланс: <b>{tokens} Токенов</b>\n🎁 32 кейса, Keys Battle на 3–4 игрока и легендарные карточки ждут вас!",
+        "welcome": "⚽ Добро пожаловать в <b>PackRush — eFootball</b>, {name}!\n\n🪙 Ваш баланс: <b>{tokens} Токенов</b>\n🎁 32 кейса, Keys Battle и легендарные карточки ждут вас!",
         "open_btn": "⚽ Открыть PackRush",
         "menu_play": "⚽ Играть (Mini App)",
         "menu_profile": "👤 Мой профиль",
@@ -246,7 +250,7 @@ BOT_TEXTS = {
         "lang_set": "✅ Язык бота переключен на <b>Русский</b>!",
     },
     "en": {
-        "welcome": "⚽ Welcome to <b>PackRush — eFootball</b>, {name}!\n\n🪙 Your Balance: <b>{tokens} Tokens</b>\n🎁 32 cases, 3–4 player Keys Battle & legendary cards await you!",
+        "welcome": "⚽ Welcome to <b>PackRush — eFootball</b>, {name}!\n\n🪙 Your Balance: <b>{tokens} Tokens</b>\n🎁 32 cases, Keys Battle & legendary cards await you!",
         "open_btn": "⚽ Open PackRush",
         "menu_play": "⚽ Play (Mini App)",
         "menu_profile": "👤 My Profile",
@@ -292,7 +296,7 @@ async def cmd_start(message: types.Message, command: CommandObject):
     await message.answer("👇", reply_markup=get_reply_kb(lang))
 
 
-@dp.message(F.text.in_(["🌐 Tilni oʻzgartirish (UZ/RU/EN)", "🌐 Tilni O'zgartirish (UZ/RU/EN)", "🌐 Сменить язык (UZ/RU/EN)", "🌐 Change Language (UZ/RU/EN)"]))
+@dp.message(F.text.in_(["🌐 Tilni oʻzgartirish (UZ/RU/EN)", "🌐 Сменить язык (UZ/RU/EN)", "🌐 Change Language (UZ/RU/EN)"]))
 async def choose_lang_msg(message: types.Message):
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -328,7 +332,7 @@ async def bot_profile(message: types.Message):
     )
 
 
-@dp.message(F.text.in_(["👥 Doʻstlarni taklif qilish", "👥 DO'stlarni taklif qilish", "👥 Пригласить друзей", "👥 Invite Friends"]))
+@dp.message(F.text.in_(["👥 Doʻstlarni taklif qilish", "👥 Пригласить друзей", "👥 Invite Friends"]))
 async def bot_ref(message: types.Message):
     me = await bot.get_me()
     link = f"https://t.me/{me.username}?start={message.from_user.id}"
@@ -429,6 +433,231 @@ async def admin_create_promo(message: types.Message):
                 uses,
             )
     await message.answer(f"✅ Promokod yaratildi: <code>{code}</code> — <b>{reward} Token</b> ({uses} ta odam uchun)", parse_mode="HTML")
+
+
+class OpenReq(BaseModel):
+    user_id: int
+    case_id: str
+
+
+class SellReq(BaseModel):
+    user_id: int
+    inv_id: int
+
+
+class DailyReq(BaseModel):
+    user_id: int
+
+
+class PromoReq(BaseModel):
+    user_id: int
+    code: str
+
+
+class BattleReq(BaseModel):
+    user_id: int
+    case_id: str
+
+
+class InvoiceReq(BaseModel):
+    user_id: int
+    package_id: str
+
+
+def pick_card(case_obj: dict) -> dict:
+    cards = case_obj["cards"]
+    weights = [c["weight"] for c in cards]
+    return random.choices(cards, weights=weights, k=1)[0]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    polling_task = asyncio.create_task(dp.start_polling(bot)) if BOT_TOKEN else None
+    yield
+    if polling_task:
+        polling_task.cancel()
+    if db_pool:
+        await db_pool.close()
+
+
+app = FastAPI(lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+@app.get("/")
+async def root():
+    return {"status": "ok", "app": "PackRush"}
+
+
+@app.get("/api/state")
+async def api_state(user_id: int, first_name: str = "Manager", username: str = ""):
+    u = await get_or_create_user(user_id, username, first_name)
+    inv = []
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT * FROM user_players WHERE user_id = $1 AND status = 'active' ORDER BY id DESC",
+                user_id,
+            )
+            for r in rows:
+                p_info = PLAYER_MAP.get(r["player_id"], {})
+                inv.append({
+                    "inv_id": r["id"],
+                    "id": r["player_id"],
+                    "name": r["player_name"],
+                    "ovr": r["ovr"],
+                    "pos": r["pos"],
+                    "rarity": r["rarity"],
+                    "value": r["value"],
+                    "color": r["color"],
+                    "img": p_info.get("img", f"{IMG_BASE}/p1.jpg"),
+                })
+    return {
+        "cases": list(CASES.values()),
+        "players": ALL_PLAYERS,
+        "packages": TOKEN_PACKAGES,
+        "me": {
+            "user_id": u["user_id"],
+            "tokens": u["tokens"],
+            "ref_count": u["ref_count"],
+            "inventory": inv,
+        },
+    }
+
+
+@app.post("/api/open")
+async def api_open(req: OpenReq):
+    case_obj = CASES.get(req.case_id)
+    if not case_obj:
+        return {"error": "Keys topilmadi"}
+    u = await get_or_create_user(req.user_id)
+    if u["tokens"] < case_obj["price"]:
+        return {"error": "Token yetarli emas!"}
+    won = pick_card(case_obj)
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET tokens = tokens - $1 WHERE user_id = $2", case_obj["price"], req.user_id)
+            await conn.execute(
+                """
+                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                """,
+                req.user_id,
+                won["id"],
+                won["name"],
+                won["ovr"],
+                won["pos"],
+                won["rarity"],
+                won["value"],
+                won["color"],
+            )
+    return {"player": won}
+
+
+@app.post("/api/sell")
+async def api_sell(req: SellReq):
+    if not db_pool:
+        return {"error": "DB ulanmagan"}
+    async with db_pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT * FROM user_players WHERE id = $1 AND user_id = $2 AND status = 'active'",
+            req.inv_id,
+            req.user_id,
+        )
+        if not row:
+            return {"error": "Karta topilmadi"}
+        await conn.execute("UPDATE user_players SET status = 'sold' WHERE id = $1", req.inv_id)
+        await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", row["value"], req.user_id)
+    return {"ok": True}
+
+
+@app.post("/api/daily")
+async def api_daily(req: DailyReq):
+    u = await get_or_create_user(req.user_id)
+    now = int(time.time())
+    if now - (u.get("last_daily") or 0) < 86400:
+        return {"error": "Kunlik bonusni olib boʻlgansiz! 24 soatdan keyin urinib koʻring."}
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET tokens = tokens + 250, last_daily = $1 WHERE user_id = $2", now, req.user_id)
+    return {"message": "✅ +250 Token hisobingizga qoʻshildi!"}
+
+
+@app.post("/api/promo")
+async def api_promo(req: PromoReq):
+    if not db_pool:
+        return {"error": "DB ulanmagan"}
+    code = req.code.strip().upper()
+    async with db_pool.acquire() as conn:
+        p = await conn.fetchrow("SELECT * FROM promo_codes WHERE code = $1", code)
+        if not p or p["uses_left"] <= 0:
+            return {"error": "Promokod yaroqsiz yoki tugagan"}
+        used = await conn.fetchrow("SELECT 1 FROM promo_uses WHERE user_id = $1 AND code = $2", req.user_id, code)
+        if used:
+            return {"error": "Siz bu promokoddan foydalangansiz"}
+        await conn.execute("INSERT INTO promo_uses (user_id, code) VALUES ($1, $2)", req.user_id, code)
+        await conn.execute("UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1", code)
+        await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", p["reward"], req.user_id)
+    return {"message": f"✅ +{p['reward']} Token qoʻshildi!"}
+
+
+@app.post("/api/battle")
+async def api_battle(req: BattleReq):
+    case_obj = CASES.get(req.case_id)
+    if not case_obj:
+        return {"error": "Keys topilmadi"}
+    u = await get_or_create_user(req.user_id)
+    if u["tokens"] < case_obj["price"]:
+        return {"error": "Token yetarli emas!"}
+    user_p = pick_card(case_obj)
+    bot_p = pick_card(case_obj)
+    won = user_p["value"] >= bot_p["value"]
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET tokens = tokens - $1 WHERE user_id = $2", case_obj["price"], req.user_id)
+            if won:
+                for card in (user_p, bot_p):
+                    await conn.execute(
+                        """
+                        INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                        """,
+                        req.user_id,
+                        card["id"],
+                        card["name"],
+                        card["ovr"],
+                        card["pos"],
+                        card["rarity"],
+                        card["value"],
+                        card["color"],
+                    )
+    return {"user_player": user_p, "bot_player": bot_p, "won": won}
+
+
+@app.post("/api/invoice")
+async def api_invoice(req: InvoiceReq):
+    pkg = next((x for x in TOKEN_PACKAGES if x["id"] == req.package_id), None)
+    if not pkg:
+        return {"error": "Paket topilmadi"}
+    if not BOT_TOKEN:
+        return {"error": "BOT_TOKEN sozlanmagan"}
+    link = await bot.create_invoice_link(
+        title=f"{pkg['tokens']} PackRush Token",
+        description=f"PackRush eFootball hisobini {pkg['tokens']} tokenga toʻldirish",
+        payload=f"tokens:{req.user_id}:{pkg['tokens']}",
+        provider_token="",
+        currency="XTR",
+        prices=[types.LabeledPrice(label=f"{pkg['tokens']} Token", amount=pkg["stars"])],
+    )
+    return {"invoice_link": link}
+
+
+@app.get("/app", response_class=HTMLResponse)
+async def serve_app():
+    return build_mini_app_html()
+
+
 def build_mini_app_html() -> str:
     return """<!DOCTYPE html>
 <html lang="uz">
@@ -461,7 +690,6 @@ def build_mini_app_html() -> str:
     padding-bottom: 40px;
   }
 
-  /* LIVE TICKER (SHOT STYLE) */
   .live-bar {
     display: flex; align-items: center; gap: 8px;
     padding: 8px 12px;
@@ -505,7 +733,6 @@ def build_mini_app_html() -> str:
     position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
   }
 
-  /* HEADER */
   .header {
     display: flex; align-items: center; justify-content: space-between;
     padding: 12px 16px;
@@ -536,7 +763,6 @@ def build_mini_app_html() -> str:
     font-weight: 900; font-size: 16px; cursor: pointer;
   }
 
-  /* NAV TABS */
   .nav {
     display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none;
     border-bottom: 1px solid var(--border);
@@ -554,7 +780,6 @@ def build_mini_app_html() -> str:
 
   .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
 
-  /* HERO BANNER */
   .hero-banner {
     background: linear-gradient(135deg, #171c2c 0%, #0f121b 60%, #1e1b4b 100%);
     border: 1px solid rgba(99,102,241,0.25);
@@ -570,7 +795,6 @@ def build_mini_app_html() -> str:
     font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap;
   }
 
-  /* CASES GRID (SHOT STYLE) */
   .cases-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); gap: 12px;
   }
@@ -607,7 +831,6 @@ def build_mini_app_html() -> str:
     padding: 6px 14px; border-radius: 10px; width: 100%;
   }
 
-  /* EFOOTBALL PLAYER CARD */
   .players-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
   }
@@ -640,7 +863,6 @@ def build_mini_app_html() -> str:
     font-size: 11px; font-weight: 800; cursor: pointer;
   }
 
-  /* MODAL & ROULETTE */
   .modal {
     display: none; position: fixed; inset: 0; z-index: 100;
     background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
@@ -716,7 +938,6 @@ def build_mini_app_html() -> str:
 </div>
 
 <div class="container">
-  <!-- CASES -->
   <div id="tab-cases" class="section active">
     <div class="hero-banner">
       <div>
@@ -728,7 +949,6 @@ def build_mini_app_html() -> str:
     <div class="cases-grid" id="casesGrid"></div>
   </div>
 
-  <!-- BATTLE -->
   <div id="tab-battle" class="section">
     <div class="card-panel">
       <h3 style="margin-bottom:6px;">⚔️ Keys Battle (1v1 Botga qarshi)</h3>
@@ -739,7 +959,6 @@ def build_mini_app_html() -> str:
     </div>
   </div>
 
-  <!-- BONUS -->
   <div id="tab-bonus" class="section">
     <div class="card-panel">
       <h3>🎁 Kunlik bonus</h3>
@@ -753,23 +972,19 @@ def build_mini_app_html() -> str:
     </div>
   </div>
 
-  <!-- MY PLAYERS -->
   <div id="tab-my" class="section">
     <div class="players-grid" id="myPlayersGrid"></div>
   </div>
 
-  <!-- ALL PLAYERS -->
   <div id="tab-all" class="section">
     <div class="players-grid" id="allPlayersGrid"></div>
   </div>
 
-  <!-- SHOP -->
   <div id="tab-shop" class="section">
     <div class="cases-grid" id="shopGrid"></div>
   </div>
 </div>
 
-<!-- CASE OPEN MODAL -->
 <div class="modal" id="caseModal">
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -811,7 +1026,6 @@ async function init() {
 function renderAll() {
   document.getElementById("balVal").textContent = STATE.me.tokens;
 
-  // LIVE BAR
   const liveTrack = document.getElementById("liveTrack");
   const topPlayers = [...STATE.players].slice(0, 14);
   liveTrack.innerHTML = [...topPlayers, ...topPlayers].map(p => `
@@ -823,7 +1037,6 @@ function renderAll() {
     </div>
   `).join("");
 
-  // CASES
   document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
     const star = c.cards[c.cards.length - 1];
     return `
@@ -839,21 +1052,17 @@ function renderAll() {
     `;
   }).join("");
 
-  // BATTLE SELECT
   document.getElementById("battleCaseSelect").innerHTML = STATE.cases.map(c =>
     `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
   ).join("");
 
-  // MY PLAYERS
   const inv = STATE.me.inventory || [];
   document.getElementById("myPlayersGrid").innerHTML = inv.length
     ? inv.map(item => renderPlayerCard(item, true)).join("")
     : `<p style="color:var(--muted);">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
 
-  // ALL PLAYERS
   document.getElementById("allPlayersGrid").innerHTML = STATE.players.map(p => renderPlayerCard(p, false)).join("");
 
-  // SHOP
   document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
     <div class="case-card" onclick="buyTokens('${pkg.id}')">
       <div style="font-size:11px;font-weight:900;color:#22c55e;margin-bottom:6px;">${pkg.tag}</div>
@@ -1001,3 +1210,6 @@ init();
 </body>
 </html>"""
 
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
