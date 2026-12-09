@@ -1,5 +1,4 @@
 import asyncio
-import json
 import os
 import random
 import time
@@ -9,15 +8,19 @@ import asyncpg
 import uvicorn
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
+    PreCheckoutQuery,
     ReplyKeyboardMarkup,
     WebAppInfo,
 )
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -26,9 +29,11 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://packrush.onrender.com/app")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or "0")
+CARD_NUMBER = os.getenv("CARD_NUMBER", "8600 0000 0000 0000")
+CARD_OWNER = os.getenv("CARD_OWNER", "ADMIN")
 
 bot = Bot(token=BOT_TOKEN)
-dp = Dispatcher()
+dp = Dispatcher(storage=MemoryStorage())
 db_pool: asyncpg.Pool | None = None
 
 IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
@@ -121,6 +126,14 @@ TOKEN_PACKAGES = [
 ]
 
 
+class AdminStates(StatesGroup):
+    waiting_broadcast = State()
+    waiting_promo_code = State()
+    waiting_promo_reward = State()
+    waiting_promo_uses = State()
+    waiting_receipt = State()
+
+
 async def init_db():
     global db_pool
     if not DATABASE_URL:
@@ -137,17 +150,12 @@ async def init_db():
                 referred_by BIGINT DEFAULT NULL,
                 ref_count INT DEFAULT 0,
                 last_daily BIGINT DEFAULT 0,
-                bio_claimed BOOLEAN DEFAULT FALSE,
-                sub_claimed BOOLEAN DEFAULT FALSE,
                 created_at TIMESTAMP DEFAULT NOW()
             );
-            ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'uz';
             ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens INT DEFAULT 1000;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by BIGINT DEFAULT NULL;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS ref_count INT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
-            ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_claimed BOOLEAN DEFAULT FALSE;
-            ALTER TABLE users ADD COLUMN IF NOT EXISTS sub_claimed BOOLEAN DEFAULT FALSE;
 
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
@@ -191,11 +199,8 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
         "user_id": user_id,
         "username": username,
         "first_name": first_name or "Manager",
-        "lang": "uz",
         "tokens": 1000,
         "ref_count": 0,
-        "bio_claimed": False,
-        "sub_claimed": False,
         "last_daily": 0,
     }
     if not db_pool:
@@ -223,149 +228,186 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
         data = dict(row)
         if data.get("tokens") is None:
             data["tokens"] = data.get("coins") or 1000
-        if data.get("lang") is None:
-            data["lang"] = "uz"
         if data.get("ref_count") is None:
             data["ref_count"] = 0
         return data
 
 
-BOT_TEXTS = {
-    "uz": {
-        "welcome": "⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {name}!\n\n🪙 Balansingiz: <b>{tokens} Token</b>\n🎁 32 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
-        "open_btn": "⚽ PackRush oʻyinini ochish",
-        "menu_play": "⚽ Oʻyinni ochish (Mini App)",
-        "menu_profile": "👤 Profilim",
-        "menu_ref": "👥 Doʻstlarni taklif qilish",
-        "menu_lang": "🌐 Tilni oʻzgartirish (UZ/RU/EN)",
-        "lang_set": "✅ Bot tili <b>Oʻzbekcha</b>ga oʻzgartirildi!",
-    },
-    "ru": {
-        "welcome": "⚽ Добро пожаловать в <b>PackRush — eFootball</b>, {name}!\n\n🪙 Ваш баланс: <b>{tokens} Токенов</b>\n🎁 32 кейса, Keys Battle и легендарные карточки ждут вас!",
-        "open_btn": "⚽ Открыть PackRush",
-        "menu_play": "⚽ Играть (Mini App)",
-        "menu_profile": "👤 Мой профиль",
-        "menu_ref": "👥 Пригласить друзей",
-        "menu_lang": "🌐 Сменить язык (UZ/RU/EN)",
-        "lang_set": "✅ Язык бота переключен на <b>Русский</b>!",
-    },
-    "en": {
-        "welcome": "⚽ Welcome to <b>PackRush — eFootball</b>, {name}!\n\n🪙 Your Balance: <b>{tokens} Tokens</b>\n🎁 32 cases, Keys Battle & legendary cards await you!",
-        "open_btn": "⚽ Open PackRush",
-        "menu_play": "⚽ Play (Mini App)",
-        "menu_profile": "👤 My Profile",
-        "menu_ref": "👥 Invite Friends",
-        "menu_lang": "🌐 Change Language (UZ/RU/EN)",
-        "lang_set": "✅ Bot language switched to <b>English</b>!",
-    },
-}
+def is_admin(user_id: int) -> bool:
+    return ADMIN_ID == 0 or user_id == ADMIN_ID
 
 
-def get_reply_kb(lang: str):
-    t = BOT_TEXTS.get(lang, BOT_TEXTS["uz"])
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text=t["menu_play"], web_app=WebAppInfo(url=WEBAPP_URL))],
-            [KeyboardButton(text=t["menu_profile"]), KeyboardButton(text=t["menu_ref"])],
-            [KeyboardButton(text=t["menu_lang"])],
-        ],
-        resize_keyboard=True,
-    )
+def get_reply_kb(user_id: int):
+    rows = [[KeyboardButton(text="⚽ O'yinni ochish (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))]]
+    if is_admin(user_id):
+        rows.append([KeyboardButton(text="📢 Habar"), KeyboardButton(text="🎟 Promokod")])
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
 @dp.message(CommandStart())
-async def cmd_start(message: types.Message, command: CommandObject):
-    ref_id = int(command.args) if (command.args and command.args.isdigit()) else None
+async def cmd_start(message: types.Message, command: CommandObject, state: FSMContext):
+    await state.clear()
+    args = command.args or ""
+    if args.startswith("pay_"):
+        pkg_id = args.replace("pay_", "")
+        pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pkg_id), None)
+        if pkg:
+            await state.set_state(AdminStates.waiting_receipt)
+            await state.update_data(pkg_id=pkg["id"], tokens=pkg["tokens"], price_uzs=pkg["price_uzs"])
+            await message.answer(
+                f"💳 <b>Karta orqali toʻlov</b>\n\n"
+                f"📦 Paket: <b>{pkg['tokens']} Token</b>\n"
+                f"💰 Toʻlov summasi: <b>{pkg['price_uzs']}</b>\n\n"
+                f"💳 Karta raqami:\n<code>{CARD_NUMBER}</code>\n"
+                f"👤 Karta egasi: <b>{CARD_OWNER}</b>\n\n"
+                f"📸 Toʻlovni amalga oshirib, <b>chek rasmini</b> shu yerga yuboring:",
+                parse_mode="HTML",
+                reply_markup=get_reply_kb(message.from_user.id),
+            )
+            return
+
+    ref_id = int(args) if args.isdigit() else None
     user = await get_or_create_user(
         message.from_user.id,
         message.from_user.username or "",
         message.from_user.first_name or "Manager",
         ref_id,
     )
-    lang = user.get("lang") or "uz"
-    t = BOT_TEXTS.get(lang, BOT_TEXTS["uz"])
-    tokens_val = user.get("tokens", 1000)
     inline_kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=t["open_btn"], web_app=WebAppInfo(url=WEBAPP_URL))]]
+        inline_keyboard=[[InlineKeyboardButton(text="⚽ PackRush oʻyinini ochish", web_app=WebAppInfo(url=WEBAPP_URL))]]
     )
     await message.answer(
-        t["welcome"].format(name=message.from_user.first_name, tokens=tokens_val),
+        f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
+        f"🪙 Balansingiz: <b>{user.get('tokens', 1000)} Token</b>\n"
+        f"🎁 32 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
         parse_mode="HTML",
         reply_markup=inline_kb,
     )
-    await message.answer("👇", reply_markup=get_reply_kb(lang))
+    await message.answer("👇 Quyidagi tugma orqali oʻyinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
 
 
-@dp.message(F.text.in_(["🌐 Tilni oʻzgartirish (UZ/RU/EN)", "🌐 Сменить язык (UZ/RU/EN)", "🌐 Change Language (UZ/RU/EN)"]))
-async def choose_lang_msg(message: types.Message):
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="🇺🇿 Oʻzbekcha", callback_data="setlang:uz"),
-                InlineKeyboardButton(text="🇷🇺 Русский", callback_data="setlang:ru"),
-                InlineKeyboardButton(text="🇬🇧 English", callback_data="setlang:en"),
+# --- KARTA ORQALI TO'LOV CHEKINI QABUL QILISH ---
+@dp.message(AdminStates.waiting_receipt, F.photo)
+async def handle_receipt_photo(message: types.Message, state: FSMContext):
+    data = await state.get_data()
+    await state.clear()
+    tokens = data.get("tokens", 500)
+    price_uzs = data.get("price_uzs", "")
+    uid = message.from_user.id
+    uname = f"@{message.from_user.username}" if message.from_user.username else message.from_user.first_name
+
+    if ADMIN_ID:
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text=f"✅ Tasdiqlash (+{tokens})", callback_data=f"app_pay:{uid}:{tokens}"),
+                    InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"rej_pay:{uid}"),
+                ]
             ]
-        ]
-    )
-    await message.answer("🌐 Tilni tanlang / Выберите язык / Choose language:", reply_markup=kb)
+        )
+        await bot.send_photo(
+            ADMIN_ID,
+            photo=message.photo[-1].file_id,
+            caption=(
+                f"💳 <b>Yangi toʻlov cheki!</b>\n\n"
+                f"👤 Foydalanuvchi: {uname} (<code>{uid}</code>)\n"
+                f"🪙 Paket: <b>{tokens} Token</b> ({price_uzs})"
+            ),
+            parse_mode="HTML",
+            reply_markup=kb,
+        )
+    await message.answer("✅ Chekingiz adminga yuborildi! Tasdiqlanishi bilan balansga token qoʻshiladi.")
 
 
-@dp.callback_query(F.data.startswith("setlang:"))
-async def set_lang_cb(call: CallbackQuery):
-    lang = call.data.split(":")[1]
+@dp.callback_query(F.data.startswith("app_pay:"))
+async def approve_card_payment(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    _, uid_str, tokens_str = call.data.split(":")
+    uid, tokens = int(uid_str), int(tokens_str)
     if db_pool:
         async with db_pool.acquire() as conn:
-            await conn.execute("UPDATE users SET lang = $1 WHERE user_id = $2", lang, call.from_user.id)
-    t = BOT_TEXTS.get(lang, BOT_TEXTS["uz"])
-    await call.message.answer(t["lang_set"], parse_mode="HTML", reply_markup=get_reply_kb(lang))
+            await conn.execute("UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2", tokens, uid)
+    await call.message.edit_caption(caption=call.message.caption + "\n\n✅ <b>TASDIQLANDI!</b>", parse_mode="HTML")
+    try:
+        await bot.send_message(uid, f"🎉 Toʻlovingiz tasdiqlandi! Hisobingizga <b>+{tokens} Token</b> qoʻshildi!", parse_mode="HTML")
+    except Exception:
+        pass
+    await call.answer("Tasdiqlandi!")
+
+
+@dp.callback_query(F.data.startswith("rej_pay:"))
+async def reject_card_payment(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    uid = int(call.data.split(":")[1])
+    await call.message.edit_caption(caption=call.message.caption + "\n\n❌ <b>BEKOR QILINDI!</b>", parse_mode="HTML")
+    try:
+        await bot.send_message(uid, "❌ Yuborgan toʻlov chekingiz tasdiqlanmadi.")
+    except Exception:
+        pass
+    await call.answer("Bekor qilindi")
+
+
+# --- TELEGRAM STARS AVTOMATIK TO'LOV ---
+@dp.pre_checkout_query()
+async def process_pre_checkout(pre_checkout_query: PreCheckoutQuery):
+    await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
+
+
+@dp.message(F.successful_payment)
+async def process_successful_payment(message: types.Message):
+    payload = message.successful_payment.invoice_payload
+    if payload.startswith("tokens:"):
+        _, uid_str, tokens_str = payload.split(":")
+        uid, tokens = int(uid_str), int(tokens_str)
+        if db_pool:
+            async with db_pool.acquire() as conn:
+                await conn.execute("UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2", tokens, uid)
+        await message.answer(f"⭐ Rahmat! Hisobingizga <b>+{tokens} Token</b> avtomatik qoʻshildi!", parse_mode="HTML")
+
+
+# --- ADMIN: 📢 HABAR BO'LIMI ---
+@dp.message(F.text == "📢 Habar")
+async def admin_habar_menu(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    await state.clear()
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✉️ Umumiy habar yozish", callback_data="adm:send_msg")],
+            [InlineKeyboardButton(text="🗑 Umumiy habarni o'chirish", callback_data="adm:del_msg")],
+        ]
+    )
+    await message.answer("📢 <b>Habarlar boshqaruvi:</b>", parse_mode="HTML", reply_markup=kb)
+
+
+@dp.callback_query(F.data == "adm:send_msg")
+async def adm_send_prompt(call: CallbackQuery, state: FSMContext):
+    if not is_admin(call.from_user.id):
+        return
+    await state.set_state(AdminStates.waiting_broadcast)
+    await call.message.answer("✍️ Barcha foydalanuvchilarga yuboriladigan habarni yozing (rasm, video yoki matn boʻlishi mumkin):")
     await call.answer()
 
 
-@dp.message(F.text.in_(["👤 Profilim", "👤 Мой профиль", "👤 My Profile"]))
-async def bot_profile(message: types.Message):
-    user = await get_or_create_user(message.from_user.id)
-    await message.answer(
-        f"👤 <b>{user.get('first_name', 'Manager')}</b>\n"
-        f"🪙 Token: <b>{user.get('tokens', 1000)}</b>\n"
-        f"👥 Referallar: <b>{user.get('ref_count', 0)}</b>",
-        parse_mode="HTML",
-    )
-
-
-@dp.message(F.text.in_(["👥 Doʻstlarni taklif qilish", "👥 Пригласить друзей", "👥 Invite Friends"]))
-async def bot_ref(message: types.Message):
-    me = await bot.get_me()
-    link = f"https://t.me/{me.username}?start={message.from_user.id}"
-    await message.answer(
-        f"👥 Har bir taklif qilingan doʻst uchun <b>+250 Token</b> olasiz!\n\n🔗 Havolangiz:\n<code>{link}</code>",
-        parse_mode="HTML",
-    )
-
-
-@dp.message(Command("send"))
-async def admin_broadcast(message: types.Message):
-    if ADMIN_ID and message.from_user.id != ADMIN_ID:
+@dp.message(AdminStates.waiting_broadcast)
+async def adm_send_execute(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
         return
+    await state.clear()
     if not db_pool:
-        return
-    text_to_send = message.text.replace("/send", "", 1).strip() if message.text else ""
-    reply = message.reply_to_message
-    if not text_to_send and not reply:
-        await message.answer("ℹ️ Ishlatish: <code>/send Xabar matni</code> yoki xabarga reply qilib <code>/send</code> yozing.", parse_mode="HTML")
         return
     async with db_pool.acquire() as conn:
         b_id = await conn.fetchval("INSERT INTO broadcasts DEFAULT VALUES RETURNING id")
         users = await conn.fetch("SELECT user_id FROM users")
-    status_msg = await message.answer(f"📤 Xabar {len(users)} ta foydalanuvchiga yuborilmoqda...")
+    status_msg = await message.answer(f"📤 Habar {len(users)} ta foydalanuvchiga yuborilmoqda...")
     sent = 0
     records = []
     for u in users:
         uid = u["user_id"]
         try:
-            if reply:
-                m = await reply.copy_to(uid)
-            else:
-                m = await bot.send_message(uid, text_to_send, parse_mode="HTML")
+            m = await message.copy_to(uid)
             records.append((b_id, uid, m.message_id))
             sent += 1
             await asyncio.sleep(0.04)
@@ -377,25 +419,23 @@ async def admin_broadcast(message: types.Message):
                 "INSERT INTO broadcast_messages (broadcast_id, chat_id, message_id) VALUES ($1, $2, $3)",
                 records,
             )
-    await status_msg.edit_text(
-        f"✅ Xabar <b>{sent}</b> ta foydalanuvchiga yuborildi!\n🗑 Oʻchirish uchun: <code>/del_last</code>",
-        parse_mode="HTML",
-    )
+    await status_msg.edit_text(f"✅ Umumiy habar <b>{sent}</b> ta foydalanuvchiga yuborildi!", parse_mode="HTML")
 
 
-@dp.message(Command("del_last"))
-async def admin_delete_last_broadcast(message: types.Message):
-    if ADMIN_ID and message.from_user.id != ADMIN_ID:
+@dp.callback_query(F.data == "adm:del_msg")
+async def adm_del_execute(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
         return
     if not db_pool:
         return
     async with db_pool.acquire() as conn:
         last_b = await conn.fetchval("SELECT MAX(id) FROM broadcasts")
         if not last_b:
-            await message.answer("❌ Oʻchirish uchun yuborilgan umumiy xabar topilmadi.")
+            await call.message.answer("❌ Oʻchirish uchun yuborilgan umumiy habar topilmadi.")
+            await call.answer()
             return
         msgs = await conn.fetch("SELECT chat_id, message_id FROM broadcast_messages WHERE broadcast_id = $1", last_b)
-    status_msg = await message.answer(f"🗑 {len(msgs)} ta chatdan xabar oʻchirilmoqda...")
+    status_msg = await call.message.answer(f"🗑 {len(msgs)} ta chatdan habar oʻchirilmoqda...")
     deleted = 0
     for row in msgs:
         try:
@@ -406,20 +446,57 @@ async def admin_delete_last_broadcast(message: types.Message):
             pass
     async with db_pool.acquire() as conn:
         await conn.execute("DELETE FROM broadcasts WHERE id = $1", last_b)
-    await status_msg.edit_text(f"✅ Oxirgi umumiy xabar <b>{deleted}</b> ta chatdan oʻchirildi!", parse_mode="HTML")
+    await status_msg.edit_text(f"✅ Oxirgi umumiy habar <b>{deleted}</b> ta chatdan oʻchirildi!", parse_mode="HTML")
+    await call.answer()
 
 
-@dp.message(Command("promo"))
-async def admin_create_promo(message: types.Message):
-    if ADMIN_ID and message.from_user.id != ADMIN_ID:
+# --- ADMIN: 🎟 PROMOKOD BO'LIMI ---
+@dp.message(F.text == "🎟 Promokod")
+async def admin_promo_start(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
         return
-    parts = (message.text or "").split()
-    if len(parts) != 4 or not parts[2].isdigit() or not parts[3].isdigit():
-        await message.answer("ℹ️ Ishlatish: <code>/promo SKIDKA50 500 100</code>", parse_mode="HTML")
+    await state.set_state(AdminStates.waiting_promo_code)
+    await message.answer("🎟 Yangi promokod nomini yozing (masalan: <code>MESSI2026</code>):", parse_mode="HTML")
+
+
+@dp.message(AdminStates.waiting_promo_code)
+async def admin_promo_step2(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
         return
-    code = parts[1].upper()
-    reward = int(parts[2])
-    uses = int(parts[3])
+    code = (message.text or "").strip().upper()
+    if not code:
+        return
+    await state.update_data(code=code)
+    await state.set_state(AdminStates.waiting_promo_reward)
+    await message.answer(f"🪙 <code>{code}</code> promokodi uchun nechta <b>Token</b> berilsin? (Faqat raqam yozing, masalan: <code>500</code>):", parse_mode="HTML")
+
+
+@dp.message(AdminStates.waiting_promo_reward)
+async def admin_promo_step3(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    txt = (message.text or "").strip()
+    if not txt.isdigit():
+        await message.answer("❌ Iltimos, faqat raqam kiriting (masalan: 500):")
+        return
+    await state.update_data(reward=int(txt))
+    await state.set_state(AdminStates.waiting_promo_uses)
+    await message.answer("👥 Bu promokoddan nechta odam foydalana olsin? (Masalan: <code>50</code>):", parse_mode="HTML")
+
+
+@dp.message(AdminStates.waiting_promo_uses)
+async def admin_promo_finish(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    txt = (message.text or "").strip()
+    if not txt.isdigit():
+        await message.answer("❌ Iltimos, faqat raqam kiriting (masalan: 50):")
+        return
+    data = await state.get_data()
+    await state.clear()
+    code = data["code"]
+    reward = data["reward"]
+    uses = int(txt)
     if db_pool:
         async with db_pool.acquire() as conn:
             await conn.execute(
@@ -432,7 +509,14 @@ async def admin_create_promo(message: types.Message):
                 reward,
                 uses,
             )
-    await message.answer(f"✅ Promokod yaratildi: <code>{code}</code> — <b>{reward} Token</b> ({uses} ta odam uchun)", parse_mode="HTML")
+    await message.answer(
+        f"✅ <b>Umumiy promokod yaratildi!</b>\n\n"
+        f"🎟 Kod: <code>{code}</code>\n"
+        f"🪙 Mukofot: <b>{reward} Token</b>\n"
+        f"👥 Limit: <b>{uses} ta foydalanuvchi</b>",
+        parse_mode="HTML",
+        reply_markup=get_reply_kb(message.from_user.id),
+    )
 
 
 class OpenReq(BaseModel):
@@ -495,7 +579,7 @@ def record_drop(user_name: str, player: dict, case_title: str):
         "player": player,
         "ts": int(time.time()),
     })
-    if len(LIVE_DROPS) > 25:
+    if len(LIVE_DROPS) > 30:
         LIVE_DROPS.pop()
 
 
@@ -516,6 +600,8 @@ async def root():
 async def api_state(user_id: int, first_name: str = "Manager", username: str = ""):
     ONLINE_SESSIONS[user_id] = time.time()
     u = await get_or_create_user(user_id, username, first_name)
+    me = await bot.get_me() if BOT_TOKEN else None
+    bot_username = me.username if me else "packrush_bot"
     inv = []
     if db_pool:
         async with db_pool.acquire() as conn:
@@ -539,6 +625,9 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
     return {
         "online": get_online_count(),
         "live_drops": LIVE_DROPS,
+        "bot_username": bot_username,
+        "card_number": CARD_NUMBER,
+        "card_owner": CARD_OWNER,
         "cases": list(CASES.values()),
         "players": ALL_PLAYERS,
         "packages": TOKEN_PACKAGES,
@@ -705,7 +794,6 @@ def build_mini_app_html() -> str:
     --blue: #3b82f6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html { scroll-behavior: smooth; }
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--bg);
@@ -718,18 +806,20 @@ def build_mini_app_html() -> str:
     overflow-x: hidden;
   }
 
+  /* AUTO-SCROLL LIVE LENTA */
   .live-wrap {
     display: flex; align-items: center; gap: 8px;
     padding: 8px 10px;
-    background: rgba(10,12,18,0.95);
+    background: rgba(10,12,18,0.96);
     border-bottom: 1px solid var(--border);
+    overflow: hidden;
   }
   .live-pill {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 4px; padding: 8px 6px; border-radius: 10px;
-    background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3);
+    gap: 4px; padding: 10px 7px; border-radius: 10px;
+    background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35);
     color: #4ade80; font-size: 9px; font-weight: 900; letter-spacing: 0.8px;
-    flex-shrink: 0;
+    flex-shrink: 0; z-index: 5;
   }
   .pulse {
     width: 7px; height: 7px; border-radius: 50%; background: #22c55e;
@@ -740,523 +830,48 @@ def build_mini_app_html() -> str:
     70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); }
     100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
   }
-  .live-feed {
-    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; width: 100%;
+  .live-marquee {
+    overflow: hidden; width: 100%; position: relative;
   }
-  .live-feed::-webkit-scrollbar { display: none; }
-  .drop-chip {
-    min-width: 84px; height: 84px; border-radius: 14px;
-    background: linear-gradient(180deg, #151925 0%, #0d1018 100%);
-    border: 1px solid var(--border);
-    position: relative; overflow: hidden;
-    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    padding: 5px; flex-shrink: 0;
-    animation: slideIn 0.35s ease;
+  .live-track {
+    display: flex; gap: 8px; width: max-content;
+    animation: marqueeScroll 38s linear infinite;
   }
-  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
-  .drop-chip img {
-    position: absolute; top: 5px; width: 48px; height: 48px;
-    border-radius: 50%; object-fit: cover;
-    border: 1.5px solid rgba(255,255,255,0.2);
-  }
-  .drop-chip .ovr {
-    position: absolute; top: 4px; left: 5px;
-    font-size: 9px; font-weight: 900; background: rgba(0,0,0,0.75);
-    padding: 1px 4px; border-radius: 5px;
-  }
-  .drop-chip .pname {
-    position: relative; z-index: 2; font-size: 9.5px; font-weight: 800;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px;
-  }
-  .drop-chip .uname {
-    position: relative; z-index: 2; font-size: 8px; color: var(--muted);
-  }
-  .drop-chip .bar { position: absolute; bottom: 0; left: 0; right: 0; height: 2.5px; }
-
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px;
-    background: rgba(11,13,20,0.82); backdrop-filter: blur(14px);
-    position: sticky; top: 0; z-index: 40;
-    border-bottom: 1px solid var(--border);
-  }
-  .logo-box { display: flex; align-items: center; gap: 8px; }
-  .logo-txt {
-    font-size: 18px; font-weight: 900; letter-spacing: 0.4px;
-    background: linear-gradient(90deg, #ffffff, #60a5fa);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .online-box {
-    display: flex; align-items: center; gap: 5px;
-    background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
-    padding: 3px 8px; border-radius: 20px;
-    font-size: 11px; font-weight: 800; color: #4ade80;
-  }
-  .bal-box {
-    display: flex; align-items: center; gap: 8px;
-    background: #141824; border: 1px solid var(--border);
-    padding: 4px 5px 4px 11px; border-radius: 12px;
-  }
-  .bal-num { font-size: 13.5px; font-weight: 900; color: var(--gold); }
-  .add-btn {
-    width: 26px; height: 26px; border-radius: 8px; border: none;
-    background: linear-gradient(135deg, #22c55e, #16a34a);
-    color: #042f14; font-weight: 900; font-size: 17px; cursor: pointer;
-    transition: transform 0.15s;
-  }
-  .add-btn:active { transform: scale(0.92); }
-
-  .wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
-
-  .banner {
-    background: linear-gradient(135deg, #161d31 0%, #0f1320 65%, #1e1b4b 100%);
-    border: 1px solid rgba(99,102,241,0.28);
-    border-radius: 18px; padding: 14px; margin-bottom: 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .banner h2 { font-size: 15px; font-weight: 900; margin-bottom: 3px; }
-  .banner p { font-size: 11.5px; color: var(--muted); }
-  .banner-btn {
-    background: linear-gradient(135deg, #facc15, #eab308);
-    color: #090a0f; border: none; border-radius: 11px;
-    padding: 9px 13px; font-size: 11.5px; font-weight: 900;
-    cursor: pointer; white-space: nowrap; transition: transform 0.15s;
-  }
-  .banner-btn:active { transform: scale(0.95); }
-
-  .grid-cases {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-  }
-  @media (min-width: 640px) { .grid-cases { grid-template-columns: repeat(4, 1fr); } }
-  .c-card {
-    background: linear-gradient(180deg, #131722 0%, #0c0e15 100%);
-    border: 1px solid var(--border); border-radius: 18px; padding: 11px;
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-    cursor: pointer; transition: transform 0.18s ease, border-color 0.18s ease;
-  }
-  .c-card:active { transform: scale(0.96); border-color: rgba(250,204,21,0.5); }
-  .c-img-wrap {
-    width: 100%; height: 104px; border-radius: 13px;
-    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(12,14,21,0.95));
-    display: flex; align-items: center; justify-content: center;
-    position: relative; margin-bottom: 9px;
-  }
-  .c-img-wrap img {
-    width: 74px; height: 74px; border-radius: 50%; object-fit: cover;
-    border: 2px solid rgba(250,204,21,0.45);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.65);
-  }
-  .c-badge {
-    position: absolute; bottom: 6px; right: 6px;
-    background: rgba(0,0,0,0.75); border: 1px solid var(--border);
-    border-radius: 8px; padding: 2px 6px; font-size: 13px;
-  }
-  .c-name { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
-  .c-desc { font-size: 10.5px; color: var(--muted); margin-bottom: 9px; }
-  .c-price {
-    width: 100%; padding: 6px 10px; border-radius: 10px;
-    background: #181d2c; border: 1px solid rgba(250,204,21,0.25);
-    color: var(--gold); font-size: 12px; font-weight: 900;
+  .live-track:hover { animation-play-state: paused; }
+  @keyframes marqueeScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
   }
 
-  .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  @media (min-width: 640px) { .grid-players { grid-template-columns: repeat(4, 1fr); } }
-  .p-card {
-    background: linear-gradient(160deg, #171c2b 0%, #0b0d14 100%);
-    border: 1px solid var(--border); border-radius: 16px; padding: 10px;
-    display: flex; flex-direction: column; align-items: center;
+  /* MINI EFOOTBALL KARTA (LIVE UCHUN) */
+  .ef-mini {
+    width: 78px; height: 96px; border-radius: 12px;
+    position: relative; overflow: hidden; flex-shrink: 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 5px; border: 1.5px solid rgba(255,255,255,0.2);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
   }
-  .p-head { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .p-ovr { font-size: 19px; font-weight: 900; line-height: 1; }
-  .p-pos { font-size: 10px; font-weight: 800; opacity: 0.85; }
-  .p-rar { font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.6); text-transform: uppercase; }
-  .p-ava { width: 82px; height: 82px; border-radius: 50%; object-fit: cover; margin: 4px 0 8px; border: 2px solid rgba(255,255,255,0.2); }
-  .p-nm { font-size: 11.5px; font-weight: 800; text-align: center; margin-bottom: 6px; }
-  .btn-sell {
-    width: 100%; padding: 6px; border-radius: 8px; border: none;
-    background: rgba(239,68,68,0.18); color: #fca5a5;
-    font-size: 11px; font-weight: 800; cursor: pointer;
+  .ef-mini::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(255,255,255,0.08) 100%);
+    pointer-events: none;
   }
-
-  .panel {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 18px; padding: 15px; margin-bottom: 12px;
+  .ef-mini img {
+    position: absolute; bottom: 14px; right: -4px;
+    width: 62px; height: 68px; object-fit: cover;
+    border-radius: 10px;
+    mask-image: linear-gradient(to top, transparent 0%, black 22%);
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, black 22%);
   }
-  .inp {
-    width: 100%; padding: 11px 12px; border-radius: 11px;
-    background: #0a0c12; border: 1px solid var(--border);
-    color: #fff; font-size: 13px; margin: 8px 0 10px;
+  .ef-mini .ovr { position: relative; z-index: 2; font-size: 13px; font-weight: 900; line-height: 1; text-shadow: 0 1px 4px #000; }
+  .ef-mini .pos { position: relative; z-index: 2; font-size: 8px; font-weight: 800; opacity: 0.9; }
+  .ef-mini .bot-info {
+    position: relative; z-index: 2; background: rgba(0,0,0,0.72);
+    border-radius: 6px; padding: 2px 4px; text-align: center;
   }
-  .btn-main {
-    width: 100%; padding: 12px; border-radius: 12px; border: none;
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
-    transition: transform 0.15s;
-  }
-  .btn-main:active { transform: scale(0.98); }
+  .ef-mini .pname { font-size: 8.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ef-mini .uname { font-size: 7.5px; color: #cbd5e1; }
 
-  .bottom-nav {
-    position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60;
-    max-width: 560px; margin: 0 auto;
-    background: rgba(15,18,28,0.88); backdrop-filter: blur(16px);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 18px; padding: 6px;
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
-  }
-  .b-tab {
-    background: transparent; border: none; color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; padding: 6px 2px; border-radius: 12px;
-    font-size: 10px; font-weight: 700; cursor: pointer; transition: 0.2s;
-  }
-  .b-tab span.ico { font-size: 16px; }
-  .b-tab.active {
-    background: rgba(59,130,246,0.18); color: #fff;
-  }
-
-  .modal {
-    display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
-    align-items: center; justify-content: center; padding: 14px;
-  }
-  .modal.open { display: flex; }
-  .modal-card {
-    width: 100%; max-width: 500px; background: #10131d;
-    border: 1px solid var(--border); border-radius: 22px; padding: 16px;
-  }
-  .r-box {
-    position: relative; overflow: hidden; height: 134px;
-    background: #080a0f; border-radius: 14px; border: 1px solid var(--border);
-    margin: 12px 0;
-  }
-  .r-pin {
-    position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
-    background: var(--gold); z-index: 10; box-shadow: 0 0 12px var(--gold);
-  }
-  .r-strip {
-    display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%;
-    transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1);
-  }
-  .r-cell {
-    min-width: 100px; height: 112px; border-radius: 12px;
-    background: #141824; border: 1px solid var(--border);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 5px; text-align: center; flex-shrink: 0;
-  }
-  .r-cell img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 4px; }
-  .sec { display: none; animation: fadeIn 0.2s ease; }
-  .sec.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-</style>
-</head>
-<body>
-
-<div class="live-wrap">
-  <div class="live-pill"><span class="pulse"></span>LIVE</div>
-  <div class="live-feed" id="liveFeed"></div>
-</div>
-
-<div class="topbar">
-  <div class="logo-box">
-    <div class="logo-txt">PACK RUSH</div>
-    <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span> online</div>
-  </div>
-  <div class="bal-box">
-    <span class="bal-num">🪙 <span id="balVal">0</span></span>
-    <button class="add-btn" onclick="goTab('shop')">+</button>
-  </div>
-</div>
-
-<div class="wrap">
-  <div id="sec-cases" class="sec active">
-    <div class="banner">
-      <div>
-        <h2>🔥 eFootball Big Time Arena</h2>
-        <p>Har kunlik bepul bonus va afsonaviy oʻyinchilar</p>
-      </div>
-      <button class="banner-btn" onclick="claimDaily()">🎁 +250 🪙</button>
-    </div>
-    <div class="grid-cases" id="casesGrid"></div>
-  </div>
-
-  <div id="sec-battle" class="sec">
-    <div class="panel">
-      <h3>⚔️ Keys Battle (1v1)</h3>
-      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Kimning oʻyinchisi qimmatroq tushsa — ikkala kartani ham yutadi!</p>
-      <select id="battleSelect" class="inp"></select>
-      <button class="btn-main" onclick="startBattle()">⚔️ Battle boshlash</button>
-      <div id="battleOut" style="margin-top:12px;"></div>
-    </div>
-  </div>
-
-  <div id="sec-bonus" class="sec">
-    <div class="panel">
-      <h3>🎁 Kunlik bonus</h3>
-      <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">Har 24 soatda 250 token oling.</p>
-      <button class="btn-main" onclick="claimDaily()">Bonusni olish (+250 🪙)</button>
-    </div>
-    <div class="panel">
-      <h3>🎟 Promokod</h3>
-      <input id="promoInp" class="inp" placeholder="Promokodni kiriting..." />
-      <button class="btn-main" onclick="applyPromo()">Faollashtirish</button>
-    </div>
-  </div>
-
-  <div id="sec-my" class="sec">
-    <div class="grid-players" id="myGrid"></div>
-  </div>
-
-  <div id="sec-all" class="sec">
-    <div class="grid-players" id="allGrid"></div>
-  </div>
-
-  <div id="sec-shop" class="sec">
-    <div class="grid-cases" id="shopGrid"></div>
-  </div>
-</div>
-
-<div class="bottom-nav">
-  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
-  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
-  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
-  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
-  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
-</div>
-
-<div class="modal" id="caseModal">
-  <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h3 id="mTitle">Case</h3>
-      <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
-    </div>
-    <div class="r-box">
-      <div class="r-pin"></div>
-      <div class="r-strip" id="rStrip"></div>
-    </div>
-    <div id="winOut" style="text-align:center;margin-bottom:10px;"></div>
-    <button class="btn-main" id="spinBtn" onclick="spinCase()">Ochish</button>
-    <div id="mCards" class="grid-players" style="margin-top:12px;max-height:200px;overflow-y:auto;"></div>
-  </div>
-</div>
-
-<script>
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
-
-let STATE = { cases: [], players: [], packages: [], live_drops: [], online: 1, me: { tokens: 0, inventory: [] } };
-let activeCase = null;
-
-async function api(url, body = null) {
-  const opts = body
-    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-    : { method: "GET" };
-  const r = await fetch(url, opts);
-  return r.json();
-}
-
-async function syncState() {
-  const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
-  STATE = data;
-  render();
-}
-
-function render() {
-  document.getElementById("balVal").textContent = STATE.me.tokens;
-  document.getElementById("onlineNum").textContent = STATE.online || 1;
-
-  const drops = (STATE.live_drops && STATE.live_drops.length)
-    ? STATE.live_drops
-    : STATE.players.slice(0, 10).map(p => ({ user: "Arena", player: p }));
-
-  document.getElementById("liveFeed").innerHTML = drops.map(d => {
-    const p = d.player;
-    return `
-      <div class="drop-chip">
-        <span class="ovr" style="color:${p.color}">${p.ovr}</span>
-        <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-        <div class="pname">${p.name.split('(')[0]}</div>
-        <div class="uname">${d.user}</div>
-        <div class="bar" style="background:${p.color};box-shadow:0 0 8px ${p.color}"></div>
-      </div>
-    `;
-  }).join("");
-
-  document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
-    const top = c.cards[c.cards.length - 1];
-    return `
-      <div class="c-card" onclick="openCase('${c.id}')">
-        <div class="c-img-wrap">
-          <img src="${top.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-          <span class="c-badge">${c.emoji}</span>
-        </div>
-        <div class="c-name">${c.title}</div>
-        <div class="c-desc">${c.sub}</div>
-        <div class="c-price">🪙 ${c.price}</div>
-      </div>
-    `;
-  }).join("");
-
-  document.getElementById("battleSelect").innerHTML = STATE.cases.map(c =>
-    `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
-  ).join("");
-
-  const inv = STATE.me.inventory || [];
-  document.getElementById("myGrid").innerHTML = inv.length
-    ? inv.map(p => cardHTML(p, true)).join("")
-    : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px;">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
-
-  document.getElementById("allGrid").innerHTML = STATE.players.map(p => cardHTML(p, false)).join("");
-
-  document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
-    <div class="c-card" onclick="buyPkg('${pkg.id}')">
-      <div style="font-size:10px;font-weight:900;color:#4ade80;margin-bottom:6px;">${pkg.tag}</div>
-      <div class="c-name">🪙 ${pkg.tokens} Token</div>
-      <div class="c-desc">${pkg.price_uzs} • ⭐ ${pkg.stars}</div>
-      <div class="c-price">Sotib olish</div>
-    </div>
-  `).join("");
-}
-
-function cardHTML(p, sellable) {
-  return `
-    <div class="p-card" style="border-color:${p.color}55;box-shadow:inset 0 0 20px ${p.color}18;">
-      <div class="p-head">
-        <div>
-          <div class="p-ovr" style="color:${p.color}">${p.ovr}</div>
-          <div class="p-pos">${p.pos}</div>
-        </div>
-        <span class="p-rar" style="color:${p.color}">${p.rarity}</span>
-      </div>
-      <img class="p-ava" src="${p.img}" style="border-color:${p.color}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div class="p-nm">${p.name}</div>
-      ${sellable
-        ? `<button class="btn-sell" onclick="sellCard(${p.inv_id})">Sotish (+${p.value} 🪙)</button>`
-        : `<div style="font-size:11px;color:var(--gold);font-weight:800;">🪙 ${p.value}</div>`}
-    </div>
-  `;
-}
-
-function goTab(t) {
-  document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
-  document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
-  document.getElementById("sec-" + t).classList.add("active");
-}
-
-function openCase(cid) {
-  activeCase = STATE.cases.find(x => x.id === cid);
-  if (!activeCase) return;
-  document.getElementById("mTitle").textContent = `${activeCase.emoji} ${activeCase.title}`;
-  document.getElementById("winOut").innerHTML = "";
-  document.getElementById("spinBtn").textContent = `Ochish (🪙 ${activeCase.price})`;
-  document.getElementById("spinBtn").disabled = false;
-
-  const strip = document.getElementById("rStrip");
-  strip.style.transition = "none";
-  strip.style.transform = "translateX(0px)";
-  const list = [];
-  for (let i = 0; i < 36; i++) list.push(activeCase.cards[i % activeCase.cards.length]);
-  strip.innerHTML = list.map(p => `
-    <div class="r-cell" style="border-color:${p.color}66">
-      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div style="font-size:10px;font-weight:900;color:${p.color}">${p.ovr} ${p.pos}</div>
-      <div style="font-size:9.5px;font-weight:700;">${p.name.split('(')[0]}</div>
-    </div>
-  `).join("");
-
-  document.getElementById("mCards").innerHTML = activeCase.cards.map(p => cardHTML(p, false)).join("");
-  document.getElementById("caseModal").classList.add("open");
-}
-
-function closeModal() { document.getElementById("caseModal").classList.remove("open"); }
-
-async function spinCase() {
-  if (!activeCase) return;
-  const btn = document.getElementById("spinBtn");
-  btn.disabled = true;
-  const res = await api("/api/open", { user_id: user.id, case_id: activeCase.id });
-  if (res.error) { alert(res.error); btn.disabled = false; return; }
-
-  const won = res.player;
-  const strip = document.getElementById("rStrip");
-  const list = [];
-  for (let i = 0; i < 40; i++) {
-    list.push(i === 32 ? won : activeCase.cards[Math.floor(Math.random() * activeCase.cards.length)]);
-  }
-  strip.innerHTML = list.map(p => `
-    <div class="r-cell" style="border-color:${p.color}66">
-      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
-      <div style="font-size:10px;font-weight:900;color:${p.color}">${p.ovr} ${p.pos}</div>
-      <div style="font-size:9.5px;font-weight:700;">${p.name.split('(')[0]}</div>
-    </div>
-  `).join("");
-
-  requestAnimationFrame(() => {
-    strip.style.transition = "transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
-    strip.style.transform = `translateX(-${32 * 108 + 50}px)`;
-  });
-
-  setTimeout(async () => {
-    document.getElementById("winOut").innerHTML = `
-      <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
-        <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
-        <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr})</div>
-      </div>
-    `;
-    btn.disabled = false;
-    await syncState();
-  }, 4300);
-}
-
-async function sellCard(id) {
-  const res = await api("/api/sell", { user_id: user.id, inv_id: id });
-  if (res.error) return alert(res.error);
-  await syncState();
-}
-
-async function claimDaily() {
-  const res = await api("/api/daily", { user_id: user.id });
-  alert(res.message || res.error);
-  await syncState();
-}
-
-async function applyPromo() {
-  const code = document.getElementById("promoInp").value.trim();
-  if (!code) return;
-  const res = await api("/api/promo", { user_id: user.id, code });
-  alert(res.message || res.error);
-  await syncState();
-}
-
-async function startBattle() {
-  const cid = document.getElementById("battleSelect").value;
-  const res = await api("/api/battle", { user_id: user.id, case_id: cid });
-  if (res.error) return alert(res.error);
-  document.getElementById("battleOut").innerHTML = `
-    <div style="padding:12px;border-radius:12px;background:#0b0d14;border:1px solid var(--border)">
-      <div><b>Siz:</b> ${res.user_player.name} (🪙 ${res.user_player.value})</div>
-      <div><b>Bot:</b> ${res.bot_player.name} (🪙 ${res.bot_player.value})</div>
-      <div style="margin-top:8px;font-weight:900;color:${res.won ? '#22c55e' : '#ef4444'}">
-        ${res.won ? '🏆 GʻALABA! Ikkala karta ham sizniki!' : '❌ Yutqazdingiz!'}
-      </div>
-    </div>
-  `;
-  await syncState();
-}
-
-async function buyPkg(pid) {
-  const res = await api("/api/invoice", { user_id: user.id, package_id: pid });
-  if (res.invoice_link && tg) tg.openInvoice(res.invoice_link, () => syncState());
-  else alert(res.error || "Telegram ichidan oching");
-}
-
-syncState();
-setInterval(syncState, 5000);
-</script>
-</body>
-</html>"""
-
-
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
+  /* RARITY FONLARI (HAQIQIY EFOOTBALL STILI) */
+  .rar-bigtime { background: linear-gradient(145deg, #78350f 0%, #eab308 48%, #422006 100%); border-color: #fde047 !important; }
+  .rar-epic { background: linear-gradient(145deg, #500724
