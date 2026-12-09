@@ -39,6 +39,8 @@ db_pool: asyncpg.Pool | None = None
 IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
 IMG_EXT = ".jpg"
 
+# Har bir o'yinchining "img" maydoniga xohlasangiz to'g'ridan-to'g'ri eFHUB URL yozishingiz mumkin:
+# Masalan: "https://efimg.com/efootballhub22/images/player_cards/52884469297278_1.png"
 ALL_PLAYERS = [
     {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 75000, "color": "#facc15", "img": f"{IMG_BASE}/p1{IMG_EXT}"},
     {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 65000, "color": "#facc15", "img": f"{IMG_BASE}/p2{IMG_EXT}"},
@@ -114,11 +116,15 @@ WEIGHT_TEMPLATE = [46, 26, 16, 8, 4]
 PRICE_MULTIPLIERS = [0.35, 0.65, 1.15, 2.20, 5.00]
 
 for cid, title, sub, price, emoji, pids in RAW_CASES:
+    valid_pids = [pid for pid in pids if pid in PLAYER_MAP]
+    total_pids = len(valid_pids)
     cards = []
-    for idx, pid in enumerate(pids):
+    for idx, pid in enumerate(valid_pids):
         p = PLAYER_MAP[pid].copy()
-        p["weight"] = WEIGHT_TEMPLATE[idx]
-        p["value"] = max(10, round((price * PRICE_MULTIPLIERS[idx]) / 5) * 5)
+        w_idx = min(idx, len(WEIGHT_TEMPLATE) - 1)
+        m_idx = min(idx, len(PRICE_MULTIPLIERS) - 1)
+        p["weight"] = max(1, WEIGHT_TEMPLATE[w_idx] // max(1, (total_pids // 5) if total_pids > 5 else 1))
+        p["value"] = max(10, round((price * PRICE_MULTIPLIERS[m_idx]) / 5) * 5)
         cards.append(p)
     CASES[cid] = {"id": cid, "title": title, "sub": sub, "price": price, "emoji": emoji, "cards": cards}
 
@@ -299,14 +305,13 @@ async def cmd_start(message: types.Message, command: CommandObject, state: FSMCo
     await message.answer(
         f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
         f"🪙 Balansingiz: <b>{user.get('tokens', 500)} Token</b>\n"
-        f"🎁 32 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
+        f"🎁 {len(CASES)} ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
         parse_mode="HTML",
         reply_markup=inline_kb,
     )
     await message.answer("👇 Quyidagi tugma orqali oʻyinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
 
 
-# --- KARTA ORQALI TO'LOV ---
 @dp.message(AdminStates.waiting_receipt, F.photo)
 async def handle_receipt_photo(message: types.Message, state: FSMContext):
     data = await state.get_data()
@@ -369,7 +374,6 @@ async def reject_card_payment(call: CallbackQuery):
     await call.answer("Bekor qilindi")
 
 
-# --- TELEGRAM STARS AVTOMATIK TO'LOV ---
 @dp.pre_checkout_query()
 async def process_pre_checkout(pre_checkout_query: PreCheckoutQuery):
     await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
@@ -387,7 +391,6 @@ async def process_successful_payment(message: types.Message):
         await message.answer(f"⭐ Rahmat! Hisobingizga <b>+{tokens} Token</b> avtomatik qoʻshildi!", parse_mode="HTML")
 
 
-# --- ADMIN: 📢 HABAR BO'LIMI ---
 @dp.message(F.text == "📢 Habar")
 async def admin_habar_menu(message: types.Message, state: FSMContext):
     if not is_admin(message.from_user.id):
@@ -470,7 +473,6 @@ async def adm_del_execute(call: CallbackQuery):
     await call.answer()
 
 
-# --- ADMIN: 📢 HOMIY KANAL BO'LIMI ---
 @dp.message(F.text == "📢 Homiy kanal")
 async def admin_sponsor_menu(message: types.Message, state: FSMContext):
     if not is_admin(message.from_user.id):
@@ -535,7 +537,6 @@ async def adm_sp_delete(call: CallbackQuery):
     await call.answer()
 
 
-# --- ADMIN: 🎟 PROMOKOD BO'LIMI ---
 @dp.message(F.text == "🎟 Promokod")
 async def admin_promo_start(message: types.Message, state: FSMContext):
     if not is_admin(message.from_user.id):
@@ -1567,7 +1568,6 @@ async function spinCase() {
   const won = res.player;
   const strip = document.getElementById("rStrip");
 
-  // Har safar 0px ga qaytarib keyin aylantirish (2-3 martada qotib qolmasligi uchun)
   strip.style.transition = "none";
   strip.style.transform = "translateX(0px)";
 
