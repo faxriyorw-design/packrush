@@ -874,4 +874,541 @@ def build_mini_app_html() -> str:
 
   /* RARITY FONLARI (HAQIQIY EFOOTBALL STILI) */
   .rar-bigtime { background: linear-gradient(145deg, #78350f 0%, #eab308 48%, #422006 100%); border-color: #fde047 !important; }
-  .rar-epic { background: linear-gradient(145deg, #500724
+  .rar-epic { background: linear-gradient(145deg, #500724 0%, #db2777 50%, #3b0764 100%); border-color: #f472b6 !important; }
+  .rar-highlight { background: linear-gradient(145deg, #0c4a6e 0%, #0284c7 50%, #1e1b4b 100%); border-color: #38bdf8 !important; }
+  .rar-trending { background: linear-gradient(145deg, #064e3b 0%, #10b981 50%, #022c22 100%); border-color: #34d399 !important; }
+  .rar-base { background: linear-gradient(145deg, #1e293b 0%, #475569 50%, #0f172a 100%); border-color: #94a3b8 !important; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    background: rgba(11,13,20,0.85); backdrop-filter: blur(14px);
+    position: sticky; top: 0; z-index: 40;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-box { display: flex; align-items: center; gap: 8px; }
+  .logo-txt {
+    font-size: 18px; font-weight: 900; letter-spacing: 0.4px;
+    background: linear-gradient(90deg, #ffffff, #60a5fa);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .online-box {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
+    padding: 3px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 800; color: #4ade80;
+  }
+  .bal-box {
+    display: flex; align-items: center; gap: 8px;
+    background: #141824; border: 1px solid var(--border);
+    padding: 4px 5px 4px 11px; border-radius: 12px;
+  }
+  .bal-num { font-size: 13.5px; font-weight: 900; color: var(--gold); }
+  .add-btn {
+    width: 26px; height: 26px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #042f14; font-weight: 900; font-size: 17px; cursor: pointer;
+  }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
+
+  .banner {
+    background: linear-gradient(135deg, #161d31 0%, #0f1320 65%, #1e1b4b 100%);
+    border: 1px solid rgba(99,102,241,0.28);
+    border-radius: 18px; padding: 14px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .banner h2 { font-size: 15px; font-weight: 900; margin-bottom: 3px; }
+  .banner p { font-size: 11.5px; color: var(--muted); }
+  .banner-btn {
+    background: linear-gradient(135deg, #facc15, #eab308);
+    color: #090a0f; border: none; border-radius: 11px;
+    padding: 9px 13px; font-size: 11.5px; font-weight: 900;
+    cursor: pointer; white-space: nowrap;
+  }
+
+  .grid-cases { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .grid-cases { grid-template-columns: repeat(4, 1fr); } }
+  .c-card {
+    background: linear-gradient(180deg, #131722 0%, #0c0e15 100%);
+    border: 1px solid var(--border); border-radius: 18px; padding: 11px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    cursor: pointer; transition: transform 0.16s ease;
+  }
+  .c-card:active { transform: scale(0.96); }
+  .c-img-wrap {
+    width: 100%; height: 114px; border-radius: 13px;
+    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(12,14,21,0.95));
+    display: flex; align-items: center; justify-content: center;
+    position: relative; margin-bottom: 9px;
+  }
+  .c-badge {
+    position: absolute; bottom: 6px; right: 6px;
+    background: rgba(0,0,0,0.75); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px 6px; font-size: 13px; z-index: 4;
+  }
+  .c-name { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+  .c-desc { font-size: 10.5px; color: var(--muted); margin-bottom: 9px; }
+  .c-price {
+    width: 100%; padding: 6px 10px; border-radius: 10px;
+    background: #181d2c; border: 1px solid rgba(250,204,21,0.25);
+    color: var(--gold); font-size: 12px; font-weight: 900;
+  }
+
+  /* KATTA EFOOTBALL KARTA */
+  .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .grid-players { grid-template-columns: repeat(4, 1fr); } }
+  .ef-card {
+    border-radius: 16px; padding: 10px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 205px; border: 2px solid rgba(255,255,255,0.25);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+  }
+  .ef-card::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(125deg, rgba(255,255,255,0.28) 0%, transparent 42%, rgba(255,255,255,0.08) 100%);
+    pointer-events: none; z-index: 3;
+  }
+  .ef-top { position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; }
+  .ef-ovr { font-size: 26px; font-weight: 900; line-height: 0.95; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
+  .ef-pos { font-size: 11px; font-weight: 900; letter-spacing: 0.5px; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+  .ef-rar-tag {
+    font-size: 8.5px; font-weight: 900; padding: 3px 6px; border-radius: 6px;
+    background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.2);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .ef-portrait {
+    position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
+    width: 124px; height: 132px; object-fit: cover; z-index: 2;
+    border-radius: 14px;
+    mask-image: linear-gradient(to top, transparent 0%, black 18%);
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, black 18%);
+  }
+  .ef-footer {
+    position: relative; z-index: 4;
+    background: rgba(8,10,16,0.82); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 6px; text-align: center; margin-top: auto;
+  }
+  .ef-name { font-size: 11.5px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-sell {
+    width: 100%; padding: 5px; border-radius: 7px; border: none;
+    background: rgba(239,68,68,0.25); color: #fecaca;
+    font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 15px; margin-bottom: 12px;
+  }
+  .inp {
+    width: 100%; padding: 11px 12px; border-radius: 11px;
+    background: #0a0c12; border: 1px solid var(--border);
+    color: #fff; font-size: 13px; margin: 8px 0 10px;
+  }
+  .btn-main {
+    width: 100%; padding: 11px; border-radius: 11px; border: none;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .btn-card-pay {
+    width: 100%; padding: 10px; border-radius: 11px; border: 1px solid rgba(34,197,94,0.4);
+    background: rgba(34,197,94,0.14); color: #4ade80;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 6px;
+  }
+
+  .bottom-nav {
+    position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60;
+    max-width: 560px; margin: 0 auto;
+    background: rgba(15,18,28,0.9); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 6px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  }
+  .b-tab {
+    background: transparent; border: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; padding: 6px 2px; border-radius: 12px;
+    font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .b-tab span.ico { font-size: 16px; }
+  .b-tab.active { background: rgba(59,130,246,0.2); color: #fff; }
+
+  .modal {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 500px; background: #10131d;
+    border: 1px solid var(--border); border-radius: 22px; padding: 16px;
+  }
+  .r-box {
+    position: relative; overflow: hidden; height: 134px;
+    background: #080a0f; border-radius: 14px; border: 1px solid var(--border);
+    margin: 12px 0;
+  }
+  .r-pin {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+    background: var(--gold); z-index: 10; box-shadow: 0 0 12px var(--gold);
+  }
+  .r-strip {
+    display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%;
+    transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1);
+  }
+  .r-cell {
+    min-width: 100px; height: 112px; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 5px; text-align: center; flex-shrink: 0; border: 1.5px solid rgba(255,255,255,0.2);
+  }
+  .r-cell img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
+  .sec { display: none; }
+  .sec.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="live-wrap">
+  <div class="live-pill"><span class="pulse"></span>LIVE</div>
+  <div class="live-marquee">
+    <div class="live-track" id="liveTrack"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="logo-box">
+    <div class="logo-txt">PACK RUSH</div>
+    <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span> online</div>
+  </div>
+  <div class="bal-box">
+    <span class="bal-num">🪙 <span id="balVal">0</span></span>
+    <button class="add-btn" onclick="goTab('shop')">+</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="sec-cases" class="sec active">
+    <div class="banner">
+      <div>
+        <h2>🔥 eFootball Big Time Arena</h2>
+        <p>Har 24 soatda bepul bonus va afsonaviy kartalar</p>
+      </div>
+      <button class="banner-btn" onclick="claimDaily()">🎁 +250 🪙</button>
+    </div>
+    <div class="grid-cases" id="casesGrid"></div>
+  </div>
+
+  <div id="sec-battle" class="sec">
+    <div class="panel">
+      <h3>⚔️ Keys Battle (1v1)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Kimning oʻyinchisi qimmatroq tushsa — ikkala kartani ham yutadi!</p>
+      <select id="battleSelect" class="inp"></select>
+      <button class="btn-main" onclick="startBattle()">⚔️ Battle boshlash</button>
+      <div id="battleOut" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="sec-bonus" class="sec">
+    <div class="panel">
+      <h3>🎁 Kunlik bonus (24 soatda 1 marta)</h3>
+      <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">Har 24 soatda 250 token oling.</p>
+      <button class="btn-main" onclick="claimDaily()">Bonusni olish (+250 🪙)</button>
+    </div>
+    <div class="panel">
+      <h3>🎟 Promokod</h3>
+      <input id="promoInp" class="inp" placeholder="Admin bergan promokodni kiriting..." />
+      <button class="btn-main" onclick="applyPromo()">Faollashtirish</button>
+    </div>
+  </div>
+
+  <div id="sec-my" class="sec">
+    <div class="grid-players" id="myGrid"></div>
+  </div>
+
+  <div id="sec-all" class="sec">
+    <div class="grid-players" id="allGrid"></div>
+  </div>
+
+  <div id="sec-shop" class="sec">
+    <div class="panel" style="margin-bottom:10px;">
+      <h3>🪙 Token sotib olish</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:3px;">Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.</p>
+    </div>
+    <div class="grid-cases" id="shopGrid"></div>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
+  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
+  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
+  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
+  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
+</div>
+
+<div class="modal" id="caseModal">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3 id="mTitle">Case</h3>
+      <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    <div class="r-box">
+      <div class="r-pin"></div>
+      <div class="r-strip" id="rStrip"></div>
+    </div>
+    <div id="winOut" style="text-align:center;margin-bottom:10px;"></div>
+    <button class="btn-main" id="spinBtn" onclick="spinCase()">Ochish</button>
+    <div id="mCards" class="grid-players" style="margin-top:12px;max-height:220px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
+
+let STATE = { cases: [], players: [], packages: [], live_drops: [], online: 1, bot_username: "packrush_bot", me: { tokens: 0, inventory: [] } };
+let activeCase = null;
+
+function rarClass(r) {
+  const k = (r || "").toLowerCase().replace(/\s+/g, "");
+  if (k.includes("bigtime")) return "rar-bigtime";
+  if (k.includes("epic")) return "rar-epic";
+  if (k.includes("highlight")) return "rar-highlight";
+  if (k.includes("trending")) return "rar-trending";
+  return "rar-base";
+}
+
+async function api(url, body = null) {
+  const opts = body
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : { method: "GET" };
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+async function syncState() {
+  const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
+  STATE = data;
+  render();
+}
+
+function render() {
+  document.getElementById("balVal").textContent = STATE.me.tokens;
+  document.getElementById("onlineNum").textContent = STATE.online || 1;
+
+  // Barcha 30 ta o'yinchi + oxirgi yutuqlar uzluksiz aylanadi
+  const baseDrops = [
+    ...(STATE.live_drops || []),
+    ...(STATE.players || []).map(p => ({ user: "eFootball", player: p }))
+  ];
+  const loopDrops = [...baseDrops, ...baseDrops];
+  document.getElementById("liveTrack").innerHTML = loopDrops.map(d => {
+    const p = d.player;
+    return `
+      <div class="ef-mini ${rarClass(p.rarity)}">
+        <div>
+          <div class="ovr">${p.ovr}</div>
+          <div class="pos">${p.pos}</div>
+        </div>
+        <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+        <div class="bot-info">
+          <div class="pname">${p.name.split('(')[0]}</div>
+          <div class="uname">${d.user}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
+    const top = c.cards[c.cards.length - 1];
+    return `
+      <div class="c-card" onclick="openCase('${c.id}')">
+        <div class="c-img-wrap">
+          <div class="ef-mini ${rarClass(top.rarity)}" style="transform:scale(1.06);">
+            <div><div class="ovr">${top.ovr}</div><div class="pos">${top.pos}</div></div>
+            <img src="${top.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+            <div class="bot-info"><div class="pname">${top.name.split('(')[0]}</div></div>
+          </div>
+          <span class="c-badge">${c.emoji}</span>
+        </div>
+        <div class="c-name">${c.title}</div>
+        <div class="c-desc">${c.sub}</div>
+        <div class="c-price">🪙 ${c.price}</div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("battleSelect").innerHTML = STATE.cases.map(c =>
+    `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
+  ).join("");
+
+  const inv = STATE.me.inventory || [];
+  document.getElementById("myGrid").innerHTML = inv.length
+    ? inv.map(p => cardHTML(p, true)).join("")
+    : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px;">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
+
+  document.getElementById("allGrid").innerHTML = STATE.players.map(p => cardHTML(p, false)).join("");
+
+  document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
+    <div class="c-card" style="cursor:default;">
+      <div style="font-size:10px;font-weight:900;color:#4ade80;margin-bottom:6px;">${pkg.tag}</div>
+      <div class="c-name">🪙 ${pkg.tokens} Token</div>
+      <div class="c-desc">${pkg.price_uzs} • ⭐ ${pkg.stars}</div>
+      <button class="btn-main" style="padding:8px;font-size:11.5px;" onclick="buyStars('${pkg.id}')">⭐ Stars (${pkg.stars})</button>
+      <button class="btn-card-pay" onclick="buyCard('${pkg.id}')">💳 Karta (${pkg.price_uzs})</button>
+    </div>
+  `).join("");
+}
+
+function cardHTML(p, sellable) {
+  return `
+    <div class="ef-card ${rarClass(p.rarity)}">
+      <div class="ef-top">
+        <div>
+          <div class="ef-ovr">${p.ovr}</div>
+          <div class="ef-pos">${p.pos}</div>
+        </div>
+        <span class="ef-rar-tag">${p.rarity}</span>
+      </div>
+      <img class="ef-portrait" src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div class="ef-footer">
+        <div class="ef-name">${p.name}</div>
+        ${sellable
+          ? `<button class="btn-sell" onclick="sellCard(${p.inv_id})">Sotish (+${p.value} 🪙)</button>`
+          : `<div style="font-size:11px;color:var(--gold);font-weight:900;">🪙 ${p.value}</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function goTab(t) {
+  document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
+  document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
+  document.getElementById("sec-" + t).classList.add("active");
+}
+
+function openCase(cid) {
+  activeCase = STATE.cases.find(x => x.id === cid);
+  if (!activeCase) return;
+  document.getElementById("mTitle").textContent = `${activeCase.emoji} ${activeCase.title}`;
+  document.getElementById("winOut").innerHTML = "";
+  document.getElementById("spinBtn").textContent = `Ochish (🪙 ${activeCase.price})`;
+  document.getElementById("spinBtn").disabled = false;
+
+  const strip = document.getElementById("rStrip");
+  strip.style.transition = "none";
+  strip.style.transform = "translateX(0px)";
+  const list = [];
+  for (let i = 0; i < 36; i++) list.push(activeCase.cards[i % activeCase.cards.length]);
+  strip.innerHTML = list.map(p => `
+    <div class="r-cell ${rarClass(p.rarity)}">
+      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
+      <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
+    </div>
+  `).join("");
+
+  document.getElementById("mCards").innerHTML = activeCase.cards.map(p => cardHTML(p, false)).join("");
+  document.getElementById("caseModal").classList.add("open");
+}
+
+function closeModal() { document.getElementById("caseModal").classList.remove("open"); }
+
+async function spinCase() {
+  if (!activeCase) return;
+  const btn = document.getElementById("spinBtn");
+  btn.disabled = true;
+  const res = await api("/api/open", { user_id: user.id, case_id: activeCase.id });
+  if (res.error) { alert(res.error); btn.disabled = false; return; }
+
+  const won = res.player;
+  const strip = document.getElementById("rStrip");
+  const list = [];
+  for (let i = 0; i < 40; i++) {
+    list.push(i === 32 ? won : activeCase.cards[Math.floor(Math.random() * activeCase.cards.length)]);
+  }
+  strip.innerHTML = list.map(p => `
+    <div class="r-cell ${rarClass(p.rarity)}">
+      <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
+      <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
+      <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
+    </div>
+  `).join("");
+
+  requestAnimationFrame(() => {
+    strip.style.transition = "transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
+    strip.style.transform = `translateX(-${32 * 108 + 50}px)`;
+  });
+
+  setTimeout(async () => {
+    document.getElementById("winOut").innerHTML = `
+      <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
+        <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
+        <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr})</div>
+      </div>
+    `;
+    btn.disabled = false;
+    await syncState();
+  }, 4300);
+}
+
+async function sellCard(id) {
+  const res = await api("/api/sell", { user_id: user.id, inv_id: id });
+  if (res.error) return alert(res.error);
+  await syncState();
+}
+
+async function claimDaily() {
+  const res = await api("/api/daily", { user_id: user.id });
+  alert(res.message || res.error);
+  await syncState();
+}
+
+async function applyPromo() {
+  const code = document.getElementById("promoInp").value.trim();
+  if (!code) return;
+  const res = await api("/api/promo", { user_id: user.id, code });
+  alert(res.message || res.error);
+  await syncState();
+}
+
+async function startBattle() {
+  const cid = document.getElementById("battleSelect").value;
+  const res = await api("/api/battle", { user_id: user.id, case_id: cid });
+  if (res.error) return alert(res.error);
+  document.getElementById("battleOut").innerHTML = `
+    <div style="padding:12px;border-radius:12px;background:#0b0d14;border:1px solid var(--border)">
+      <div><b>Siz:</b> ${res.user_player.name} (🪙 ${res.user_player.value})</div>
+      <div><b>Bot:</b> ${res.bot_player.name} (🪙 ${res.bot_player.value})</div>
+      <div style="margin-top:8px;font-weight:900;color:${res.won ? '#22c55e' : '#ef4444'}">
+        ${res.won ? '🏆 GʻALABA! Ikkala karta ham sizniki!' : '❌ Yutqazdingiz!'}
+      </div>
+    </div>
+  `;
+  await syncState();
+}
+
+async function buyStars(pid) {
+  const res = await api("/api/invoice", { user_id: user.id, package_id: pid });
+  if (res.invoice_link && tg) tg.openInvoice(res.invoice_link, () => syncState());
+  else alert(res.error || "Telegram ichidan oching");
+}
+
+function buyCard(pid) {
+  const url = `https://t.me/${STATE.bot_username}?start=pay_${pid}`;
+  if (tg) { tg.openTelegramLink(url); tg.close(); }
+  else window.open(url, "_blank");
+}
+
+syncState();
+setInterval(syncState, 8000);
+</script>
+</body>
+</html>"""
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
