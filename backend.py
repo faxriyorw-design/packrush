@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 import asyncpg
 import uvicorn
 from aiogram import Bot, Dispatcher, F, types
-from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.filters import CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -37,38 +37,39 @@ dp = Dispatcher(storage=MemoryStorage())
 db_pool: asyncpg.Pool | None = None
 
 IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
+IMG_EXT = ".jpg"
 
 ALL_PLAYERS = [
-    {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 4200, "color": "#facc15", "img": f"{IMG_BASE}/p1.jpg"},
-    {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3900, "color": "#facc15", "img": f"{IMG_BASE}/p2.jpg"},
-    {"id": "p3", "name": "Pelé (1970 King)", "ovr": 106, "pos": "SS", "rarity": "Big Time", "value": 4500, "color": "#facc15", "img": f"{IMG_BASE}/p3.jpg"},
-    {"id": "p4", "name": "D. Maradona (1986)", "ovr": 105, "pos": "AMF", "rarity": "Big Time", "value": 4000, "color": "#facc15", "img": f"{IMG_BASE}/p4.jpg"},
-    {"id": "p5", "name": "Z. Zidane (1998 WC)", "ovr": 104, "pos": "AMF", "rarity": "Epic", "value": 2800, "color": "#ec4899", "img": f"{IMG_BASE}/p5.jpg"},
-    {"id": "p6", "name": "Ronaldinho (2005)", "ovr": 104, "pos": "LWF", "rarity": "Epic", "value": 2700, "color": "#ec4899", "img": f"{IMG_BASE}/p6.jpg"},
-    {"id": "p7", "name": "Ronaldo Nazário (2002)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 3800, "color": "#facc15", "img": f"{IMG_BASE}/p7.jpg"},
-    {"id": "p8", "name": "J. Cruyff (1974)", "ovr": 104, "pos": "SS", "rarity": "Epic", "value": 2600, "color": "#ec4899", "img": f"{IMG_BASE}/p8.jpg"},
-    {"id": "p9", "name": "P. Maldini (1994)", "ovr": 103, "pos": "CB", "rarity": "Epic", "value": 2200, "color": "#ec4899", "img": f"{IMG_BASE}/p9.jpg"},
-    {"id": "p10", "name": "D. Beckham (1999 UCL)", "ovr": 102, "pos": "RMF", "rarity": "Epic", "value": 1900, "color": "#ec4899", "img": f"{IMG_BASE}/p10.jpg"},
-    {"id": "p11", "name": "Neymar Jr (Santos 2011)", "ovr": 103, "pos": "LWF", "rarity": "Epic", "value": 2300, "color": "#ec4899", "img": f"{IMG_BASE}/p11.jpg"},
-    {"id": "p12", "name": "Lamine Yamal", "ovr": 102, "pos": "RWF", "rarity": "Epic", "value": 1800, "color": "#ec4899", "img": f"{IMG_BASE}/p12.jpg"},
-    {"id": "p13", "name": "K. Mbappé", "ovr": 102, "pos": "CF", "rarity": "Highlight", "value": 1400, "color": "#38bdf8", "img": f"{IMG_BASE}/p13.jpg"},
-    {"id": "p14", "name": "E. Haaland", "ovr": 101, "pos": "CF", "rarity": "Highlight", "value": 1250, "color": "#38bdf8", "img": f"{IMG_BASE}/p14.jpg"},
-    {"id": "p15", "name": "J. Bellingham", "ovr": 101, "pos": "AMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/p15.jpg"},
-    {"id": "p16", "name": "Vinícius Jr", "ovr": 101, "pos": "LWF", "rarity": "Highlight", "value": 1150, "color": "#38bdf8", "img": f"{IMG_BASE}/p16.jpg"},
-    {"id": "p17", "name": "Endrick", "ovr": 99, "pos": "CF", "rarity": "Trending", "value": 650, "color": "#10b981", "img": f"{IMG_BASE}/p17.jpg"},
-    {"id": "p18", "name": "Arda Güler", "ovr": 98, "pos": "AMF", "rarity": "Trending", "value": 520, "color": "#10b981", "img": f"{IMG_BASE}/p18.jpg"},
-    {"id": "p19", "name": "A. Husanov", "ovr": 97, "pos": "CB", "rarity": "Trending", "value": 480, "color": "#10b981", "img": f"{IMG_BASE}/p19.jpg"},
-    {"id": "p20", "name": "A. Fayzullayev", "ovr": 97, "pos": "AMF", "rarity": "Trending", "value": 450, "color": "#10b981", "img": f"{IMG_BASE}/p20.jpg"},
-    {"id": "p21", "name": "E. Shomurodov", "ovr": 96, "pos": "CF", "rarity": "Trending", "value": 360, "color": "#10b981", "img": f"{IMG_BASE}/p21.jpg"},
-    {"id": "p22", "name": "Gavi", "ovr": 96, "pos": "CMF", "rarity": "Trending", "value": 320, "color": "#10b981", "img": f"{IMG_BASE}/p22.jpg"},
-    {"id": "p23", "name": "Kobbie Mainoo", "ovr": 95, "pos": "CMF", "rarity": "Base", "value": 180, "color": "#94a3b8", "img": f"{IMG_BASE}/p23.jpg"},
-    {"id": "p24", "name": "B. Saka", "ovr": 98, "pos": "RWF", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": f"{IMG_BASE}/p24.jpg"},
-    {"id": "p25", "name": "M. Salah", "ovr": 99, "pos": "RWF", "rarity": "Highlight", "value": 720, "color": "#38bdf8", "img": f"{IMG_BASE}/p25.jpg"},
-    {"id": "p26", "name": "K. De Bruyne", "ovr": 98, "pos": "AMF", "rarity": "Base", "value": 240, "color": "#94a3b8", "img": f"{IMG_BASE}/p26.jpg"},
-    {"id": "p27", "name": "Rodri", "ovr": 99, "pos": "DMF", "rarity": "Highlight", "value": 690, "color": "#38bdf8", "img": f"{IMG_BASE}/p27.jpg"},
-    {"id": "p28", "name": "T. Henry (2004)", "ovr": 103, "pos": "CF", "rarity": "Epic", "value": 2400, "color": "#ec4899", "img": f"{IMG_BASE}/p28.jpg"},
-    {"id": "p29", "name": "Kaká (2007)", "ovr": 103, "pos": "AMF", "rarity": "Epic", "value": 2350, "color": "#ec4899", "img": f"{IMG_BASE}/p29.jpg"},
-    {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 1850, "color": "#ec4899", "img": f"{IMG_BASE}/p30.jpg"},
+    {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 75000, "color": "#facc15", "img": f"{IMG_BASE}/p1{IMG_EXT}"},
+    {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 65000, "color": "#facc15", "img": f"{IMG_BASE}/p2{IMG_EXT}"},
+    {"id": "p3", "name": "Pelé (1970 King)", "ovr": 106, "pos": "SS", "rarity": "Big Time", "value": 55000, "color": "#facc15", "img": f"{IMG_BASE}/p3{IMG_EXT}"},
+    {"id": "p4", "name": "D. Maradona (1986)", "ovr": 105, "pos": "AMF", "rarity": "Big Time", "value": 45000, "color": "#facc15", "img": f"{IMG_BASE}/p4{IMG_EXT}"},
+    {"id": "p5", "name": "Z. Zidane (1998 WC)", "ovr": 104, "pos": "AMF", "rarity": "Epic", "value": 32000, "color": "#ec4899", "img": f"{IMG_BASE}/p5{IMG_EXT}"},
+    {"id": "p6", "name": "Ronaldinho (2005)", "ovr": 104, "pos": "LWF", "rarity": "Epic", "value": 28000, "color": "#ec4899", "img": f"{IMG_BASE}/p6{IMG_EXT}"},
+    {"id": "p7", "name": "Ronaldo Nazário (2002)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 38000, "color": "#facc15", "img": f"{IMG_BASE}/p7{IMG_EXT}"},
+    {"id": "p8", "name": "J. Cruyff (1974)", "ovr": 104, "pos": "SS", "rarity": "Epic", "value": 24000, "color": "#ec4899", "img": f"{IMG_BASE}/p8{IMG_EXT}"},
+    {"id": "p9", "name": "P. Maldini (1994)", "ovr": 103, "pos": "CB", "rarity": "Epic", "value": 18000, "color": "#ec4899", "img": f"{IMG_BASE}/p9{IMG_EXT}"},
+    {"id": "p10", "name": "D. Beckham (1999 UCL)", "ovr": 102, "pos": "RMF", "rarity": "Epic", "value": 14000, "color": "#ec4899", "img": f"{IMG_BASE}/p10{IMG_EXT}"},
+    {"id": "p11", "name": "Neymar Jr (Santos 2011)", "ovr": 103, "pos": "LWF", "rarity": "Epic", "value": 20000, "color": "#ec4899", "img": f"{IMG_BASE}/p11{IMG_EXT}"},
+    {"id": "p12", "name": "Lamine Yamal", "ovr": 102, "pos": "RWF", "rarity": "Epic", "value": 9500, "color": "#ec4899", "img": f"{IMG_BASE}/p12{IMG_EXT}"},
+    {"id": "p13", "name": "K. Mbappé", "ovr": 102, "pos": "CF", "rarity": "Highlight", "value": 7200, "color": "#38bdf8", "img": f"{IMG_BASE}/p13{IMG_EXT}"},
+    {"id": "p14", "name": "E. Haaland", "ovr": 101, "pos": "CF", "rarity": "Highlight", "value": 5400, "color": "#38bdf8", "img": f"{IMG_BASE}/p14{IMG_EXT}"},
+    {"id": "p15", "name": "J. Bellingham", "ovr": 101, "pos": "AMF", "rarity": "Highlight", "value": 4100, "color": "#38bdf8", "img": f"{IMG_BASE}/p15{IMG_EXT}"},
+    {"id": "p16", "name": "Vinícius Jr", "ovr": 101, "pos": "LWF", "rarity": "Highlight", "value": 3400, "color": "#38bdf8", "img": f"{IMG_BASE}/p16{IMG_EXT}"},
+    {"id": "p17", "name": "Endrick", "ovr": 99, "pos": "CF", "rarity": "Trending", "value": 1800, "color": "#10b981", "img": f"{IMG_BASE}/p17{IMG_EXT}"},
+    {"id": "p18", "name": "Arda Güler", "ovr": 98, "pos": "AMF", "rarity": "Trending", "value": 1250, "color": "#10b981", "img": f"{IMG_BASE}/p18{IMG_EXT}"},
+    {"id": "p19", "name": "A. Husanov", "ovr": 97, "pos": "CB", "rarity": "Trending", "value": 900, "color": "#10b981", "img": f"{IMG_BASE}/p19{IMG_EXT}"},
+    {"id": "p20", "name": "A. Fayzullayev", "ovr": 97, "pos": "AMF", "rarity": "Trending", "value": 680, "color": "#10b981", "img": f"{IMG_BASE}/p20{IMG_EXT}"},
+    {"id": "p21", "name": "E. Shomurodov", "ovr": 96, "pos": "CF", "rarity": "Trending", "value": 520, "color": "#10b981", "img": f"{IMG_BASE}/p21{IMG_EXT}"},
+    {"id": "p22", "name": "Gavi", "ovr": 96, "pos": "CMF", "rarity": "Trending", "value": 380, "color": "#10b981", "img": f"{IMG_BASE}/p22{IMG_EXT}"},
+    {"id": "p23", "name": "Kobbie Mainoo", "ovr": 95, "pos": "CMF", "rarity": "Base", "value": 45, "color": "#94a3b8", "img": f"{IMG_BASE}/p23{IMG_EXT}"},
+    {"id": "p24", "name": "B. Saka", "ovr": 98, "pos": "RWF", "rarity": "Highlight", "value": 2400, "color": "#38bdf8", "img": f"{IMG_BASE}/p24{IMG_EXT}"},
+    {"id": "p25", "name": "M. Salah", "ovr": 99, "pos": "RWF", "rarity": "Highlight", "value": 2900, "color": "#38bdf8", "img": f"{IMG_BASE}/p25{IMG_EXT}"},
+    {"id": "p26", "name": "K. De Bruyne", "ovr": 98, "pos": "AMF", "rarity": "Base", "value": 95, "color": "#94a3b8", "img": f"{IMG_BASE}/p26{IMG_EXT}"},
+    {"id": "p27", "name": "Rodri", "ovr": 99, "pos": "DMF", "rarity": "Highlight", "value": 2100, "color": "#38bdf8", "img": f"{IMG_BASE}/p27{IMG_EXT}"},
+    {"id": "p28", "name": "T. Henry (2004)", "ovr": 103, "pos": "CF", "rarity": "Epic", "value": 16500, "color": "#ec4899", "img": f"{IMG_BASE}/p28{IMG_EXT}"},
+    {"id": "p29", "name": "Kaká (2007)", "ovr": 103, "pos": "AMF", "rarity": "Epic", "value": 15000, "color": "#ec4899", "img": f"{IMG_BASE}/p29{IMG_EXT}"},
+    {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 11500, "color": "#ec4899", "img": f"{IMG_BASE}/p30{IMG_EXT}"},
 ]
 
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
@@ -110,11 +111,14 @@ RAW_CASES = [
 
 CASES = {}
 WEIGHT_TEMPLATE = [46, 26, 16, 8, 4]
+PRICE_MULTIPLIERS = [0.35, 0.65, 1.15, 2.20, 5.00]
+
 for cid, title, sub, price, emoji, pids in RAW_CASES:
     cards = []
     for idx, pid in enumerate(pids):
         p = PLAYER_MAP[pid].copy()
         p["weight"] = WEIGHT_TEMPLATE[idx]
+        p["value"] = max(10, round((price * PRICE_MULTIPLIERS[idx]) / 5) * 5)
         cards.append(p)
     CASES[cid] = {"id": cid, "title": title, "sub": sub, "price": price, "emoji": emoji, "cards": cards}
 
@@ -131,6 +135,7 @@ class AdminStates(StatesGroup):
     waiting_promo_code = State()
     waiting_promo_reward = State()
     waiting_promo_uses = State()
+    waiting_sponsor = State()
     waiting_receipt = State()
 
 
@@ -146,16 +151,18 @@ async def init_db():
                 username TEXT DEFAULT '',
                 first_name TEXT DEFAULT 'Manager',
                 lang TEXT DEFAULT 'uz',
-                tokens INT DEFAULT 1000,
+                tokens INT DEFAULT 500,
                 referred_by BIGINT DEFAULT NULL,
                 ref_count INT DEFAULT 0,
                 last_daily BIGINT DEFAULT 0,
+                daily_streak INT DEFAULT 0,
                 created_at TIMESTAMP DEFAULT NOW()
             );
-            ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens INT DEFAULT 1000;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens INT DEFAULT 500;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by BIGINT DEFAULT NULL;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS ref_count INT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_streak INT DEFAULT 0;
 
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
@@ -182,6 +189,15 @@ async def init_db():
                 code TEXT,
                 PRIMARY KEY (user_id, code)
             );
+            CREATE TABLE IF NOT EXISTS sponsor_channels (
+                channel TEXT PRIMARY KEY,
+                reward INT DEFAULT 250
+            );
+            CREATE TABLE IF NOT EXISTS sponsor_claims (
+                user_id BIGINT,
+                channel TEXT,
+                PRIMARY KEY (user_id, channel)
+            );
             CREATE TABLE IF NOT EXISTS broadcasts (
                 id SERIAL PRIMARY KEY,
                 created_at TIMESTAMP DEFAULT NOW()
@@ -199,9 +215,10 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
         "user_id": user_id,
         "username": username,
         "first_name": first_name or "Manager",
-        "tokens": 1000,
+        "tokens": 500,
         "ref_count": 0,
         "last_daily": 0,
+        "daily_streak": 0,
     }
     if not db_pool:
         return default_user
@@ -211,8 +228,8 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
             valid_ref = ref_id if (ref_id and ref_id != user_id) else None
             row = await conn.fetchrow(
                 """
-                INSERT INTO users (user_id, username, first_name, tokens, referred_by)
-                VALUES ($1, $2, $3, 1000, $4)
+                INSERT INTO users (user_id, username, first_name, tokens, referred_by, daily_streak)
+                VALUES ($1, $2, $3, 500, $4, 0)
                 RETURNING *
                 """,
                 user_id,
@@ -222,14 +239,16 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
             )
             if valid_ref:
                 await conn.execute(
-                    "UPDATE users SET tokens = COALESCE(tokens, 1000) + 250, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1",
+                    "UPDATE users SET tokens = COALESCE(tokens, 500) + 100, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1",
                     valid_ref,
                 )
         data = dict(row)
         if data.get("tokens") is None:
-            data["tokens"] = data.get("coins") or 1000
+            data["tokens"] = data.get("coins") or 500
         if data.get("ref_count") is None:
             data["ref_count"] = 0
+        if data.get("daily_streak") is None:
+            data["daily_streak"] = 0
         return data
 
 
@@ -241,6 +260,7 @@ def get_reply_kb(user_id: int):
     rows = [[KeyboardButton(text="⚽ O'yinni ochish (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))]]
     if is_admin(user_id):
         rows.append([KeyboardButton(text="📢 Habar"), KeyboardButton(text="🎟 Promokod")])
+        rows.append([KeyboardButton(text="📢 Homiy kanal")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
@@ -278,7 +298,7 @@ async def cmd_start(message: types.Message, command: CommandObject, state: FSMCo
     )
     await message.answer(
         f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
-        f"🪙 Balansingiz: <b>{user.get('tokens', 1000)} Token</b>\n"
+        f"🪙 Balansingiz: <b>{user.get('tokens', 500)} Token</b>\n"
         f"🎁 32 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
         parse_mode="HTML",
         reply_markup=inline_kb,
@@ -286,7 +306,7 @@ async def cmd_start(message: types.Message, command: CommandObject, state: FSMCo
     await message.answer("👇 Quyidagi tugma orqali oʻyinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
 
 
-# --- KARTA ORQALI TO'LOV CHEKINI QABUL QILISH ---
+# --- KARTA ORQALI TO'LOV ---
 @dp.message(AdminStates.waiting_receipt, F.photo)
 async def handle_receipt_photo(message: types.Message, state: FSMContext):
     data = await state.get_data()
@@ -450,6 +470,71 @@ async def adm_del_execute(call: CallbackQuery):
     await call.answer()
 
 
+# --- ADMIN: 📢 HOMIY KANAL BO'LIMI ---
+@dp.message(F.text == "📢 Homiy kanal")
+async def admin_sponsor_menu(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    await state.clear()
+    channels = []
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            channels = await conn.fetch("SELECT channel, reward FROM sponsor_channels")
+    buttons = [[InlineKeyboardButton(text="➕ Homiy kanal qoʻshish (+250 🪙)", callback_data="sp:add")]]
+    for c in channels:
+        buttons.append([InlineKeyboardButton(text=f"🗑 Oʻchirish: {c['channel']}", callback_data=f"sp:del:{c['channel']}")])
+    kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+    txt = "📢 <b>Homiy kanallar (Mini App Bonuslar boʻlimida chiqadi):</b>\n\n"
+    txt += "\n".join([f"• {c['channel']} — <b>+{c['reward']} Token</b>" for c in channels]) if channels else "Hozircha homiy kanal yoʻq."
+    await message.answer(txt, parse_mode="HTML", reply_markup=kb)
+
+
+@dp.callback_query(F.data == "sp:add")
+async def adm_sp_add_prompt(call: CallbackQuery, state: FSMContext):
+    if not is_admin(call.from_user.id):
+        return
+    await state.set_state(AdminStates.waiting_sponsor)
+    await call.message.answer(
+        "📢 Homiy kanal usernameni yuboring (masalan: <code>@homiykanal</code>):\n\n"
+        "⚠️ <i>Eslatma: Bot obunani tekshira olishi uchun botni oʻsha kanalga admin qilib qoʻying.</i>",
+        parse_mode="HTML",
+    )
+    await call.answer()
+
+
+@dp.message(AdminStates.waiting_sponsor)
+async def adm_sp_save(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    raw = (message.text or "").strip().replace("https://t.me/", "@")
+    if not raw.startswith("@"):
+        raw = "@" + raw
+    await state.clear()
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO sponsor_channels (channel, reward) VALUES ($1, 250) ON CONFLICT (channel) DO UPDATE SET reward = 250",
+                raw,
+            )
+    await message.answer(
+        f"✅ Homiy kanal qoʻshildi: <b>{raw}</b>\n🎁 Bonus miqdori: <b>250 Token</b> (Mini App → Bonus boʻlimida koʻrinadi).",
+        parse_mode="HTML",
+        reply_markup=get_reply_kb(message.from_user.id),
+    )
+
+
+@dp.callback_query(F.data.startswith("sp:del:"))
+async def adm_sp_delete(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    ch = call.data.replace("sp:del:", "")
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("DELETE FROM sponsor_channels WHERE channel = $1", ch)
+    await call.message.answer(f"🗑 Homiy kanal oʻchirildi: <b>{ch}</b>", parse_mode="HTML")
+    await call.answer()
+
+
 # --- ADMIN: 🎟 PROMOKOD BO'LIMI ---
 @dp.message(F.text == "🎟 Promokod")
 async def admin_promo_start(message: types.Message, state: FSMContext):
@@ -468,7 +553,7 @@ async def admin_promo_step2(message: types.Message, state: FSMContext):
         return
     await state.update_data(code=code)
     await state.set_state(AdminStates.waiting_promo_reward)
-    await message.answer(f"🪙 <code>{code}</code> promokodi uchun nechta <b>Token</b> berilsin? (Faqat raqam yozing, masalan: <code>500</code>):", parse_mode="HTML")
+    await message.answer(f"🪙 <code>{code}</code> promokodi uchun nechta <b>Token</b> berilsin? (Masalan: <code>500</code>):", parse_mode="HTML")
 
 
 @dp.message(AdminStates.waiting_promo_reward)
@@ -538,6 +623,11 @@ class PromoReq(BaseModel):
     code: str
 
 
+class SponsorCheckReq(BaseModel):
+    user_id: int
+    channel: str
+
+
 class BattleReq(BaseModel):
     user_id: int
     case_id: str
@@ -602,7 +692,17 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
     u = await get_or_create_user(user_id, username, first_name)
     me = await bot.get_me() if BOT_TOKEN else None
     bot_username = me.username if me else "packrush_bot"
+
+    now = int(time.time())
+    last_d = u.get("last_daily") or 0
+    streak = u.get("daily_streak") or 0
+    if now - last_d > 172800 and last_d > 0:
+        streak = 0
+    next_day = (streak % 7) + 1
+    next_daily_reward = next_day * 50
+
     inv = []
+    sponsors = []
     if db_pool:
         async with db_pool.acquire() as conn:
             rows = await conn.fetch(
@@ -620,14 +720,23 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
                     "rarity": r["rarity"],
                     "value": r["value"],
                     "color": r["color"],
-                    "img": p_info.get("img", f"{IMG_BASE}/p1.jpg"),
+                    "img": p_info.get("img", f"{IMG_BASE}/p1{IMG_EXT}"),
                 })
+            sp_rows = await conn.fetch("SELECT channel, reward FROM sponsor_channels")
+            cl_rows = await conn.fetch("SELECT channel FROM sponsor_claims WHERE user_id = $1", user_id)
+            claimed_set = {x["channel"] for x in cl_rows}
+            for s in sp_rows:
+                sponsors.append({
+                    "channel": s["channel"],
+                    "reward": s["reward"],
+                    "claimed": s["channel"] in claimed_set,
+                })
+
     return {
         "online": get_online_count(),
         "live_drops": LIVE_DROPS,
         "bot_username": bot_username,
-        "card_number": CARD_NUMBER,
-        "card_owner": CARD_OWNER,
+        "sponsors": sponsors,
         "cases": list(CASES.values()),
         "players": ALL_PLAYERS,
         "packages": TOKEN_PACKAGES,
@@ -635,6 +744,10 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
             "user_id": u["user_id"],
             "tokens": u["tokens"],
             "ref_count": u["ref_count"],
+            "daily_streak": streak,
+            "next_day": next_day,
+            "next_daily_reward": next_daily_reward,
+            "can_daily": (now - last_d) >= 86400,
             "inventory": inv,
         },
     }
@@ -691,12 +804,55 @@ async def api_sell(req: SellReq):
 async def api_daily(req: DailyReq):
     u = await get_or_create_user(req.user_id)
     now = int(time.time())
-    if now - (u.get("last_daily") or 0) < 86400:
-        return {"error": "Kunlik bonusni olib boʻlgansiz! 24 soatdan keyin urinib koʻring."}
+    last_d = u.get("last_daily") or 0
+    if now - last_d < 86400:
+        rem_h = max(1, int((86400 - (now - last_d)) // 3600))
+        return {"error": f"Keyingi kunlik bonusga {rem_h} soat bor!"}
+
+    old_streak = u.get("daily_streak") or 0
+    if last_d > 0 and (now - last_d) > 172800:
+        new_streak = 1
+    else:
+        new_streak = (old_streak % 7) + 1
+
+    reward = new_streak * 50
     if db_pool:
         async with db_pool.acquire() as conn:
-            await conn.execute("UPDATE users SET tokens = tokens + 250, last_daily = $1 WHERE user_id = $2", now, req.user_id)
-    return {"message": "✅ +250 Token hisobingizga qoʻshildi!"}
+            await conn.execute(
+                "UPDATE users SET tokens = tokens + $1, last_daily = $2, daily_streak = $3 WHERE user_id = $4",
+                reward,
+                now,
+                new_streak,
+                req.user_id,
+            )
+    return {"message": f"🔥 {new_streak}-kunlik seriya! +{reward} Token qoʻshildi!"}
+
+
+@app.post("/api/sponsor_check")
+async def api_sponsor_check(req: SponsorCheckReq):
+    if not db_pool:
+        return {"error": "DB ulanmagan"}
+    ch = req.channel.strip()
+    async with db_pool.acquire() as conn:
+        sp = await conn.fetchrow("SELECT * FROM sponsor_channels WHERE channel = $1", ch)
+        if not sp:
+            return {"error": "Kanal topilmadi"}
+        claimed = await conn.fetchrow("SELECT 1 FROM sponsor_claims WHERE user_id = $1 AND channel = $2", req.user_id, ch)
+        if claimed:
+            return {"error": "Siz bu kanal uchun bonus olgansiz!"}
+
+    try:
+        member = await bot.get_chat_member(chat_id=ch, user_id=req.user_id)
+        if member.status in ("left", "kicked", "restricted"):
+            return {"error": f"Avval {ch} kanaliga obuna boʻling!"}
+    except Exception:
+        return {"error": f"Avval {ch} kanaliga obuna boʻling (yoki bot kanalda admin emas)."}
+
+    reward = sp["reward"] or 250
+    async with db_pool.acquire() as conn:
+        await conn.execute("INSERT INTO sponsor_claims (user_id, channel) VALUES ($1, $2)", req.user_id, ch)
+        await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", reward, req.user_id)
+    return {"message": f"✅ Obuna tasdiqlandi! +{reward} Token qoʻshildi!"}
 
 
 @app.post("/api/promo")
@@ -802,11 +958,10 @@ def build_mini_app_html() -> str:
       radial-gradient(circle at 90% 80%, rgba(250,204,21,0.06), transparent 40%);
     color: var(--text);
     min-height: 100vh;
-    padding-bottom: 84px;
+    padding-bottom: 86px;
     overflow-x: hidden;
   }
 
-  /* AUTO-SCROLL LIVE LENTA */
   .live-wrap {
     display: flex; align-items: center; gap: 8px;
     padding: 8px 10px;
@@ -830,49 +985,36 @@ def build_mini_app_html() -> str:
     70% { box-shadow: 0 0 0 7px rgba(34,197,94,0); }
     100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
   }
-  .live-marquee {
-    overflow: hidden; width: 100%; position: relative;
-  }
+  .live-marquee { overflow: hidden; width: 100%; position: relative; }
   .live-track {
     display: flex; gap: 8px; width: max-content;
     animation: marqueeScroll 38s linear infinite;
   }
-  .live-track:hover { animation-play-state: paused; }
   @keyframes marqueeScroll {
     0% { transform: translateX(0); }
     100% { transform: translateX(-50%); }
   }
 
-  /* MINI EFOOTBALL KARTA (LIVE UCHUN) */
   .ef-mini {
     width: 78px; height: 96px; border-radius: 12px;
     position: relative; overflow: hidden; flex-shrink: 0;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: 5px; border: 1.5px solid rgba(255,255,255,0.2);
+    padding: 5px; border: 1.5px solid rgba(255,255,255,0.22);
     box-shadow: 0 4px 12px rgba(0,0,0,0.6);
-  }
-  .ef-mini::after {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(255,255,255,0.08) 100%);
-    pointer-events: none;
   }
   .ef-mini img {
     position: absolute; bottom: 14px; right: -4px;
-    width: 62px; height: 68px; object-fit: cover;
-    border-radius: 10px;
-    mask-image: linear-gradient(to top, transparent 0%, black 22%);
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, black 22%);
+    width: 62px; height: 68px; object-fit: cover; border-radius: 10px;
   }
   .ef-mini .ovr { position: relative; z-index: 2; font-size: 13px; font-weight: 900; line-height: 1; text-shadow: 0 1px 4px #000; }
-  .ef-mini .pos { position: relative; z-index: 2; font-size: 8px; font-weight: 800; opacity: 0.9; }
+  .ef-mini .pos { position: relative; z-index: 2; font-size: 8px; font-weight: 800; }
   .ef-mini .bot-info {
-    position: relative; z-index: 2; background: rgba(0,0,0,0.72);
+    position: relative; z-index: 2; background: rgba(0,0,0,0.74);
     border-radius: 6px; padding: 2px 4px; text-align: center;
   }
   .ef-mini .pname { font-size: 8.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ef-mini .uname { font-size: 7.5px; color: #cbd5e1; }
 
-  /* RARITY FONLARI (HAQIQIY EFOOTBALL STILI) */
   .rar-bigtime { background: linear-gradient(145deg, #78350f 0%, #eab308 48%, #422006 100%); border-color: #fde047 !important; }
   .rar-epic { background: linear-gradient(145deg, #500724 0%, #db2777 50%, #3b0764 100%); border-color: #f472b6 !important; }
   .rar-highlight { background: linear-gradient(145deg, #0c4a6e 0%, #0284c7 50%, #1e1b4b 100%); border-color: #38bdf8 !important; }
@@ -882,26 +1024,30 @@ def build_mini_app_html() -> str:
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 14px;
-    background: rgba(11,13,20,0.85); backdrop-filter: blur(14px);
+    background: rgba(11,13,20,0.88); backdrop-filter: blur(14px);
     position: sticky; top: 0; z-index: 40;
     border-bottom: 1px solid var(--border);
   }
-  .logo-box { display: flex; align-items: center; gap: 8px; }
+  .logo-box { display: flex; align-items: center; gap: 7px; }
   .logo-txt {
-    font-size: 18px; font-weight: 900; letter-spacing: 0.4px;
+    font-size: 17px; font-weight: 900; letter-spacing: 0.4px;
     background: linear-gradient(90deg, #ffffff, #60a5fa);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .online-box {
-    display: flex; align-items: center; gap: 5px;
+    display: flex; align-items: center; gap: 4px;
     background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
-    padding: 3px 8px; border-radius: 20px;
-    font-size: 11px; font-weight: 800; color: #4ade80;
+    padding: 3px 7px; border-radius: 20px;
+    font-size: 10.5px; font-weight: 800; color: #4ade80;
+  }
+  .snd-btn {
+    background: #141824; border: 1px solid var(--border); color: #fff;
+    width: 28px; height: 28px; border-radius: 9px; font-size: 13px; cursor: pointer;
   }
   .bal-box {
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 7px;
     background: #141824; border: 1px solid var(--border);
-    padding: 4px 5px 4px 11px; border-radius: 12px;
+    padding: 4px 5px 4px 10px; border-radius: 12px;
   }
   .bal-num { font-size: 13.5px; font-weight: 900; color: var(--gold); }
   .add-btn {
@@ -918,12 +1064,12 @@ def build_mini_app_html() -> str:
     border-radius: 18px; padding: 14px; margin-bottom: 14px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .banner h2 { font-size: 15px; font-weight: 900; margin-bottom: 3px; }
-  .banner p { font-size: 11.5px; color: var(--muted); }
+  .banner h2 { font-size: 14.5px; font-weight: 900; margin-bottom: 3px; }
+  .banner p { font-size: 11px; color: var(--muted); }
   .banner-btn {
     background: linear-gradient(135deg, #facc15, #eab308);
     color: #090a0f; border: none; border-radius: 11px;
-    padding: 9px 13px; font-size: 11.5px; font-weight: 900;
+    padding: 9px 12px; font-size: 11.5px; font-weight: 900;
     cursor: pointer; white-space: nowrap;
   }
 
@@ -955,7 +1101,6 @@ def build_mini_app_html() -> str:
     color: var(--gold); font-size: 12px; font-weight: 900;
   }
 
-  /* KATTA EFOOTBALL KARTA */
   .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   @media (min-width: 640px) { .grid-players { grid-template-columns: repeat(4, 1fr); } }
   .ef-card {
@@ -971,22 +1116,19 @@ def build_mini_app_html() -> str:
   }
   .ef-top { position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; }
   .ef-ovr { font-size: 26px; font-weight: 900; line-height: 0.95; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
-  .ef-pos { font-size: 11px; font-weight: 900; letter-spacing: 0.5px; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+  .ef-pos { font-size: 11px; font-weight: 900; margin-top: 2px; text-shadow: 0 1px 4px #000; }
   .ef-rar-tag {
     font-size: 8.5px; font-weight: 900; padding: 3px 6px; border-radius: 6px;
     background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.2);
-    text-transform: uppercase; letter-spacing: 0.5px;
+    text-transform: uppercase;
   }
   .ef-portrait {
     position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
-    width: 124px; height: 132px; object-fit: cover; z-index: 2;
-    border-radius: 14px;
-    mask-image: linear-gradient(to top, transparent 0%, black 18%);
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, black 18%);
+    width: 124px; height: 132px; object-fit: cover; z-index: 2; border-radius: 14px;
   }
   .ef-footer {
     position: relative; z-index: 4;
-    background: rgba(8,10,16,0.82); backdrop-filter: blur(6px);
+    background: rgba(8,10,16,0.84); backdrop-filter: blur(6px);
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 10px; padding: 6px; text-align: center; margin-top: auto;
   }
@@ -1001,6 +1143,15 @@ def build_mini_app_html() -> str:
     background: var(--card); border: 1px solid var(--border);
     border-radius: 18px; padding: 15px; margin-bottom: 12px;
   }
+  .streak-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0 12px;
+  }
+  .st-day {
+    background: #0a0c12; border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 2px; text-align: center; font-size: 9.5px; font-weight: 800;
+  }
+  .st-day.done { background: rgba(34,197,94,0.18); border-color: #22c55e; color: #4ade80; }
+  .st-day.curr { background: rgba(250,204,21,0.18); border-color: #facc15; color: #facc15; }
   .inp {
     width: 100%; padding: 11px 12px; border-radius: 11px;
     background: #0a0c12; border: 1px solid var(--border);
@@ -1011,16 +1162,16 @@ def build_mini_app_html() -> str:
     background: linear-gradient(135deg, #3b82f6, #2563eb);
     color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
   }
-  .btn-card-pay {
+  .btn-green {
     width: 100%; padding: 10px; border-radius: 11px; border: 1px solid rgba(34,197,94,0.4);
-    background: rgba(34,197,94,0.14); color: #4ade80;
-    font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 6px;
+    background: rgba(34,197,94,0.16); color: #4ade80;
+    font-size: 12.5px; font-weight: 800; cursor: pointer;
   }
 
   .bottom-nav {
     position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60;
     max-width: 560px; margin: 0 auto;
-    background: rgba(15,18,28,0.9); backdrop-filter: blur(16px);
+    background: rgba(15,18,28,0.92); backdrop-filter: blur(16px);
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 18px; padding: 6px;
     display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
@@ -1056,7 +1207,7 @@ def build_mini_app_html() -> str:
   }
   .r-strip {
     display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%;
-    transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1);
+    will-change: transform;
   }
   .r-cell {
     min-width: 100px; height: 112px; border-radius: 12px;
@@ -1080,11 +1231,14 @@ def build_mini_app_html() -> str:
 <div class="topbar">
   <div class="logo-box">
     <div class="logo-txt">PACK RUSH</div>
-    <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span> online</div>
+    <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span></div>
   </div>
-  <div class="bal-box">
-    <span class="bal-num">🪙 <span id="balVal">0</span></span>
-    <button class="add-btn" onclick="goTab('shop')">+</button>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
+    <div class="bal-box">
+      <span class="bal-num">🪙 <span id="balVal">0</span></span>
+      <button class="add-btn" onclick="goTab('shop')">+</button>
+    </div>
   </div>
 </div>
 
@@ -1092,10 +1246,10 @@ def build_mini_app_html() -> str:
   <div id="sec-cases" class="sec active">
     <div class="banner">
       <div>
-        <h2>🔥 eFootball Big Time Arena</h2>
-        <p>Har 24 soatda bepul bonus va afsonaviy kartalar</p>
+        <h2>🔥 7 kunlik kirish seriyasi</h2>
+        <p id="bannerSub">Bugungi mukofot: +50 Token</p>
       </div>
-      <button class="banner-btn" onclick="claimDaily()">🎁 +250 🪙</button>
+      <button class="banner-btn" id="bannerDailyBtn" onclick="claimDaily()">🎁 +50 🪙</button>
     </div>
     <div class="grid-cases" id="casesGrid"></div>
   </div>
@@ -1112,13 +1266,27 @@ def build_mini_app_html() -> str:
 
   <div id="sec-bonus" class="sec">
     <div class="panel">
-      <h3>🎁 Kunlik bonus (24 soatda 1 marta)</h3>
-      <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">Har 24 soatda 250 token oling.</p>
-      <button class="btn-main" onclick="claimDaily()">Bonusni olish (+250 🪙)</button>
+      <h3>🔥 Kunlik kirish seriyasi (1–7 kun)</h3>
+      <p style="font-size:11.5px;color:var(--muted);margin-top:4px;">Har kuni kiring (+50 dan +350 gacha). 1 kun oʻtkazib yuborsangiz yana 50 dan boshlanadi!</p>
+      <div class="streak-grid" id="streakGrid"></div>
+      <button class="btn-main" id="dailyBtn" onclick="claimDaily()">Bugungi bonusni olish</button>
     </div>
+
+    <div class="panel">
+      <h3>👥 Doʻstlarni taklif qilish (+100 🪙)</h3>
+      <p style="font-size:12px;color:var(--muted);margin:5px 0 8px;">Har bir taklif qilingan doʻstingiz uchun <b>+100 Token</b> olasiz! Takliflar soni: <b id="refCnt">0</b> ta</p>
+      <input id="refLinkInp" class="inp" readonly />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-main" onclick="copyRef()">📋 Nusxalash</button>
+        <button class="btn-green" onclick="shareRef()">📤 Ulashish</button>
+      </div>
+    </div>
+
+    <div id="sponsorList"></div>
+
     <div class="panel">
       <h3>🎟 Promokod</h3>
-      <input id="promoInp" class="inp" placeholder="Admin bergan promokodni kiriting..." />
+      <input id="promoInp" class="inp" placeholder="Promokodni kiriting..." />
       <button class="btn-main" onclick="applyPromo()">Faollashtirish</button>
     </div>
   </div>
@@ -1169,8 +1337,39 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
 
-let STATE = { cases: [], players: [], packages: [], live_drops: [], online: 1, bot_username: "packrush_bot", me: { tokens: 0, inventory: [] } };
+let STATE = { cases: [], players: [], packages: [], sponsors: [], live_drops: [], online: 1, bot_username: "packrush_bot", me: { tokens: 0, ref_count: 0, daily_streak: 0, next_day: 1, next_daily_reward: 50, inventory: [] } };
 let activeCase = null;
+let isSpinning = false;
+let soundOn = true;
+let audioCtx = null;
+
+function playTone(freq, dur = 0.06, type = "sine", vol = 0.08) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function playWinSound() {
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.18, "triangle", 0.12), i * 95));
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById("sndBtn").textContent = soundOn ? "🔊" : "🔇";
+  if (soundOn) playTone(600, 0.07);
+}
 
 function rarClass(r) {
   const k = (r || "").toLowerCase().replace(/\s+/g, "");
@@ -1196,10 +1395,39 @@ async function syncState() {
 }
 
 function render() {
-  document.getElementById("balVal").textContent = STATE.me.tokens;
+  const me = STATE.me || {};
+  document.getElementById("balVal").textContent = me.tokens || 0;
   document.getElementById("onlineNum").textContent = STATE.online || 1;
+  document.getElementById("refCnt").textContent = me.ref_count || 0;
+  document.getElementById("refLinkInp").value = `https://t.me/${STATE.bot_username}?start=${user.id}`;
 
-  // Barcha 30 ta o'yinchi + oxirgi yutuqlar uzluksiz aylanadi
+  const nextDay = me.next_day || 1;
+  const nextRew = me.next_daily_reward || 50;
+  document.getElementById("bannerSub").textContent = `${nextDay}-kun mukofoti: +${nextRew} Token`;
+  document.getElementById("bannerDailyBtn").textContent = `🎁 +${nextRew} 🪙`;
+  document.getElementById("dailyBtn").textContent = `${nextDay}-kun bonusini olish (+${nextRew} 🪙)`;
+
+  let stHtml = "";
+  for (let d = 1; d <= 7; d++) {
+    const cls = d <= (me.daily_streak || 0) ? "done" : (d === nextDay ? "curr" : "");
+    stHtml += `<div class="st-day ${cls}">${d}-kun<br>+${d * 50}</div>`;
+  }
+  document.getElementById("streakGrid").innerHTML = stHtml;
+
+  const sps = STATE.sponsors || [];
+  document.getElementById("sponsorList").innerHTML = sps.map(s => `
+    <div class="panel">
+      <h3>📢 Homiy kanal: ${s.channel}</h3>
+      <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">Kanalga obuna boʻling va <b>+${s.reward} Token</b> oling!</p>
+      ${s.claimed
+        ? `<button class="btn-green" disabled>✅ Bonus olingan</button>`
+        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn-main" onclick="openSponsor('${s.channel}')">1. Obuna boʻlish</button>
+            <button class="btn-green" onclick="checkSponsor('${s.channel}')">2. Tekshirish (+${s.reward} 🪙)</button>
+          </div>`}
+    </div>
+  `).join("");
+
   const baseDrops = [
     ...(STATE.live_drops || []),
     ...(STATE.players || []).map(p => ({ user: "eFootball", player: p }))
@@ -1209,10 +1437,7 @@ function render() {
     const p = d.player;
     return `
       <div class="ef-mini ${rarClass(p.rarity)}">
-        <div>
-          <div class="ovr">${p.ovr}</div>
-          <div class="pos">${p.pos}</div>
-        </div>
+        <div><div class="ovr">${p.ovr}</div><div class="pos">${p.pos}</div></div>
         <img src="${p.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/166/166344.png'" />
         <div class="bot-info">
           <div class="pname">${p.name.split('(')[0]}</div>
@@ -1245,7 +1470,7 @@ function render() {
     `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
   ).join("");
 
-  const inv = STATE.me.inventory || [];
+  const inv = me.inventory || [];
   document.getElementById("myGrid").innerHTML = inv.length
     ? inv.map(p => cardHTML(p, true)).join("")
     : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px;">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
@@ -1258,7 +1483,7 @@ function render() {
       <div class="c-name">🪙 ${pkg.tokens} Token</div>
       <div class="c-desc">${pkg.price_uzs} • ⭐ ${pkg.stars}</div>
       <button class="btn-main" style="padding:8px;font-size:11.5px;" onclick="buyStars('${pkg.id}')">⭐ Stars (${pkg.stars})</button>
-      <button class="btn-card-pay" onclick="buyCard('${pkg.id}')">💳 Karta (${pkg.price_uzs})</button>
+      <button class="btn-green" style="margin-top:6px;padding:8px;" onclick="buyCard('${pkg.id}')">💳 Karta (${pkg.price_uzs})</button>
     </div>
   `).join("");
 }
@@ -1285,14 +1510,17 @@ function cardHTML(p, sellable) {
 }
 
 function goTab(t) {
+  playTone(520, 0.05, "sine", 0.06);
   document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
   document.getElementById("sec-" + t).classList.add("active");
 }
 
 function openCase(cid) {
+  playTone(620, 0.06, "triangle", 0.07);
   activeCase = STATE.cases.find(x => x.id === cid);
   if (!activeCase) return;
+  isSpinning = false;
   document.getElementById("mTitle").textContent = `${activeCase.emoji} ${activeCase.title}`;
   document.getElementById("winOut").innerHTML = "";
   document.getElementById("spinBtn").textContent = `Ochish (🪙 ${activeCase.price})`;
@@ -1315,17 +1543,34 @@ function openCase(cid) {
   document.getElementById("caseModal").classList.add("open");
 }
 
-function closeModal() { document.getElementById("caseModal").classList.remove("open"); }
+function closeModal() {
+  if (isSpinning) return;
+  playTone(380, 0.05);
+  document.getElementById("caseModal").classList.remove("open");
+}
 
 async function spinCase() {
-  if (!activeCase) return;
+  if (!activeCase || isSpinning) return;
+  isSpinning = true;
   const btn = document.getElementById("spinBtn");
   btn.disabled = true;
+  document.getElementById("winOut").innerHTML = "";
+
   const res = await api("/api/open", { user_id: user.id, case_id: activeCase.id });
-  if (res.error) { alert(res.error); btn.disabled = false; return; }
+  if (res.error) {
+    alert(res.error);
+    btn.disabled = false;
+    isSpinning = false;
+    return;
+  }
 
   const won = res.player;
   const strip = document.getElementById("rStrip");
+
+  // Har safar 0px ga qaytarib keyin aylantirish (2-3 martada qotib qolmasligi uchun)
+  strip.style.transition = "none";
+  strip.style.transform = "translateX(0px)";
+
   const list = [];
   for (let i = 0; i < 40; i++) {
     list.push(i === 32 ? won : activeCase.cards[Math.floor(Math.random() * activeCase.cards.length)]);
@@ -1338,24 +1583,37 @@ async function spinCase() {
     </div>
   `).join("");
 
-  requestAnimationFrame(() => {
-    strip.style.transition = "transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
+  void strip.offsetWidth;
+
+  let tick = 0;
+  const tickTimer = setInterval(() => {
+    tick++;
+    playTone(350 + (tick % 4) * 70, 0.03, "square", 0.03);
+    if (tick > 26) clearInterval(tickTimer);
+  }, 140);
+
+  setTimeout(() => {
+    strip.style.transition = "transform 3.8s cubic-bezier(0.12, 0.85, 0.22, 1)";
     strip.style.transform = `translateX(-${32 * 108 + 50}px)`;
-  });
+  }, 30);
 
   setTimeout(async () => {
+    clearInterval(tickTimer);
+    playWinSound();
     document.getElementById("winOut").innerHTML = `
       <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
         <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
-        <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr})</div>
+        <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr}) — +${won.value} 🪙</div>
       </div>
     `;
     btn.disabled = false;
+    isSpinning = false;
     await syncState();
-  }, 4300);
+  }, 3950);
 }
 
 async function sellCard(id) {
+  playTone(700, 0.07, "triangle", 0.08);
   const res = await api("/api/sell", { user_id: user.id, inv_id: id });
   if (res.error) return alert(res.error);
   await syncState();
@@ -1363,6 +1621,37 @@ async function sellCard(id) {
 
 async function claimDaily() {
   const res = await api("/api/daily", { user_id: user.id });
+  if (!res.error) playWinSound();
+  alert(res.message || res.error);
+  await syncState();
+}
+
+function copyRef() {
+  const inp = document.getElementById("refLinkInp");
+  inp.select();
+  navigator.clipboard?.writeText(inp.value);
+  playTone(650, 0.06);
+  alert("✅ Referal havola nusxalandi!");
+}
+
+function shareRef() {
+  const link = document.getElementById("refLinkInp").value;
+  const text = encodeURIComponent("⚽ PackRush — eFootball Arena! Afsonaviy kartalar va keyslar oching:");
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
+  if (tg) tg.openTelegramLink(url);
+  else window.open(url, "_blank");
+}
+
+function openSponsor(ch) {
+  const clean = ch.replace("@", "");
+  const url = `https://t.me/${clean}`;
+  if (tg) tg.openTelegramLink(url);
+  else window.open(url, "_blank");
+}
+
+async function checkSponsor(ch) {
+  const res = await api("/api/sponsor_check", { user_id: user.id, channel: ch });
+  if (!res.error) playWinSound();
   alert(res.message || res.error);
   await syncState();
 }
@@ -1371,6 +1660,7 @@ async function applyPromo() {
   const code = document.getElementById("promoInp").value.trim();
   if (!code) return;
   const res = await api("/api/promo", { user_id: user.id, code });
+  if (!res.error) playWinSound();
   alert(res.message || res.error);
   await syncState();
 }
@@ -1379,6 +1669,7 @@ async function startBattle() {
   const cid = document.getElementById("battleSelect").value;
   const res = await api("/api/battle", { user_id: user.id, case_id: cid });
   if (res.error) return alert(res.error);
+  if (res.won) playWinSound(); else playTone(220, 0.2, "sawtooth", 0.08);
   document.getElementById("battleOut").innerHTML = `
     <div style="padding:12px;border-radius:12px;background:#0b0d14;border:1px solid var(--border)">
       <div><b>Siz:</b> ${res.user_player.name} (🪙 ${res.user_player.value})</div>
