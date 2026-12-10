@@ -37,10 +37,9 @@ dp = Dispatcher(storage=MemoryStorage())
 db_pool: asyncpg.Pool | None = None
 
 IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets/players"
-IMG_EXT = ".png"
 
 ALL_PLAYERS = [
-    # c01: European Clubs Selection (500 token keys -> arzon kartalar 250..450, o'rta 550..850, top 1100)
+    # c01: European Clubs Selection (500 token keys)
     {"id": "p1", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1100, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_105874970506960_l.png"},
     {"id": "p2", "name": "Goncalo Inacio", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 850, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105874970516724_l.png"},
     {"id": "p3", "name": "Ramy Bensebaini", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 650, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105874970486932_l.png"},
@@ -53,7 +52,7 @@ ALL_PLAYERS = [
     {"id": "p10", "name": "Timothy Weah", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 300, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874970496075_l.png"},
     {"id": "p11", "name": "Joaquin Seys", "ovr": 81, "pos": "LB", "rarity": "Highlight", "value": 250, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874970541278_l.png"},
 
-    # c02: FC Barcelona Pack (600 token keys)
+    # c02: FC Barcelona Selection (600 token keys)
     {"id": "p12", "name": "Lamine Yamal", "ovr": 85, "pos": "RWF", "rarity": "Highlight", "value": 1350, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_105891613538626_l.png"},
     {"id": "p13", "name": "Rodrigo", "ovr": 84, "pos": "DMF", "rarity": "Highlight", "value": 1050, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105891613487327_l.png"},
     {"id": "p14", "name": "Anthony Gordon", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_106802683434011_l.png"},
@@ -66,7 +65,7 @@ ALL_PLAYERS = [
     {"id": "p21", "name": "Eric Garcia", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 360, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105891613502849_l.png"},
     {"id": "p22", "name": "Xavi Espart", "ovr": 80, "pos": "LB", "rarity": "Highlight", "value": 300, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105891613556231_l.png"},
 
-    # c03: Arsenal FC Pack (600 token keys)
+    # c03: Arsenal FC Selection (600 token keys)
     {"id": "p23", "name": "Bukayo Saka", "ovr": 84, "pos": "RWF", "rarity": "Highlight", "value": 1300, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_106802415006264_l.png"},
     {"id": "p24", "name": "Martin Odegaard", "ovr": 84, "pos": "AMF", "rarity": "Highlight", "value": 1100, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105891345044460_l.png"},
     {"id": "p25", "name": "Declan Rice", "ovr": 84, "pos": "CMF", "rarity": "Highlight", "value": 1000, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105891345050015_l.png"},
@@ -113,26 +112,24 @@ ALL_PLAYERS = [
     {"id": "p60", "name": "Erling Haaland", "ovr": 86, "pos": "CF", "rarity": "Highlight", "value": 1600, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_6_105879802349991_l.png"},
     {"id": "p61", "name": "Rodrigo", "ovr": 84, "pos": "DMF", "rarity": "Highlight", "value": 900, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105879802327263_l.png"},
     {"id": "p62", "name": "Michael Olise", "ovr": 84, "pos": "RMF", "rarity": "Highlight", "value": 850, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105879802345817_l.png"},
-    {"id": "p63", "name": "Lionel Messi", "ovr": 84, "pos": "SS", "rarity": "Highlight", "value": 1150, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_9_105879802300001_l.png"},
-    {"id": "p64", "name": "Ousmane Dembele", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 750, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105879802300002_l.png"},
-    {"id": "p65", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 680, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105879802300003_l.png"},
-    {"id": "p66", "name": "Fabian Ruiz", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105879802300004_l.png"},
-    {"id": "p67", "name": "Unai Simon", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 500, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105879802300005_l.png"},
+    {"id": "p63", "name": "Lionel Messi", "ovr": 84, "pos": "SS", "rarity": "Highlight", "value": 1150, "color": "#f59e0b", "img": ""},
+    {"id": "p64", "name": "Ousmane Dembele", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 750, "color": "#38bdf8", "img": ""},
+    {"id": "p65", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 680, "color": "#38bdf8", "img": ""},
+    {"id": "p66", "name": "Fabian Ruiz", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": ""},
+    {"id": "p67", "name": "Unai Simon", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 500, "color": "#38bdf8", "img": ""},
 
-    # c07: Top CB Bigtime (900 token keys)
-    {"id": "p68", "name": "Marcel Desailly", "ovr": 87, "pos": "CB", "rarity": "Big Time", "value": 2500, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_89138288270047_l.png"},
-    {"id": "p69", "name": "Fabio Cannavaro", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2100, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_89063126342373_l.png"},
-    {"id": "p70", "name": "Gabriel Magalhaes", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 1850, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_89131308851115_l.png"},
-    {"id": "p71", "name": "Virgil van Dijk", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 1500, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_6_89131308851116_l.png"},
-    {"id": "p72", "name": "Paolo Maldini", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 1700, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_7_89131308851117_l.png"},
-    {"id": "p73", "name": "Chris Smalling", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 720, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_89131308851118_l.png"},
-    {"id": "p74", "name": "Josko Gvardiol", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 680, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_89131308851119_l.png"},
-    {"id": "p75", "name": "Stefan de Vrij", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 620, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_89131308851120_l.png"},
-    {"id": "p76", "name": "Fikayo Tomori", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 560, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_89131308851121_l.png"},
-    {"id": "p77", "name": "Klaus Augenthaler", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 520, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_89131308851122_l.png"},
-    {"id": "p78", "name": "Per Mertesacker", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 480, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_89131308851123_l.png"},
-    {"id": "p79", "name": "Elkan Baggott", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 440, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_14_89131308851124_l.png"},
-    {"id": "p80", "name": "Feng Xiaoting", "ovr": 81, "pos": "CB", "rarity": "Highlight", "value": 400, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_15_89131308851125_l.png"},
+    # c07: Top CB Big Time (900 token keys)
+    {"id": "p68", "name": "Gabriel Magalhaes", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2600, "color": "#f59e0b", "img": ""},
+    {"id": "p69", "name": "Virgil van Dijk", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2400, "color": "#f59e0b", "img": ""},
+    {"id": "p70", "name": "Paolo Maldini", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 2100, "color": "#f59e0b", "img": ""},
+    {"id": "p71", "name": "Chris Smalling", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 1850, "color": "#f59e0b", "img": ""},
+    {"id": "p72", "name": "Josko Gvardiol", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 760, "color": "#38bdf8", "img": ""},
+    {"id": "p73", "name": "Stefan de Vrij", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": ""},
+    {"id": "p74", "name": "Fikayo Tomori", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 640, "color": "#38bdf8", "img": ""},
+    {"id": "p75", "name": "Klaus Augenthaler", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": ""},
+    {"id": "p76", "name": "Per Mertesacker", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 520, "color": "#38bdf8", "img": ""},
+    {"id": "p77", "name": "Elkan Baggott", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 440, "color": "#38bdf8", "img": ""},
+    {"id": "p78", "name": "Feng Xiaoting", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 400, "color": "#38bdf8", "img": ""},
 ]
 
 RAW_CASES = [
@@ -142,7 +139,7 @@ RAW_CASES = [
     ("c04", "AFC Champions League", "Feb '26 Pack", 500, "🌏", ["p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34"]),
     ("c05", "National Teams Selection", "10 Sep '26 Pack", 550, "🌍", ["p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46"]),
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
-    ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
+    ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
 ]
 
 TOKEN_PACKAGES = [
@@ -797,7 +794,7 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
                     "rarity": r["rarity"],
                     "value": r["value"],
                     "color": r["color"],
-                    "img": p_info.get("img", f"{IMG_BASE}/imgi_3_105874970506960_l.png"),
+                    "img": p_info.get("img", ""),
                 })
             sp_rows = await conn.fetch("SELECT channel, reward FROM sponsor_channels")
             cl_rows = await conn.fetch("SELECT channel FROM sponsor_claims WHERE user_id = $1", user_id)
@@ -1419,7 +1416,11 @@ let activeCase = null;
 let isSpinning = false;
 let soundOn = true;
 let audioCtx = null;
-const FALLBACK_IMG = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets/players/imgi_3_105874970506960_l.png";
+
+function imgTag(src, cls = "") {
+  if (!src) return "";
+  return `<img class="${cls}" src="${src}" onerror="this.style.display='none'" />`;
+}
 
 function playTone(freq, dur = 0.06, type = "sine", vol = 0.08) {
   if (!soundOn) return;
@@ -1516,7 +1517,7 @@ function render() {
     return `
       <div class="ef-mini ${rarClass(p.rarity)}">
         <div><div class="ovr">${p.ovr}</div><div class="pos">${p.pos}</div></div>
-        <img src="${p.img}" onerror="this.src='${FALLBACK_IMG}'" />
+        ${imgTag(p.img)}
         <div class="bot-info">
           <div class="pname">${p.name.split('(')[0]}</div>
           <div class="uname">${d.user}</div>
@@ -1532,7 +1533,7 @@ function render() {
         <div class="c-img-wrap">
           <div class="ef-mini ${rarClass(top.rarity)}" style="transform:scale(1.06);">
             <div><div class="ovr">${top.ovr}</div><div class="pos">${top.pos}</div></div>
-            <img src="${top.img}" onerror="this.src='${FALLBACK_IMG}'" />
+            ${imgTag(top.img)}
             <div class="bot-info"><div class="pname">${top.name.split('(')[0]}</div></div>
           </div>
           <span class="c-badge">${c.emoji}</span>
@@ -1576,7 +1577,7 @@ function cardHTML(p, sellable) {
         </div>
         <span class="ef-rar-tag">${p.rarity}</span>
       </div>
-      <img class="ef-portrait" src="${p.img}" onerror="this.src='${FALLBACK_IMG}'" />
+      ${imgTag(p.img, "ef-portrait")}
       <div class="ef-footer">
         <div class="ef-name">${p.name}</div>
         ${sellable
@@ -1611,7 +1612,7 @@ function openCase(cid) {
   for (let i = 0; i < 36; i++) list.push(activeCase.cards[i % activeCase.cards.length]);
   strip.innerHTML = list.map(p => `
     <div class="r-cell ${rarClass(p.rarity)}">
-      <img src="${p.img}" onerror="this.src='${FALLBACK_IMG}'" />
+      ${imgTag(p.img)}
       <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
       <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
     </div>
@@ -1654,7 +1655,7 @@ async function spinCase() {
   }
   strip.innerHTML = list.map(p => `
     <div class="r-cell ${rarClass(p.rarity)}">
-      <img src="${p.img}" onerror="this.src='${FALLBACK_IMG}'" />
+      ${imgTag(p.img)}
       <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
       <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
     </div>
