@@ -1376,14 +1376,23 @@ def build_mini_app_html() -> str:
     <div class="grid-players" id="allGrid"></div>
   </div>
 
-  <div id="sec-shop" class="sec">
+ <div id="sec-shop" class="sec">
+    <div class="panel" style="border-color:rgba(250,204,21,0.35);">
+      <h3>🟡 Token ➔ eFootball Coins</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+        Botga kirganingizga <b>7 kun</b> to‘lgach, tokenlaringizni eFootball Coin’ga almashtirishingiz mumkin.
+      </p>
+      <div id="daysStatus" style="margin-top:8px;font-size:12px;font-weight:800;color:var(--gold);"></div>
+      <input id="efIdInp" class="inp" placeholder="eFootball User ID (masalan: 123-456-789)" />
+      <div id="coinExGrid" class="grid-cases" style="margin-top:8px;"></div>
+    </div>
+
     <div class="panel" style="margin-bottom:10px;">
       <h3>🪙 Token sotib olish</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:3px;">Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.</p>
     </div>
     <div class="grid-cases" id="shopGrid"></div>
   </div>
-</div>
 
 <div class="bottom-nav">
   <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
@@ -1559,13 +1568,17 @@ function render() {
 
   document.getElementById("allGrid").innerHTML = STATE.players.map(p => cardHTML(p, false)).join("");
 
-  document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
-    <div class="c-card" style="cursor:default;">
-      <div style="font-size:10px;font-weight:900;color:#4ade80;margin-bottom:6px;">${pkg.tag}</div>
-      <div class="c-name">🪙 ${pkg.tokens} Token</div>
-      <div class="c-desc">${pkg.price_uzs} • ⭐ ${pkg.stars}</div>
-      <button class="btn-main" style="padding:8px;font-size:11.5px;" onclick="buyStars('${pkg.id}')">⭐ Stars (${pkg.stars})</button>
-      <button class="btn-green" style="margin-top:6px;padding:8px;" onclick="buyCard('${pkg.id}')">💳 Karta (${pkg.price_uzs})</button>
+ const days = me.days_passed || 0;
+  document.getElementById("daysStatus").textContent = days >= 7
+    ? `✅ Sizda ${days} kunlik staj bor — coin chiqarish ochiq!`
+    : `⏳ Coin chiqarish ochilishiga yana ${7 - days} kun qoldi (${days}/7 kun)`;
+
+  document.getElementById("coinExGrid").innerHTML = (STATE.coin_packages || []).map(cp => `
+    <div class="c-card" style="cursor:default;border-color:rgba(250,204,21,0.25);">
+      <div style="font-size:18px;margin-bottom:4px;">🟡</div>
+      <div class="c-name">${cp.coins} Coins</div>
+      <div class="c-desc">🪙 ${cp.tokens_required.toLocaleString()} Token</div>
+      <button class="banner-btn" style="width:100%;" onclick="exchangeCoin('${cp.id}')">Almashtirish</button>
     </div>
   `).join("");
 }
@@ -1769,7 +1782,25 @@ async function buyStars(pid) {
   else alert(res.error || "Telegram ichidan oching");
 }
 
-function buyCard(pid) {
+function buyCard(pid)
+async function exchangeCoin(pkgId) {
+  const efId = document.getElementById("efIdInp").value.trim();
+  if (!efId || efId.length < 6) {
+    return alert("⚠️ Avval eFootball User ID raqamingizni kiriting!");
+  }
+  const res = await api("/api/exchange-coins", {
+    user_id: user.id,
+    package_id: pkgId,
+    efootball_id: efId
+  });
+  if (res.ok) {
+    playWinSound();
+    alert("✅ " + res.message);
+    await syncState();
+  } else {
+    alert("❌ " + (res.error || "Xatolik yuz berdi"));
+  }
+}{
   const url = `https://t.me/${STATE.bot_username}?start=pay_${pid}`;
   if (tg) { tg.openTelegramLink(url); tg.close(); }
   else window.open(url, "_blank");
