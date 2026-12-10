@@ -817,9 +817,11 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
         "cases": list(CASES.values()),
         "players": ALL_PLAYERS,
         "packages": TOKEN_PACKAGES,
+        "coin_packages": COIN_PACKAGES,
         "me": {
             "user_id": u["user_id"],
             "tokens": u["tokens"],
+            "days_passed": int((now - int(u["created_at"].timestamp())) // 86400) if u.get("created_at") else 0,
             "ref_count": u["ref_count"],
             "daily_streak": streak,
             "next_day": next_day,
@@ -1782,7 +1784,12 @@ async function buyStars(pid) {
   else alert(res.error || "Telegram ichidan oching");
 }
 
-function buyCard(pid)
+function buyCard(pid) {
+  const url = `https://t.me/${STATE.bot_username}?start=pay_${pid}`;
+  if (tg) { tg.openTelegramLink(url); tg.close(); }
+  else window.open(url, "_blank");
+}
+
 async function exchangeCoin(pkgId) {
   const efId = document.getElementById("efIdInp").value.trim();
   if (!efId || efId.length < 6) {
@@ -1800,12 +1807,7 @@ async function exchangeCoin(pkgId) {
   } else {
     alert("❌ " + (res.error || "Xatolik yuz berdi"));
   }
-}{
-  const url = `https://t.me/${STATE.bot_username}?start=pay_${pid}`;
-  if (tg) { tg.openTelegramLink(url); tg.close(); }
-  else window.open(url, "_blank");
 }
-
 syncState();
 setInterval(syncState, 8000);
 </script>
