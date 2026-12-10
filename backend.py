@@ -36,79 +36,43 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 db_pool: asyncpg.Pool | None = None
 
-IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets"
-IMG_EXT = ".jpg"
+IMG_BASE = "/assets/players"
 
-# Har bir o'yinchining "img" maydoniga xohlasangiz to'g'ridan-to'g'ri eFHUB URL yozishingiz mumkin:
-# Masalan: "https://efimg.com/efootballhub22/images/player_cards/52884469297278_1.png"
-ALL_PLAYERS = [
-    {"id": "p1", "name": "L. Messi (2015 Big Time)", "ovr": 106, "pos": "RWF", "rarity": "Big Time", "value": 75000, "color": "#facc15", "img": f"{IMG_BASE}/p1{IMG_EXT}"},
-    {"id": "p2", "name": "C. Ronaldo (2017 Show Time)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 65000, "color": "#facc15", "img": f"{IMG_BASE}/p2{IMG_EXT}"},
-    {"id": "p3", "name": "Pelé (1970 King)", "ovr": 106, "pos": "SS", "rarity": "Big Time", "value": 55000, "color": "#facc15", "img": f"{IMG_BASE}/p3{IMG_EXT}"},
-    {"id": "p4", "name": "D. Maradona (1986)", "ovr": 105, "pos": "AMF", "rarity": "Big Time", "value": 45000, "color": "#facc15", "img": f"{IMG_BASE}/p4{IMG_EXT}"},
-    {"id": "p5", "name": "Z. Zidane (1998 WC)", "ovr": 104, "pos": "AMF", "rarity": "Epic", "value": 32000, "color": "#ec4899", "img": f"{IMG_BASE}/p5{IMG_EXT}"},
-    {"id": "p6", "name": "Ronaldinho (2005)", "ovr": 104, "pos": "LWF", "rarity": "Epic", "value": 28000, "color": "#ec4899", "img": f"{IMG_BASE}/p6{IMG_EXT}"},
-    {"id": "p7", "name": "Ronaldo Nazário (2002)", "ovr": 105, "pos": "CF", "rarity": "Big Time", "value": 38000, "color": "#facc15", "img": f"{IMG_BASE}/p7{IMG_EXT}"},
-    {"id": "p8", "name": "J. Cruyff (1974)", "ovr": 104, "pos": "SS", "rarity": "Epic", "value": 24000, "color": "#ec4899", "img": f"{IMG_BASE}/p8{IMG_EXT}"},
-    {"id": "p9", "name": "P. Maldini (1994)", "ovr": 103, "pos": "CB", "rarity": "Epic", "value": 18000, "color": "#ec4899", "img": f"{IMG_BASE}/p9{IMG_EXT}"},
-    {"id": "p10", "name": "D. Beckham (1999 UCL)", "ovr": 102, "pos": "RMF", "rarity": "Epic", "value": 14000, "color": "#ec4899", "img": f"{IMG_BASE}/p10{IMG_EXT}"},
-    {"id": "p11", "name": "Neymar Jr (Santos 2011)", "ovr": 103, "pos": "LWF", "rarity": "Epic", "value": 20000, "color": "#ec4899", "img": f"{IMG_BASE}/p11{IMG_EXT}"},
-    {"id": "p12", "name": "Lamine Yamal", "ovr": 102, "pos": "RWF", "rarity": "Epic", "value": 9500, "color": "#ec4899", "img": f"{IMG_BASE}/p12{IMG_EXT}"},
-    {"id": "p13", "name": "K. Mbappé", "ovr": 102, "pos": "CF", "rarity": "Highlight", "value": 7200, "color": "#38bdf8", "img": f"{IMG_BASE}/p13{IMG_EXT}"},
-    {"id": "p14", "name": "E. Haaland", "ovr": 101, "pos": "CF", "rarity": "Highlight", "value": 5400, "color": "#38bdf8", "img": f"{IMG_BASE}/p14{IMG_EXT}"},
-    {"id": "p15", "name": "J. Bellingham", "ovr": 101, "pos": "AMF", "rarity": "Highlight", "value": 4100, "color": "#38bdf8", "img": f"{IMG_BASE}/p15{IMG_EXT}"},
-    {"id": "p16", "name": "Vinícius Jr", "ovr": 101, "pos": "LWF", "rarity": "Highlight", "value": 3400, "color": "#38bdf8", "img": f"{IMG_BASE}/p16{IMG_EXT}"},
-    {"id": "p17", "name": "Endrick", "ovr": 99, "pos": "CF", "rarity": "Trending", "value": 1800, "color": "#10b981", "img": f"{IMG_BASE}/p17{IMG_EXT}"},
-    {"id": "p18", "name": "Arda Güler", "ovr": 98, "pos": "AMF", "rarity": "Trending", "value": 1250, "color": "#10b981", "img": f"{IMG_BASE}/p18{IMG_EXT}"},
-    {"id": "p19", "name": "A. Husanov", "ovr": 97, "pos": "CB", "rarity": "Trending", "value": 900, "color": "#10b981", "img": f"{IMG_BASE}/p19{IMG_EXT}"},
-    {"id": "p20", "name": "A. Fayzullayev", "ovr": 97, "pos": "AMF", "rarity": "Trending", "value": 680, "color": "#10b981", "img": f"{IMG_BASE}/p20{IMG_EXT}"},
-    {"id": "p21", "name": "E. Shomurodov", "ovr": 96, "pos": "CF", "rarity": "Trending", "value": 520, "color": "#10b981", "img": f"{IMG_BASE}/p21{IMG_EXT}"},
-    {"id": "p22", "name": "Gavi", "ovr": 96, "pos": "CMF", "rarity": "Trending", "value": 380, "color": "#10b981", "img": f"{IMG_BASE}/p22{IMG_EXT}"},
-    {"id": "p23", "name": "Kobbie Mainoo", "ovr": 95, "pos": "CMF", "rarity": "Base", "value": 45, "color": "#94a3b8", "img": f"{IMG_BASE}/p23{IMG_EXT}"},
-    {"id": "p24", "name": "B. Saka", "ovr": 98, "pos": "RWF", "rarity": "Highlight", "value": 2400, "color": "#38bdf8", "img": f"{IMG_BASE}/p24{IMG_EXT}"},
-    {"id": "p25", "name": "M. Salah", "ovr": 99, "pos": "RWF", "rarity": "Highlight", "value": 2900, "color": "#38bdf8", "img": f"{IMG_BASE}/p25{IMG_EXT}"},
-    {"id": "p26", "name": "K. De Bruyne", "ovr": 98, "pos": "AMF", "rarity": "Base", "value": 95, "color": "#94a3b8", "img": f"{IMG_BASE}/p26{IMG_EXT}"},
-    {"id": "p27", "name": "Rodri", "ovr": 99, "pos": "DMF", "rarity": "Highlight", "value": 2100, "color": "#38bdf8", "img": f"{IMG_BASE}/p27{IMG_EXT}"},
-    {"id": "p28", "name": "T. Henry (2004)", "ovr": 103, "pos": "CF", "rarity": "Epic", "value": 16500, "color": "#ec4899", "img": f"{IMG_BASE}/p28{IMG_EXT}"},
-    {"id": "p29", "name": "Kaká (2007)", "ovr": 103, "pos": "AMF", "rarity": "Epic", "value": 15000, "color": "#ec4899", "img": f"{IMG_BASE}/p29{IMG_EXT}"},
-    {"id": "p30", "name": "R. Carlos (1998)", "ovr": 102, "pos": "LB", "rarity": "Epic", "value": 11500, "color": "#ec4899", "img": f"{IMG_BASE}/p30{IMG_EXT}"},
+PLAYERS = [
+    {"id": "ecs_kvara_84", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_105874970506960_l.png"},
+    {"id": "ecs_inacio_83", "name": "Goncalo Inacio", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105874970516724_l.png"},
+    {"id": "ecs_bensebaini_82", "name": "Ramy Bensebaini", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105874970486932_l.png"},
+    {"id": "ecs_ueda_82", "name": "Ueda Ayase", "ovr": 82, "pos": "CF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_105874970511219_l.png"},
+    {"id": "ecs_tillman_82", "name": "Malik Tillman", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105874970513108_l.png"},
+    {"id": "ecs_uzun_82", "name": "Can Uzun", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105874970548180_l.png"},
+    {"id": "ecs_terstegen_82", "name": "Marc ter Stegen", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 850, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105874970439912_l.png"},
+    {"id": "ecs_camara_82", "name": "Lamine Camara", "ovr": 82, "pos": "CMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105874970539507_l.png"},
+    {"id": "ecs_rafa_82", "name": "Rafa Silva", "ovr": 82, "pos": "RMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105874970438631_l.png"},
+    {"id": "ecs_weah_81", "name": "Timothy Weah", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874970496075_l.png"},
+    {"id": "ecs_seys_81", "name": "Joaquin Seys", "ovr": 81, "pos": "LB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874970541278_l.png"},
 ]
 
-PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
-
-RAW_CASES = [
-    ("c01", "Starter Kickoff", "Boshlangʻich keys", 100, "🔥", ["p23", "p26", "p22", "p21", "p17"]),
-    ("c02", "2000s Talents", "2000-yillar yoshlari", 150, "⚡", ["p23", "p22", "p18", "p17", "p12"]),
-    ("c03", "Uzbekistan Stars", "Milliy terma jamoa", 200, "🇺🇿", ["p23", "p21", "p20", "p19", "p15"]),
-    ("c04", "Wonderkids Box", "Kelajak yulduzlari", 250, "🌟", ["p23", "p22", "p18", "p17", "p12"]),
-    ("c05", "Young Stars", "Hozirgi yosh yulduzlar", 350, "🚀", ["p22", "p18", "p17", "p15", "p12"]),
-    ("c06", "Premier League Box", "APL yulduzlari", 450, "🦁", ["p23", "p26", "p24", "p25", "p14"]),
-    ("c07", "LaLiga Stars", "Ispaniya chempionati", 550, "🇪🇸", ["p22", "p18", "p16", "p15", "p12"]),
-    ("c08", "Serie A Classics", "Italiya futboli", 650, "🇮🇹", ["p26", "p21", "p29", "p9", "p4"]),
-    ("c09", "Bundesliga Power", "Nemis mashinasi", 750, "🇩🇪", ["p23", "p26", "p15", "p14", "p8"]),
-    ("c10", "Golden Boy Pack", "Golden Boy gʻoliblari", 850, "🏅", ["p22", "p17", "p15", "p12", "p1"]),
-    ("c11", "Speedsters Pack", "Eng tezkor hujumchilar", 950, "💨", ["p24", "p25", "p16", "p13", "p7"]),
-    ("c12", "Midfield Maestros", "Maydon markazi ustalari", 1100, "🎯", ["p26", "p27", "p15", "p10", "p5"]),
-    ("c13", "Wall of Defense", "Eng kuchli himoyachilar", 1250, "🛡️", ["p23", "p19", "p27", "p30", "p9"]),
-    ("c14", "POTW Ultimate", "Hafta eng yaxshilari", 1400, "⚡", ["p24", "p25", "p14", "p16", "p13"]),
-    ("c15", "1990s Nostalgia", "1990-yillar afsonalari", 1600, "📼", ["p26", "p30", "p10", "p9", "p5"]),
-    ("c16", "2000s Galácticos", "2000-yillar yulduzlari", 1850, "✨", ["p10", "p30", "p29", "p28", "p6"]),
-    ("c17", "Champions League", "Chempionlar Ligasi", 2100, "🏆", ["p27", "p16", "p13", "p10", "p2"]),
-    ("c18", "El Clásico Legends", "Real Madrid vs Barça", 2400, "⚔️", ["p18", "p16", "p15", "p6", "p1"]),
-    ("c19", "Copa América Kings", "Janubiy Amerika qirollari", 2700, "🌎", ["p30", "p29", "p11", "p4", "p1"]),
-    ("c20", "Euro Champions", "Yevropa chempionlari", 3000, "🇪🇺", ["p27", "p12", "p13", "p5", "p2"]),
-    ("c21", "Samba Brazil", "Braziliya sehrgarlari", 3400, "🇧🇷", ["p16", "p30", "p29", "p11", "p6"]),
-    ("c22", "Argentina Tango", "Argentina afsonalari", 3800, "🇦🇷", ["p26", "p14", "p11", "p4", "p1"]),
-    ("c23", "France Les Bleus", "Fransiya oltin avlodi", 4300, "🇫🇷", ["p22", "p13", "p28", "p5", "p8"]),
-    ("c24", "1980s Golden Era", "1980-yillar klassikasi", 4900, "👑", ["p9", "p8", "p5", "p4", "p3"]),
-    ("c25", "1970s Total Football", "1970-yillar futboli", 5500, "🏛️", ["p9", "p8", "p4", "p3", "p7"]),
-    ("c26", "World Cup Winners", "Jahon chempionlari", 6200, "🌍", ["p13", "p7", "p5", "p4", "p1"]),
-    ("c27", "Ballon d'Or Pack", "Oltin toʻp sohiblari", 7000, "⚽", ["p27", "p29", "p6", "p2", "p1"]),
-    ("c28", "Iconic Moment", "Tarixiy lahzalar", 8200, "💎", ["p10", "p28", "p11", "p7", "p2"]),
-    ("c29", "Legend Pack", "Buyuk afsonalar", 9500, "🔥", ["p9", "p8", "p6", "p5", "p3"]),
-    ("c30", "Show Time Strikers", "Super toʻpurarlar", 11000, "💥", ["p14", "p13", "p28", "p7", "p2"]),
-    ("c31", "Big Time 2015", "MSN & BBC davri", 13000, "👑", ["p11", "p6", "p7", "p2", "p1"]),
-    ("c32", "GOAT Ultimate Box", "Tarixdagi eng buyuklar", 15000, "🐐", ["p5", "p4", "p3", "p2", "p1"]),
+CASES = [
+    {
+        "id": "european_clubs_selection",
+        "name": "European Clubs Selection",
+        "price": 500,
+        "tag": "NEW • 3 DEC '26",
+        "accent": "#38bdf8",
+        "weights": {
+            "ecs_kvara_84": 4,
+            "ecs_inacio_83": 6,
+            "ecs_terstegen_82": 8,
+            "ecs_bensebaini_82": 10,
+            "ecs_ueda_82": 10,
+            "ecs_tillman_82": 10,
+            "ecs_uzun_82": 10,
+            "ecs_camara_82": 10,
+            "ecs_rafa_82": 10,
+            "ecs_weah_81": 11,
+            "ecs_seys_81": 11,
+        }
+    }
 ]
 
 CASES = {}
