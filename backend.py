@@ -36,49 +36,32 @@ bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 db_pool: asyncpg.Pool | None = None
 
-IMG_BASE = "/assets/players"
+IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/assets/players"
+IMG_EXT = ".png"
 
-PLAYERS = [
-    {"id": "ecs_kvara_84", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_105874970506960_l.png"},
-    {"id": "ecs_inacio_83", "name": "Goncalo Inacio", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105874970516724_l.png"},
-    {"id": "ecs_bensebaini_82", "name": "Ramy Bensebaini", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105874970486932_l.png"},
-    {"id": "ecs_ueda_82", "name": "Ueda Ayase", "ovr": 82, "pos": "CF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_105874970511219_l.png"},
-    {"id": "ecs_tillman_82", "name": "Malik Tillman", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105874970513108_l.png"},
-    {"id": "ecs_uzun_82", "name": "Can Uzun", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105874970548180_l.png"},
-    {"id": "ecs_terstegen_82", "name": "Marc ter Stegen", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 850, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105874970439912_l.png"},
-    {"id": "ecs_camara_82", "name": "Lamine Camara", "ovr": 82, "pos": "CMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105874970539507_l.png"},
-    {"id": "ecs_rafa_82", "name": "Rafa Silva", "ovr": 82, "pos": "RMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105874970438631_l.png"},
-    {"id": "ecs_weah_81", "name": "Timothy Weah", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874970496075_l.png"},
-    {"id": "ecs_seys_81", "name": "Joaquin Seys", "ovr": 81, "pos": "LB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874970541278_l.png"},
+ALL_PLAYERS = [
+    {"id": "p1", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_105874970506960_l.png"},
+    {"id": "p2", "name": "Goncalo Inacio", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105874970516724_l.png"},
+    {"id": "p3", "name": "Ramy Bensebaini", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105874970486932_l.png"},
+    {"id": "p4", "name": "Ueda Ayase", "ovr": 82, "pos": "CF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_105874970511219_l.png"},
+    {"id": "p5", "name": "Malik Tillman", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105874970513108_l.png"},
+    {"id": "p6", "name": "Can Uzun", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105874970548180_l.png"},
+    {"id": "p7", "name": "Marc ter Stegen", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 850, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105874970439912_l.png"},
+    {"id": "p8", "name": "Lamine Camara", "ovr": 82, "pos": "CMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105874970539507_l.png"},
+    {"id": "p9", "name": "Rafa Silva", "ovr": 82, "pos": "RMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105874970438631_l.png"},
+    {"id": "p10", "name": "Timothy Weah", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874970496075_l.png"},
+    {"id": "p11", "name": "Joaquin Seys", "ovr": 81, "pos": "LB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874970541278_l.png"},
 ]
 
-CASES = [
-    {
-        "id": "european_clubs_selection",
-        "name": "European Clubs Selection",
-        "price": 500,
-        "tag": "NEW • 3 DEC '26",
-        "accent": "#38bdf8",
-        "weights": {
-            "ecs_kvara_84": 4,
-            "ecs_inacio_83": 6,
-            "ecs_terstegen_82": 8,
-            "ecs_bensebaini_82": 10,
-            "ecs_ueda_82": 10,
-            "ecs_tillman_82": 10,
-            "ecs_uzun_82": 10,
-            "ecs_camara_82": 10,
-            "ecs_rafa_82": 10,
-            "ecs_weah_81": 11,
-            "ecs_seys_81": 11,
-        }
-    }
+PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
+
+RAW_CASES = [
+    ("c01", "European Clubs Selection", "3 Dec '26 Pack", 500, "⚽", ["p11", "p10", "p9", "p8", "p7", "p6", "p5", "p4", "p3", "p2", "p1"]),
 ]
 
 CASES = {}
 WEIGHT_TEMPLATE = [46, 26, 16, 8, 4]
 PRICE_MULTIPLIERS = [0.35, 0.65, 1.15, 2.20, 5.00]
-
 for cid, title, sub, price, emoji, pids in RAW_CASES:
     valid_pids = [pid for pid in pids if pid in PLAYER_MAP]
     total_pids = len(valid_pids)
@@ -91,7 +74,6 @@ for cid, title, sub, price, emoji, pids in RAW_CASES:
         p["value"] = max(10, round((price * PRICE_MULTIPLIERS[m_idx]) / 5) * 5)
         cards.append(p)
     CASES[cid] = {"id": cid, "title": title, "sub": sub, "price": price, "emoji": emoji, "cards": cards}
-
 TOKEN_PACKAGES = [
     {"id": "t1", "tokens": 500, "price_uzs": "9 000 soʻm", "stars": 45, "tag": "START"},
     {"id": "t2", "tokens": 1500, "price_uzs": "24 000 soʻm", "stars": 120, "tag": "+15% BONUS"},
