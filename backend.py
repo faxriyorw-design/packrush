@@ -119,7 +119,7 @@ ALL_PLAYERS = [
     {"id": "p66", "name": "Fabian Ruiz", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105879802300004_l.png"},
     {"id": "p67", "name": "Unai Simon", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105879802300005_l.png"},
 
-    # c07: Top CB Bigtime
+    # c07: Top CB Big Time
     {"id": "p68", "name": "Marcel Desailly", "ovr": 87, "pos": "CB", "rarity": "Big Time", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_89138288270047_l.png"},
     {"id": "p69", "name": "Fabio Cannavaro", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_89063126342373_l.png"},
     {"id": "p70", "name": "Gabriel Magalhaes", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2200, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_89131308851115_l.png"},
@@ -135,6 +135,49 @@ ALL_PLAYERS = [
     {"id": "p80", "name": "Feng Xiaoting", "ovr": 81, "pos": "CB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_15_89131308851125_l.png"},
 ]
 
+RAW_CASES = [
+    ("c01", "European Clubs Selection", "3 Dec '26 Pack", 500, "⚽", ["p11", "p10", "p9", "p8", "p7", "p6", "p5", "p4", "p3", "p2", "p1"]),
+    ("c02", "FC Barcelona Selection", "Club Pack", 600, "🔵🔴", ["p22", "p21", "p20", "p19", "p18", "p17", "p16", "p15", "p14", "p13", "p12"]),
+    ("c03", "Arsenal FC Selection", "Club Pack", 600, "🔴⚪", ["p33", "p32", "p31", "p30", "p29", "p28", "p27", "p26", "p25", "p24", "p23"]),
+    ("c04", "AFC Champions League", "Feb '26 Pack", 500, "🌏", ["p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34"]),
+    ("c05", "National Teams Selection", "10 Sep '26 Pack", 550, "🌍", ["p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46"]),
+    ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
+    ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
+]
+
+TOKEN_PACKAGES = [
+    {"id": "pkg1", "tokens": 500, "stars": 25, "price_uzs": "10 000 so'm", "tag": "START"},
+    {"id": "pkg2", "tokens": 1200, "stars": 50, "price_uzs": "20 000 so'm", "tag": "POPULAR"},
+    {"id": "pkg3", "tokens": 2500, "stars": 100, "price_uzs": "40 000 so'm", "tag": "PRO"},
+]
+
+WEIGHT_BY_RARITY = {
+    "Big Time": 4,
+    "Epic": 8,
+    "Highlight": 22,
+    "Trending": 26,
+    "Base": 40,
+}
+
+PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
+
+CASES = {}
+for cid, title, sub, price, emoji, pids in RAW_CASES:
+    cards = []
+    for pid in pids:
+        p = PLAYER_MAP.get(pid)
+        if p:
+            card = dict(p)
+            card["weight"] = WEIGHT_BY_RARITY.get(card.get("rarity", "Highlight"), 20)
+            cards.append(card)
+    CASES[cid] = {
+        "id": cid,
+        "title": title,
+        "sub": sub,
+        "price": price,
+        "emoji": emoji,
+        "cards": cards,
+    }
 RAW_CASES = [
     ("c01", "European Clubs Selection", "3 Dec '26 Pack", 500, "⚽", ["p11", "p10", "p9", "p8", "p7", "p6", "p5", "p4", "p3", "p2", "p1"]),
     ("c02", "FC Barcelona Selection", "Club Pack", 600, "🔵🔴", ["p22", "p21", "p20", "p19", "p18", "p17", "p16", "p15", "p14", "p13", "p12"]),
