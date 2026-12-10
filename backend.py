@@ -24,7 +24,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
-
+from datetime import datetime, timezone
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://packrush.onrender.com/app")
@@ -139,7 +139,12 @@ RAW_CASES = [
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
     ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
 ]
-
+COIN_PACKAGES = [
+    {"id": "coin_130", "coins": 130, "tokens_required": 25000, "title": "130 eFootball Coins"},
+    {"id": "coin_300", "coins": 300, "tokens_required": 55000, "title": "300 eFootball Coins"},
+    {"id": "coin_550", "coins": 550, "tokens_required": 100000, "title": "550 eFootball Coins"},
+    {"id": "coin_1040", "coins": 1040, "tokens_required": 180000, "title": "1,040 eFootball Coins"},
+]
 TOKEN_PACKAGES = [
     {"id": "pkg1", "tokens": 500, "stars": 25, "price_uzs": "10 000 so'm", "tag": "START"},
     {"id": "pkg2", "tokens": 1200, "stars": 50, "price_uzs": "20 000 so'm", "tag": "POPULAR"},
@@ -1776,6 +1781,74 @@ setInterval(syncState, 8000);
 </body>
 </html>"""
 
+class WithdrawRequest(BaseModel):
+    user_id: int
+    package_id: str
+    efootball_id: str
 
+
+@app.get("/api/coin-packages")
+async def get_coin_packages():
+    return {"packages": COIN_PACKAGES}
+
+
+@app.post("/api/exchange-coins")
+async def exchange_coins(req: WithdrawRequest):
+    pkg = next((p for p in COIN_PACKAGES if p["id"] == req.package_id), None)
+    if not pkg:
+        return {"ok": False, "error": "Noto‘g‘ri paket tanlandi"}
+
+    if not db_pool:
+        return {"ok": False, "error": "Baza ulanmagan"}
+
+    async with db_pool.acquire() as conn:
+        user = await conn.fetchrow("SELECT tokens, created_at FROM users WHERE user_id = $1", req.user_id)
+        if not user:
+            return {"ok": False, "error": "Foydalanuvchi topilmadi"}
+
+        created_at = user["created_at"] or datetime.now(timezone.utc)
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
+        days_passed = (datetime.now(timezone.utc) - created_at).days
+
+        if days_passed < 7:
+            left_days = 7 - days_passed
+            return {
+                "ok": False,
+                "error": f"Coin chiqarish uchun botga kirganingizga 7 kun to‘lishi kerak. Yana {left_days} kun qoldi!"
+            }
+
+        recent = await conn.fetchrow(
+            "SELECT id FROM coin_withdrawals WHERE user_id = $1 AND created_at > NOW() - INTERVAL '7 days'",
+            req.user_id
+        )
+        if recent:
+            return {"ok": False, "error": "Haftasiga faqat 1 marta coin chiqarish mumkin!"}
+
+        if (user["tokens"] or 0) < pkg["tokens_required"]:
+            return {"ok": False, "error": "Token yetarli emas!"}
+
+        await conn.execute(
+            "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2",
+            pkg["tokens_required"], req.user_id
+        )
+        await conn.execute(
+            """INSERT INTO coin_withdrawals (user_id, package_id, coins, tokens_spent, efootball_id)
+               VALUES ($1, $2, $3, $4, $5)""",
+            req.user_id, pkg["id"], pkg["coins"], pkg["tokens_required"], req.efootball_id
+        )
+
+    if ADMIN_ID:
+        text = (
+            f"🟡 <b>Yangi Coin Almashtirish Arizasi!</b>\n\n"
+            f"👤 User ID: <code>{req.user_id}</code>\n"
+            f"🎮 eFootball ID: <code>{req.efootball_id}</code>\n"
+            f"🪙 Miqdor: <b>{pkg['coins']} Coins</b>\n"
+            f"💎 Yechilgan token: <b>{pkg['tokens_required']}</b>\n"
+            f"📅 Botdagi staji: <b>{days_passed} kun</b>"
+        )
+        await bot.send_message(ADMIN_ID, text, parse_mode="HTML")
+
+    return {"ok": True, "message": "Arizangiz qabul qilindi! 24 soat ichida eFootball hisobingizga tushiriladi."}
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
