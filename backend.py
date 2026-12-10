@@ -40,6 +40,7 @@ IMG_BASE = "https://raw.githubusercontent.com/faxriyorw-design/packrush/main/ass
 IMG_EXT = ".png"
 
 ALL_PLAYERS = [
+    # c01: European Clubs Selection (3 Dec '26 Pack)
     {"id": "p1", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_105874970506960_l.png"},
     {"id": "p2", "name": "Goncalo Inacio", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105874970516724_l.png"},
     {"id": "p3", "name": "Ramy Bensebaini", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105874970486932_l.png"},
@@ -51,36 +52,98 @@ ALL_PLAYERS = [
     {"id": "p9", "name": "Rafa Silva", "ovr": 82, "pos": "RMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105874970438631_l.png"},
     {"id": "p10", "name": "Timothy Weah", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874970496075_l.png"},
     {"id": "p11", "name": "Joaquin Seys", "ovr": 81, "pos": "LB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874970541278_l.png"},
-]
 
-PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
+    # c02: FC Barcelona Pack
+    {"id": "p12", "name": "Lamine Yamal", "ovr": 85, "pos": "RWF", "rarity": "Highlight", "value": 1400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_105891613538626_l.png"},
+    {"id": "p13", "name": "Rodrigo", "ovr": 84, "pos": "DMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105891613487327_l.png"},
+    {"id": "p14", "name": "Anthony Gordon", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_106802683434011_l.png"},
+    {"id": "p15", "name": "Pedri", "ovr": 84, "pos": "CMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_105891613509669_l.png"},
+    {"id": "p16", "name": "Pau Cubarsi", "ovr": 84, "pos": "CB", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105891613542208_l.png"},
+    {"id": "p17", "name": "Raphinha", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105891613487156_l.png"},
+    {"id": "p18", "name": "Joan Garcia", "ovr": 83, "pos": "GK", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105891613517550_l.png"},
+    {"id": "p19", "name": "Jules Kounde", "ovr": 82, "pos": "RB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105891613487296_l.png"},
+    {"id": "p20", "name": "Dani Olmo", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105891613487414_l.png"},
+    {"id": "p21", "name": "Eric Garcia", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105891613502849_l.png"},
+    {"id": "p22", "name": "Xavi Espart", "ovr": 80, "pos": "LB", "rarity": "Highlight", "value": 600, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105891613556231_l.png"},
+
+    # c03: Arsenal FC Pack
+    {"id": "p23", "name": "Bukayo Saka", "ovr": 84, "pos": "RWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_106802415006264_l.png"},
+    {"id": "p24", "name": "Martin Odegaard", "ovr": 84, "pos": "AMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105891345044460_l.png"},
+    {"id": "p25", "name": "Declan Rice", "ovr": 84, "pos": "CMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105891345050015_l.png"},
+    {"id": "p26", "name": "Kai Havertz", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_105891345055562_l.png"},
+    {"id": "p27", "name": "Jurrien Timber", "ovr": 84, "pos": "RB", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105891345073211_l.png"},
+    {"id": "p28", "name": "Riccardo Calafiori", "ovr": 84, "pos": "LB", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105891345074734_l.png"},
+    {"id": "p29", "name": "Bruno Guimaraes", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105891345058105_l.png"},
+    {"id": "p30", "name": "Gabriel Magalhaes", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105891345052263_l.png"},
+    {"id": "p31", "name": "David Raya", "ovr": 83, "pos": "GK", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105891345042576_l.png"},
+    {"id": "p32", "name": "Ezri Konsa", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105891345051850_l.png"},
+    {"id": "p33", "name": "Christos Tzolis", "ovr": 81, "pos": "LWF", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105891345079046_l.png"},
+
+    # c04: AFC Champions League (Feb 2026)
+    {"id": "p34", "name": "Riyad Mahrez", "ovr": 84, "pos": "RWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_106771293270235_l.png"},
+    {"id": "p35", "name": "Darwin Nunez", "ovr": 83, "pos": "CF", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_106771293204765_l.png"},
+    {"id": "p36", "name": "Inigo Martinez", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_106771293316203_l.png"},
+    {"id": "p37", "name": "Eliano Reijnders", "ovr": 83, "pos": "LB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105833916663989_l.png"},
+    {"id": "p38", "name": "Nawata Gaku", "ovr": 82, "pos": "AMF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105833916575978_l.png"},
+    {"id": "p39", "name": "Bergson", "ovr": 82, "pos": "CF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_106771293203810_l.png"},
+    {"id": "p40", "name": "Peter Zulj", "ovr": 80, "pos": "CMF", "rarity": "Highlight", "value": 600, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105833916653820_l.png"},
+    {"id": "p41", "name": "Krzysztof Piatek", "ovr": 80, "pos": "CF", "rarity": "Highlight", "value": 600, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105833916656428_l.png"},
+    {"id": "p42", "name": "Osako Keisuke", "ovr": 79, "pos": "GK", "rarity": "Highlight", "value": 550, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105833916652530_l.png"},
+    {"id": "p43", "name": "Jonathan Khemdee", "ovr": 77, "pos": "CB", "rarity": "Highlight", "value": 450, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105833916674592_l.png"},
+    {"id": "p44", "name": "Sandesh Jhingan", "ovr": 77, "pos": "CB", "rarity": "Highlight", "value": 450, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105833916678346_l.png"},
+    {"id": "p45", "name": "Patiwat Khammai", "ovr": 76, "pos": "GK", "rarity": "Highlight", "value": 400, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_14_105833916656238_l.png"},
+
+    # c05: National Teams Selection (10 Sep '26)
+    {"id": "p46", "name": "Rodrigo", "ovr": 85, "pos": "DMF", "rarity": "Highlight", "value": 1400, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_105874165182687_l.png"},
+    {"id": "p47", "name": "Jonathan Tah", "ovr": 84, "pos": "CB", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_105874165184248_l.png"},
+    {"id": "p48", "name": "Dayot Upamecano", "ovr": 84, "pos": "CB", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_105874165188527_l.png"},
+    {"id": "p49", "name": "Diogo Costa", "ovr": 83, "pos": "GK", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_105874165198910_l.png"},
+    {"id": "p50", "name": "Djed Spence", "ovr": 82, "pos": "LB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105874165198697_l.png"},
+    {"id": "p51", "name": "Ismael Saibari", "ovr": 82, "pos": "CF", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105874165213340_l.png"},
+    {"id": "p52", "name": "Christian Eriksen", "ovr": 81, "pos": "CMF", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_105874165112743_l.png"},
+    {"id": "p53", "name": "Lucas Paqueta", "ovr": 81, "pos": "AMF", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105874165183676_l.png"},
+    {"id": "p54", "name": "Mateo Retegui", "ovr": 81, "pos": "CF", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105874165191683_l.png"},
+    {"id": "p55", "name": "Julian Ryerson", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874165214108_l.png"},
+    {"id": "p56", "name": "Ruben Vargas", "ovr": 80, "pos": "LMF", "rarity": "Highlight", "value": 600, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874165191335_l.png"},
+
+    # c06: World Player of the Year 2026
+    {"id": "p57", "name": "Harry Kane", "ovr": 88, "pos": "SS", "rarity": "Big Time", "value": 3200, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88046024308919_l.png"},
+    {"id": "p58", "name": "Lamine Yamal", "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 3200, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_88047366601026_l.png"},
+    {"id": "p59", "name": "Kylian Mbappe", "ovr": 87, "pos": "CF", "rarity": "Big Time", "value": 2600, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_88047366549630_l.png"},
+    {"id": "p60", "name": "Erling Haaland", "ovr": 86, "pos": "CF", "rarity": "Highlight", "value": 2000, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_6_105879802349991_l.png"},
+    {"id": "p61", "name": "Rodrigo", "ovr": 84, "pos": "DMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105879802327263_l.png"},
+    {"id": "p62", "name": "Michael Olise", "ovr": 84, "pos": "RMF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105879802345817_l.png"},
+    {"id": "p63", "name": "Lionel Messi", "ovr": 84, "pos": "SS", "rarity": "Highlight", "value": 1500, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_9_105879802300001_l.png"},
+    {"id": "p64", "name": "Ousmane Dembele", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105879802300002_l.png"},
+    {"id": "p65", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 1200, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105879802300003_l.png"},
+    {"id": "p66", "name": "Fabian Ruiz", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105879802300004_l.png"},
+    {"id": "p67", "name": "Unai Simon", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105879802300005_l.png"},
+
+    # c07: Top CB Bigtime
+    {"id": "p68", "name": "Marcel Desailly", "ovr": 87, "pos": "CB", "rarity": "Big Time", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_89138288270047_l.png"},
+    {"id": "p69", "name": "Fabio Cannavaro", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_89063126342373_l.png"},
+    {"id": "p70", "name": "Gabriel Magalhaes", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2200, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_89131308851115_l.png"},
+    {"id": "p71", "name": "Virgil van Dijk", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 1800, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_6_89131308851116_l.png"},
+    {"id": "p72", "name": "Paolo Maldini", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 2000, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_7_89131308851117_l.png"},
+    {"id": "p73", "name": "Chris Smalling", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_89131308851118_l.png"},
+    {"id": "p74", "name": "Josko Gvardiol", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_89131308851119_l.png"},
+    {"id": "p75", "name": "Stefan de Vrij", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_89131308851120_l.png"},
+    {"id": "p76", "name": "Fikayo Tomori", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_89131308851121_l.png"},
+    {"id": "p77", "name": "Klaus Augenthaler", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_89131308851122_l.png"},
+    {"id": "p78", "name": "Per Mertesacker", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_89131308851123_l.png"},
+    {"id": "p79", "name": "Elkan Baggott", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 800, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_14_89131308851124_l.png"},
+    {"id": "p80", "name": "Feng Xiaoting", "ovr": 81, "pos": "CB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_15_89131308851125_l.png"},
+]
 
 RAW_CASES = [
     ("c01", "European Clubs Selection", "3 Dec '26 Pack", 500, "⚽", ["p11", "p10", "p9", "p8", "p7", "p6", "p5", "p4", "p3", "p2", "p1"]),
+    ("c02", "FC Barcelona Selection", "Club Pack", 600, "🔵🔴", ["p22", "p21", "p20", "p19", "p18", "p17", "p16", "p15", "p14", "p13", "p12"]),
+    ("c03", "Arsenal FC Selection", "Club Pack", 600, "🔴⚪", ["p33", "p32", "p31", "p30", "p29", "p28", "p27", "p26", "p25", "p24", "p23"]),
+    ("c04", "AFC Champions League", "Feb '26 Pack", 500, "🌏", ["p45", "p44", "p43", "p42", "p41", "p40", "p39", "p38", "p37", "p36", "p35", "p34"]),
+    ("c05", "National Teams Selection", "10 Sep '26 Pack", 550, "🌍", ["p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46"]),
+    ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p67", "p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
+    ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p80", "p79", "p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
 ]
-
-CASES = {}
-WEIGHT_TEMPLATE = [46, 26, 16, 8, 4]
-PRICE_MULTIPLIERS = [0.35, 0.65, 1.15, 2.20, 5.00]
-for cid, title, sub, price, emoji, pids in RAW_CASES:
-    valid_pids = [pid for pid in pids if pid in PLAYER_MAP]
-    total_pids = len(valid_pids)
-    cards = []
-    for idx, pid in enumerate(valid_pids):
-        p = PLAYER_MAP[pid].copy()
-        w_idx = min(idx, len(WEIGHT_TEMPLATE) - 1)
-        m_idx = min(idx, len(PRICE_MULTIPLIERS) - 1)
-        p["weight"] = max(1, WEIGHT_TEMPLATE[w_idx] // max(1, (total_pids // 5) if total_pids > 5 else 1))
-        p["value"] = max(10, round((price * PRICE_MULTIPLIERS[m_idx]) / 5) * 5)
-        cards.append(p)
-    CASES[cid] = {"id": cid, "title": title, "sub": sub, "price": price, "emoji": emoji, "cards": cards}
-TOKEN_PACKAGES = [
-    {"id": "t1", "tokens": 500, "price_uzs": "9 000 soʻm", "stars": 45, "tag": "START"},
-    {"id": "t2", "tokens": 1500, "price_uzs": "24 000 soʻm", "stars": 120, "tag": "+15% BONUS"},
-    {"id": "t3", "tokens": 5000, "price_uzs": "69 000 soʻm", "stars": 350, "tag": "🔥 XIT"},
-    {"id": "t4", "tokens": 15000, "price_uzs": "179 000 soʻm", "stars": 900, "tag": "VIP PACK"},
-]
-
 
 class AdminStates(StatesGroup):
     waiting_broadcast = State()
