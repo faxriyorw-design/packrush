@@ -105,31 +105,29 @@ ALL_PLAYERS = [
     {"id": "p55", "name": "Julian Ryerson", "ovr": 81, "pos": "RB", "rarity": "Highlight", "value": 320, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105874165214108_l.png"},
     {"id": "p56", "name": "Ruben Vargas", "ovr": 80, "pos": "LMF", "rarity": "Highlight", "value": 280, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_105874165191335_l.png"},
 
-    # c06: World Player of the Year 2026 (1000 token keys)
+  # c06: World Player of the Year 2026 (1000 token keys)
     {"id": "p57", "name": "Harry Kane", "ovr": 88, "pos": "SS", "rarity": "Big Time", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88046024308919_l.png"},
     {"id": "p58", "name": "Lamine Yamal", "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_88047366601026_l.png"},
     {"id": "p59", "name": "Kylian Mbappe", "ovr": 87, "pos": "CF", "rarity": "Big Time", "value": 2200, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_88047366549630_l.png"},
     {"id": "p60", "name": "Erling Haaland", "ovr": 86, "pos": "CF", "rarity": "Highlight", "value": 1600, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_6_105879802349991_l.png"},
     {"id": "p61", "name": "Rodrigo", "ovr": 84, "pos": "DMF", "rarity": "Highlight", "value": 900, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_105879802327263_l.png"},
     {"id": "p62", "name": "Michael Olise", "ovr": 84, "pos": "RMF", "rarity": "Highlight", "value": 850, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_8_105879802345817_l.png"},
-    {"id": "p63", "name": "Lionel Messi", "ovr": 84, "pos": "SS", "rarity": "Highlight", "value": 1150, "color": "#f59e0b", "img": ""},
-    {"id": "p64", "name": "Ousmane Dembele", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 750, "color": "#38bdf8", "img": ""},
-    {"id": "p65", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 680, "color": "#38bdf8", "img": ""},
-    {"id": "p66", "name": "Fabian Ruiz", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": ""},
-    {"id": "p67", "name": "Unai Simon", "ovr": 82, "pos": "GK", "rarity": "Highlight", "value": 500, "color": "#38bdf8", "img": ""},
+    {"id": "p63", "name": "Lionel Messi", "ovr": 84, "pos": "SS", "rarity": "Highlight", "value": 1150, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_9_105879802223959_l.png"},
+    {"id": "p64", "name": "Ousmane Dembele", "ovr": 84, "pos": "CF", "rarity": "Highlight", "value": 750, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_105879802327074_l.png"},
+    {"id": "p65", "name": "K. Kvaratskhelia", "ovr": 84, "pos": "LWF", "rarity": "Highlight", "value": 680, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_105879802345168_l.png"},
+    {"id": "p66", "name": "Fabian Ruiz", "ovr": 83, "pos": "CMF", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_105879802324687_l.png"},
 
     # c07: Top CB Big Time (900 token keys)
-    {"id": "p68", "name": "Gabriel Magalhaes", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2600, "color": "#f59e0b", "img": ""},
-    {"id": "p69", "name": "Virgil van Dijk", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2400, "color": "#f59e0b", "img": ""},
-    {"id": "p70", "name": "Paolo Maldini", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 2100, "color": "#f59e0b", "img": ""},
-    {"id": "p71", "name": "Chris Smalling", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 1850, "color": "#f59e0b", "img": ""},
-    {"id": "p72", "name": "Josko Gvardiol", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 760, "color": "#38bdf8", "img": ""},
-    {"id": "p73", "name": "Stefan de Vrij", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": ""},
-    {"id": "p74", "name": "Fikayo Tomori", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 640, "color": "#38bdf8", "img": ""},
-    {"id": "p75", "name": "Klaus Augenthaler", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 580, "color": "#38bdf8", "img": ""},
-    {"id": "p76", "name": "Per Mertesacker", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 520, "color": "#38bdf8", "img": ""},
-    {"id": "p77", "name": "Elkan Baggott", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 440, "color": "#38bdf8", "img": ""},
-    {"id": "p78", "name": "Feng Xiaoting", "ovr": 82, "pos": "CB", "rarity": "Highlight", "value": 400, "color": "#38bdf8", "img": ""},
+    {"id": "p68", "name": "Marcel Desailly", "ovr": 87, "pos": "CB", "rarity": "Big Time", "value": 2700, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_89138288270047_l.png"},
+    {"id": "p69", "name": "Fabio Cannavaro", "ovr": 87, "pos": "CB", "rarity": "Big Time", "value": 2650, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_89063126342373_l.png"},
+    {"id": "p70", "name": "Alessandro Nesta", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2500, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_16_89131308851115_l.png"},
+    {"id": "p71", "name": "Gabriel Magalhaes", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_89138019807847_l.png"},
+    {"id": "p72", "name": "Virgil van Dijk", "ovr": 86, "pos": "CB", "rarity": "Big Time", "value": 2300, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_6_89135066951464_l.png"},
+    {"id": "p73", "name": "Paolo Maldini", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 2100, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_7_89067421306306_l.png"},
+    {"id": "p74", "name": "Chris Smalling", "ovr": 85, "pos": "CB", "rarity": "Big Time", "value": 1850, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_8_89131845721409_l.png"},
+    {"id": "p75", "name": "Josko Gvardiol", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 760, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_89068495045728_l.png"},
+    {"id": "p76", "name": "Stefan de Vrij", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_89132382592939_l.png"},
+    {"id": "p77", "name": "Fikayo Tomori", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 640, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_89131308923305_l.png"},
 ]
 
 RAW_CASES = [
