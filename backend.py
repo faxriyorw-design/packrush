@@ -1328,12 +1328,55 @@ def build_mini_app_html() -> str:
 </div>
 
 <div class="wrap">
-  <div id="sec-shop" class="sec">
-    <div class="panel" style="margin-bottom:10px;">
-      <h3>🪙 Token sotib olish</h3>
-      <p style="font-size:12px;color:var(--muted);margin-top:3px;">Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.</p>
+  <div id="sec-cases" class="sec active">
+    <div class="banner">
+      <div>
+        <h2>🔥 Kunlik bepul bonus!</h2>
+        <p id="bannerSub">1-kun mukofoti: +50 Token</p>
+      </div>
+      <button class="banner-btn" id="bannerDailyBtn" onclick="goTab('bonus')">🎁 +50 🪙</button>
     </div>
-    <div class="grid-cases" id="shopGrid"></div>
+    <div class="grid-cases" id="casesGrid"></div>
+  </div>
+
+  <div id="sec-battle" class="sec">
+    <div class="panel">
+      <h3>⚔️ Keys Battle (1v1)</h3>
+      <p style="font-size:12px;color:var(--muted);margin:4px 0 10px;">
+        Bot bilan bir xil keys oching! Kimning o‘yinchisi qimmatroq chiqsa, <b>ikkala o‘yinchini ham</b> o‘zi oladi!
+      </p>
+      <select id="battleSelect" class="inp"></select>
+      <button class="btn-main" onclick="startBattle()">⚔️ Jangni boshlash</button>
+      <div id="battleOut" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <div id="sec-bonus" class="sec">
+    <div class="panel">
+      <h3>📅 7 kunlik seriya (Daily Streak)</h3>
+      <div class="streak-grid" id="streakGrid"></div>
+      <button class="btn-main" id="dailyBtn" onclick="claimDaily()">Kunlik bonusni olish</button>
+    </div>
+
+    <div id="sponsorList"></div>
+
+    <div class="panel">
+      <h3>👥 Doʻstlarni taklif qilish (+100 🪙)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">
+        Har bir taklif qilingan doʻst uchun <b>+100 Token</b> oling! Takliflar soni: <b id="refCnt">0</b>
+      </p>
+      <input id="refLinkInp" class="inp" readonly />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-green" onclick="copyRef()">📋 Nusxalash</button>
+        <button class="btn-main" onclick="shareRef()">📤 Ulashish</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>🎟 Promokod</h3>
+      <input id="promoInp" class="inp" placeholder="Promokodni kiriting..." />
+      <button class="btn-main" onclick="applyPromo()">Faollashtirish</button>
+    </div>
   </div>
 
   <div id="sec-coins" class="sec">
@@ -1347,6 +1390,40 @@ def build_mini_app_html() -> str:
       <div id="coinExGrid" class="grid-cases" style="margin-top:8px;"></div>
     </div>
   </div>
+
+  <div id="sec-my" class="sec">
+    <div class="grid-players" id="myGrid"></div>
+  </div>
+
+  <div id="sec-all" class="sec">
+    <div class="grid-players" id="allGrid"></div>
+  </div>
+
+  <div id="sec-shop" class="sec">
+    <div class="panel" style="margin-bottom:10px;">
+      <h3>🪙 Token sotib olish</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:3px;">Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.</p>
+    </div>
+    <div class="grid-cases" id="shopGrid"></div>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
+  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
+  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
+  <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
+  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
+  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
+</div>
+<div class="bottom-nav">
+  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
+  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
+  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
+  <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
+  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
+  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
+</div>
 
   <div class="bottom-nav">
     <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
