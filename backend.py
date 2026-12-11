@@ -766,7 +766,40 @@ def get_online_count() -> int:
         del ONLINE_SESSIONS[uid]
     return max(1, len(ONLINE_SESSIONS))
 
+async def verify_user_sponsors(user_id: int) -> int:
+    if not db_pool or not BOT_TOKEN:
+        return 0
+    deducted_total = 0
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT sc.channel, COALESCE(s.reward, 250) AS reward
+            FROM sponsor_claims sc
+            LEFT JOIN sponsor_channels s ON sc.channel = s.channel
+            WHERE sc.user_id = $1
+        """, user_id)
+        for r in rows:
+            ch = r["channel"]
+            rew = r["reward"]
+            try:
+                member = await bot.get_chat_member(chat_id=ch, user_id=user_id)
+                is_left = member.status in ("left", "kicked")
+            except Exception:
+                is_left = False
 
+            if is_left:
+                await conn.execute("DELETE FROM sponsor_claims WHERE user_id = $1 AND channel = $2", user_id, ch)
+                await conn.execute("UPDATE users SET tokens = GREATEST(0, COALESCE(tokens, 0) - $1) WHERE user_id = $2", rew, user_id)
+                deducted_total += rew
+                try:
+                    await bot.send_message(
+                        user_id,
+                        f"⚠️ Siz <b>{ch}</b> homiy kanalidan chiqib ketganingiz sababli hisobingizdan <b>-{rew} Token</b> qaytarib olindi!\n\n"
+                        f"Kanalga qayta obuna boʻlib, Bonuslar boʻlimidan tokenni qayta olishingiz mumkin.",
+                        parse_mode="HTML"
+                    )
+                except Exception:
+                    pass
+    return deducted_total
 @app.get("/")
 async def root():
     return {"status": "ok", "app": "PackRush"}
@@ -775,6 +808,7 @@ async def root():
 @app.get("/api/state")
 async def api_state(user_id: int, first_name: str = "Manager", username: str = ""):
     ONLINE_SESSIONS[user_id] = time.time()
+    await verify_user_sponsors(user_id)
     u = await get_or_create_user(user_id, username, first_name)
     me = await bot.get_me() if BOT_TOKEN else None
     bot_username = me.username if me else "packrush_bot"
@@ -846,6 +880,9 @@ async def api_open(req: OpenReq):
     case_obj = CASES.get(req.case_id)
     if not case_obj:
         return {"error": "Keys topilmadi"}
+        deducted = await verify_user_sponsors(req.user_id)
+    if deducted > 0:
+        return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
     u = await get_or_create_user(req.user_id)
     if u["tokens"] < case_obj["price"]:
         return {"error": "Token yetarli emas!"}
