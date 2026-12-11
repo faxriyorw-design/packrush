@@ -140,17 +140,20 @@ RAW_CASES = [
     ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p78", "p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
 ]
 COIN_PACKAGES = [
-    {"id": "coin_130", "coins": 130, "tokens_required": 25000, "title": "130 eFootball Coins"},
-    {"id": "coin_300", "coins": 300, "tokens_required": 55000, "title": "300 eFootball Coins"},
-    {"id": "coin_550", "coins": 550, "tokens_required": 100000, "title": "550 eFootball Coins"},
-    {"id": "coin_1040", "coins": 1040, "tokens_required": 180000, "title": "1,040 eFootball Coins"},
-]
-TOKEN_PACKAGES = [
-    {"id": "pkg1", "tokens": 500, "stars": 25, "price_uzs": "10 000 so'm", "tag": "START"},
-    {"id": "pkg2", "tokens": 1200, "stars": 50, "price_uzs": "20 000 so'm", "tag": "POPULAR"},
-    {"id": "pkg3", "tokens": 2500, "stars": 100, "price_uzs": "40 000 so'm", "tag": "PRO"},
+    {"id": "coin_525", "coins": 525, "tokens_required": 145000, "title": "525 eFootball Coins"},
+    {"id": "coin_840", "coins": 840, "tokens_required": 220000, "title": "840 eFootball Coins"},
+    {"id": "coin_1050", "coins": 1050, "tokens_required": 270000, "title": "1,050 eFootball Coins"},
+    {"id": "coin_2100", "coins": 2100, "tokens_required": 520000, "title": "2,100 eFootball Coins"},
 ]
 
+TOKEN_PACKAGES = [
+    {"id": "pkg1", "tokens": 500, "stars": 15, "price_uzs": "5 000 so'm", "tag": "START"},
+    {"id": "pkg2", "tokens": 1000, "stars": 30, "price_uzs": "10 000 so'm", "tag": "BASIC"},
+    {"id": "pkg3", "tokens": 2000, "stars": 55, "price_uzs": "19 000 so'm", "tag": "POPULAR"},
+    {"id": "pkg4", "tokens": 3000, "stars": 80, "price_uzs": "28 000 so'm", "tag": "PRO"},
+    {"id": "pkg5", "tokens": 4000, "stars": 100, "price_uzs": "36 000 so'm", "tag": "MEGA"},
+    {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
+]
 def calc_card_weight(card_value: int, case_price: int) -> int:
     ratio = card_value / max(case_price, 1)
     if ratio >= 2.5:      # Juda qimmat (Jackpot: 2.5x va undan yuqori) -> ~2%
@@ -1438,6 +1441,7 @@ def build_mini_app_html() -> str:
   <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
   <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
   <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
+  <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
   <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
   <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
 </div>
