@@ -151,13 +151,19 @@ TOKEN_PACKAGES = [
     {"id": "pkg3", "tokens": 2500, "stars": 100, "price_uzs": "40 000 so'm", "tag": "PRO"},
 ]
 
-WEIGHT_BY_RARITY = {
-    "Big Time": 4,
-    "Epic": 8,
-    "Highlight": 22,
-    "Trending": 26,
-    "Base": 40,
-}
+def calc_card_weight(card_value: int, case_price: int) -> int:
+    ratio = card_value / max(case_price, 1)
+    if ratio >= 2.5:      # Juda qimmat (Jackpot: 2.5x va undan yuqori) -> ~2%
+        return 2
+    elif ratio >= 1.6:    # Qimmat (Big Time / Epic: 1.6x - 2.5x) -> ~5%
+        return 5
+    elif ratio >= 1.15:   # Pak narxidan biroz baland (1.15x - 1.6x) -> ~12%
+        return 12
+    elif ratio >= 0.85:   # Pak narxiga yaqin (0.85x - 1.15x) -> ~25%
+        return 25
+    else:                 # Pak narxidan arzon (0.85x dan past) -> ~56%
+        return 56
+
 
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 
@@ -168,7 +174,7 @@ for cid, title, sub, price, emoji, pids in RAW_CASES:
         p = PLAYER_MAP.get(pid)
         if p:
             card = dict(p)
-            card["weight"] = WEIGHT_BY_RARITY.get(card.get("rarity", "Highlight"), 20)
+            card["weight"] = calc_card_weight(card.get("value", 300), price)
             cards.append(card)
     CASES[cid] = {
         "id": cid,
