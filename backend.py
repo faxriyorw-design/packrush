@@ -1316,11 +1316,7 @@ def build_mini_app_html() -> str:
   .b-tab span.ico { font-size: 16px; }
   .b-tab.active { background: rgba(59,130,246,0.2); color: #fff; }
 
-  .modal {
-    display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(5,6,10,0.88); backdrop-filter: blur(10px);
-    align-items: center; justify-content: center; padding: 14px;
-  }
+ .modal {display: none; position: fixed; inset: 0; z-index: 100; background: rgba(5,6,10,0.94); align-items: center; justify-content: center; padding: 14px; }
   .modal.open { display: flex; }
   .modal-card {
     width: 100%; max-width: 500px; background: #10131d;
@@ -1784,9 +1780,14 @@ async function spinCase() {
   }, 140);
 
   setTimeout(() => {
-    strip.style.transition = "transform 3.8s cubic-bezier(0.12, 0.85, 0.22, 1)";
-    strip.style.transform = `translateX(-${32 * 108 + 50}px)`;
-  }, 30);
+   requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      strip.style.transition = "transform 3.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
+      strip.style.transform = `translate3d(-${32 * 108 + 50}px, 0, 0)`;
+    });
+  });
+
+ 
 
   setTimeout(async () => {
     clearInterval(tickTimer);
