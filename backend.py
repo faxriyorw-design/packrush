@@ -882,37 +882,28 @@ async def api_state(user_id: int, first_name: str = "Manager", username: str = "
 
 @app.post("/api/open")
 async def api_open(req: OpenReq):
-    case_obj = CASES.get(req.case_id)
-    if not case_obj:
-        return {"error": "Keys topilmadi"}
+    try:
+        case_obj = CASES.get(req.case_id)
+        if not case_obj:
+            return {"error": "Keys topilmadi"}
         deducted = await verify_user_sponsors(req.user_id)
-    if deducted > 0:
-        return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
-    u = await get_or_create_user(req.user_id)
-    if u["tokens"] < case_obj["price"]:
-        return {"error": "Token yetarli emas!"}
-    won = pick_card(case_obj)
-    record_drop(u.get("first_name", "Manager"), won, case_obj["title"])
-    if db_pool:
-        async with db_pool.acquire() as conn:
-            await conn.execute("UPDATE users SET tokens = tokens - $1 WHERE user_id = $2", case_obj["price"], req.user_id)
-            await conn.execute(
-                """
-                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                """,
-                req.user_id,
-                won["id"],
-                won["name"],
-                won["ovr"],
-                won["pos"],
-                won["rarity"],
-                won["value"],
-                won["color"],
-            )
-    return {"player": won}
-
-
+        if deducted > 0:
+            return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
+        u = await get_or_create_user(req.user_id)
+        if (u.get("tokens") or 0) < case_obj["price"]:
+            return {"error": "Token yetarli emas!"}
+        won = pick_card(case_obj)
+        record_drop(u.get("first_name", "Manager"), won, case_obj["title"])
+        if db_pool:
+            async with db_pool.acquire() as conn:
+                await conn.execute("UPDATE users SET tokens = tokens - $1 WHERE user_id = $2", case_obj["price"], req.user_id)
+                await conn.execute("""
+                    INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                """, req.user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"])
+        return {"player": won}
+    except Exception as e:
+        return {"error": f"Server xatosi: {str(e)}"}
 @app.post("/api/sell")
 async def api_sell(req: SellReq):
     if not db_pool:
