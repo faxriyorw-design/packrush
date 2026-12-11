@@ -1744,66 +1744,66 @@ async function spinCase() {
   btn.disabled = true;
   document.getElementById("winOut").innerHTML = "";
 
-  const res = await api("/api/open", { user_id: user.id, case_id: activeCase.id });
-  if (res.error) {
-    alert(res.error);
-    btn.disabled = false;
-    isSpinning = false;
-    return;
-  }
+  try {
+    const res = await api("/api/open", { user_id: user.id, case_id: activeCase.id });
+    if (res.error) {
+      alert(res.error);
+      btn.disabled = false;
+      isSpinning = false;
+      return;
+    }
 
-  const won = res.player;
-  const strip = document.getElementById("rStrip");
+    const won = res.player;
+    const strip = document.getElementById("rStrip");
+    strip.style.transition = "none";
+    strip.style.transform = "translate3d(0,0,0)";
 
-  strip.style.transition = "none";
-  strip.style.transform = "translateX(0px)";
-
-  const list = [];
-  for (let i = 0; i < 40; i++) {
-    list.push(i === 32 ? won : activeCase.cards[Math.floor(Math.random() * activeCase.cards.length)]);
-  }
-  strip.innerHTML = list.map(p => `
-    <div class="r-cell ${rarClass(p.rarity)}">
-      ${imgTag(p.img)}
-      <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
-      <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
-    </div>
-  `).join("");
-
-  void strip.offsetWidth;
-
-  let tick = 0;
-  const tickTimer = setInterval(() => {
-    tick++;
-    playTone(350 + (tick % 4) * 70, 0.03, "square", 0.03);
-    if (tick > 26) clearInterval(tickTimer);
-  }, 140);
-
-  setTimeout(() => {
-   requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      strip.style.transition = "transform 3.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
-      strip.style.transform = `translate3d(-${32 * 108 + 50}px, 0, 0)`;
-    });
-  });
-
- 
-
-  setTimeout(async () => {
-    clearInterval(tickTimer);
-    playWinSound();
-    document.getElementById("winOut").innerHTML = `
-      <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
-        <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
-        <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr}) — +${won.value} 🪙</div>
+    const winIdx = 22;
+    const list = [];
+    for (let i = 0; i < 28; i++) {
+      list.push(i === winIdx ? won : activeCase.cards[Math.floor(Math.random() * activeCase.cards.length)]);
+    }
+    strip.innerHTML = list.map(p => `
+      <div class="r-cell ${rarClass(p.rarity)}">
+        ${imgTag(p.img)}
+        <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
+        <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
       </div>
-    `;
+    `).join("");
+
+    let tick = 0;
+    const tickTimer = setInterval(() => {
+      tick++;
+      playTone(350 + (tick % 4) * 70, 0.03, "square", 0.03);
+      if (tick > 22) clearInterval(tickTimer);
+    }, 140);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        strip.style.transition = "transform 3.2s cubic-bezier(0.12, 0.85, 0.22, 1)";
+        strip.style.transform = `translate3d(-${winIdx * 108 + 50}px, 0, 0)`;
+      });
+    });
+
+    setTimeout(async () => {
+      clearInterval(tickTimer);
+      playWinSound();
+      document.getElementById("winOut").innerHTML = `
+        <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
+          <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
+          <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr}) — +${won.value} 🪙</div>
+        </div>
+      `;
+      btn.disabled = false;
+      isSpinning = false;
+      await syncState();
+    }, 3300);
+  } catch (e) {
+    alert("Xatolik: " + e.message);
     btn.disabled = false;
     isSpinning = false;
-    await syncState();
-  }, 3950);
+  }
 }
-
 async function sellCard(id) {
   playTone(700, 0.07, "triangle", 0.08);
   const res = await api("/api/sell", { user_id: user.id, inv_id: id });
