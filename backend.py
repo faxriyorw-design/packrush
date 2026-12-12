@@ -348,7 +348,7 @@ def get_reply_kb(user_id: int):
     if is_admin(user_id):
         rows.append([KeyboardButton(text="📊 Foydalanuvchilar soni"), KeyboardButton(text="📢 Habar")])
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
-        rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar")])
+        rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar"), KeyboardButton(text="💰 Token berish / ayirish")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
@@ -382,7 +382,20 @@ async def admin_top_users(message: types.Message):
 
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
         
-
+@dp.message(F.text == "💰 Token berish / ayirish")
+async def admin_token_prompt(message: types.Message, state: FSMContext):
+    if not is_admin(message.from_user.id):
+        return
+    await state.set_state(AdminStates.waiting_for_token_edit)
+    await message.answer(
+        "💰 <b>Foydalanuvchi balansini oʻzgartirish</b>\n\n"
+        "Foydalanuvchi <b>ID</b> si va miqdorni yuboring:\n"
+        "• Qoʻshish: <code>123456789 +500</code>\n"
+        "• Ayirish: <code>123456789 -200</code>\n\n"
+        "<i>Bekor qilish uchun /cancel yozing.</i>",
+        parse_mode="HTML",
+        reply_markup=get_reply_kb(message.from_user.id)
+    )
  
 @dp.message(F.text == "📊 Foydalanuvchilar soni")
 async def admin_users_stats(message: types.Message):
