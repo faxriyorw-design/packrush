@@ -344,9 +344,41 @@ def get_reply_kb(user_id: int):
     if is_admin(user_id):
         rows.append([KeyboardButton(text="📊 Foydalanuvchilar soni"), KeyboardButton(text="📢 Habar")])
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
+        rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
+    @dp.message(F.text == "🏆 Top 30 foydalanuvchilar")
+async def admin_top_users(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    if not db_pool:
+        await message.answer("⚠️ Baza (DATABASE_URL) ulanmagan.")
+        return
 
+    async with db_pool.acquire() as conn:
+        top_rows = await conn.fetch("""
+            SELECT user_id, first_name, username, COALESCE(tokens, 0) AS tokens
+            FROM users
+            ORDER BY COALESCE(tokens, 0) DESC, created_at ASC
+            LIMIT 30
+        """)
 
+    if not top_rows:
+        await message.answer("Hozircha foydalanuvchilar yoʻq.", reply_markup=get_reply_kb(message.from_user.id))
+        return
+
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines = ["🏆 <b>Eng koʻp tokeni bor Top 30 foydalanuvchi:</b>\n"]
+    for idx, r in enumerate(top_rows, start=1):
+        rank = medals.get(idx, f"<b>{idx}.</b>")
+        name = (r["first_name"] or "Manager").replace("<", "").replace(">", "")
+        u_tag = f" (@{r['username']})" if r["username"] else ""
+        lines.append(f"{rank} {name}{u_tag} — <b>{r['tokens']:,} 🪙</b> [<code>{r['user_id']}</code>]")
+
+    await message.answer(
+        "\n".join(lines),
+        parse_mode="HTML",
+        reply_markup=get_reply_kb(message.from_user.id),
+    )
 @dp.message(F.text == "📊 Foydalanuvchilar soni")
 async def admin_users_stats(message: types.Message):
     if not is_admin(message.from_user.id):
