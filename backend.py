@@ -434,6 +434,114 @@ async def admin_token_command(message: types.Message):
             await bot.send_message(target_id, f"ℹ️ Admin tomonidan hisobingizdan <b>{abs(delta):,} 🪙</b> yechildi.\nYangi balans: <b>{new_bal:,} 🪙</b>", parse_mode="HTML")
     except Exception:
         pass
+    @dp.message(CommandStart())
+async def cmd_start(message: types.Message, command: CommandObject):
+    ref_id = None
+    args = (command.args or "").strip()
+    if args.isdigit():
+        ref_id = int(args)
+    u = await get_or_create_user(
+        message.from_user.id,
+        message.from_user.username or "",
+        message.from_user.first_name or "Manager",
+        ref_id=ref_id,
+    )
+    if args.startswith("pay_"):
+        pid = args.replace("pay_", "")
+        pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pid), None)
+        if pkg:
+            kb = InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text="✅ To'lov qildim (Chek yuborish)", callback_data=f"paid:{pid}")]]
+            )
+            await message.answer(
+                f"💳 <b>Karta orqali toʻlov:</b>\n\n"
+                f"📦 Paket: <b>{pkg['tokens']:,} Token</b>\n"
+                f"💰 Summa: <b>{pkg['price_uzs']}</b>\n"
+                f"💳 Karta: <code>{CARD_NUMBER}</code>\n"
+                f"👤 Egasi: <b>{CARD_OWNER}</b>\n\n"
+                f"Toʻlovni amalga oshirgach, pastdagi tugmani bosib chek rasmini yuboring:",
+                parse_mode="HTML",
+                reply_markup=kb,
+            )
+            return
+
+    inline_kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="⚽ PackRush o'yinini ochish", web_app=WebAppInfo(url=WEBAPP_URL))]]
+    )
+    await message.answer(
+        f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
+        f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
+        f"🎁 9 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
+        parse_mode="HTML",
+        reply_markup=inline_kb,
+    )
+    await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
+
+
+@dp.message(F.text == "📊 Foydalanuvchilar soni")
+async def admin_users_count(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    if not db_pool:
+        await message.answer("⚠️ Baza ulanmagan.")
+        return
+    async with db_pool.acquire() as conn:
+        total = await conn.fetchval("SELECT COUNT(*) FROM users")
+    await message.answer(f"👥 Botdagi jami foydalanuvchilar: <b>{total} ta</b>", parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
+
+
+@dp.callback_query(F.data.startswith("paid:"))
+async def user_paid_prompt(call: CallbackQuery, state: FSMContext):
+    pid = call.data.split(":")[1]
+    await state.update_data(pay_pkg=pid)
+    await state.set_state(AdminStates.waiting_receipt)
+    await call.message.answer("📸 Toʻlov chekini (rasm yoki skrinshot) shu yerga yuboring:")
+    await call.answer()
+
+
+@dp.message(AdminStates.waiting_receipt, F.photo)
+async def user_send_receipt(message: types.Message, state: FSMContext):
+    data = await state.get_data()
+    pid = data.get("pay_pkg", "pkg1")
+    pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pid), TOKEN_PACKAGES[0])
+    await state.clear()
+    await message.answer("✅ Chekingiz adminga yuborildi! Tez orada tasdiqlanadi.")
+    if ADMIN_ID:
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="✅ Tasdiqlash", callback_data=f"ok_pay:{message.from_user.id}:{pkg['tokens']}"),
+                    InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"rej_pay:{message.from_user.id}"),
+                ]
+            ]
+        )
+        await bot.send_photo(
+            ADMIN_ID,
+            photo=message.photo[-1].file_id,
+            caption=(
+                f"💳 <b>Yangi toʻlov cheki!</b>\n"
+                f"👤 User: {message.from_user.first_name} (<code>{message.from_user.id}</code>)\n"
+                f"🪙 Paket: <b>{pkg['tokens']} Token</b> ({pkg['price_uzs']})"
+            ),
+            parse_mode="HTML",
+            reply_markup=kb,
+        )
+
+
+@dp.callback_query(F.data.startswith("ok_pay:"))
+async def approve_card_payment(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    _, uid_str, tokens_str = call.data.split(":")
+    uid, tokens = int(uid_str), int(tokens_str)
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2", tokens, uid)
+    await call.message.edit_caption(caption=call.message.caption + "\n\n✅ <b>TASDIQLANDI!</b>", parse_mode="HTML")
+    try:
+        await bot.send_message(uid, f"✅ Toʻlovingiz tasdiqlandi! Hisobingizga <b>+{tokens} Token</b> qoʻshildi!", parse_mode="HTML")
+    except Exception:
+        pass
     await call.answer("Tasdiqlandi!")
 
 
