@@ -383,138 +383,55 @@ async def admin_top_users(message: types.Message):
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
         
 @dp.message(F.text == "💰 Token berish / ayirish")
-async def admin_token_prompt(message: types.Message, state: FSMContext):
+async def admin_token_prompt(message: types.Message):
     if not is_admin(message.from_user.id):
         return
-    await state.set_state(AdminStates.waiting_for_token_edit)
     await message.answer(
-        "💰 <b>Foydalanuvchi balansini oʻzgartirish</b>\n\n"
-        "Foydalanuvchi <b>ID</b> si va miqdorni yuboring:\n"
-        "• Qoʻshish: <code>123456789 +500</code>\n"
-        "• Ayirish: <code>123456789 -200</code>\n\n"
-        "<i>Bekor qilish uchun /cancel yozing.</i>",
+        "💰 <b>Balansni oʻzgartirish uchun buyruq yuboring:</b>\n\n"
+        "• Qoʻshish: <code>/token 123456789 +500</code>\n"
+        "• Ayirish: <code>/token 123456789 -200</code>",
         parse_mode="HTML",
         reply_markup=get_reply_kb(message.from_user.id)
     )
- 
-@dp.message(F.text == "📊 Foydalanuvchilar soni")
-async def admin_users_stats(message: types.Message):
+
+
+@dp.message(F.text.startswith("/token "))
+async def admin_token_command(message: types.Message):
     if not is_admin(message.from_user.id):
         return
+    parts = (message.text or "").strip().split()
+    if len(parts) != 3 or not parts[1].isdigit():
+        await message.answer("⚠️ Format: <code>/token 123456789 +500</code>", parse_mode="HTML")
+        return
+    try:
+        target_id = int(parts[1])
+        delta = int(parts[2])
+    except ValueError:
+        await message.answer("⚠️ Miqdor butun son boʻlishi kerak.", parse_mode="HTML")
+        return
     if not db_pool:
-        await message.answer("⚠️ Baza (DATABASE_URL) ulanmagan.")
+        await message.answer("⚠️ Baza ulanmagan.")
         return
     async with db_pool.acquire() as conn:
-        total_users = await conn.fetchval("SELECT COUNT(*) FROM users") or 0
-        today_users = await conn.fetchval("SELECT COUNT(*) FROM users WHERE created_at >= CURRENT_DATE") or 0
-        total_cards = await conn.fetchval("SELECT COUNT(*) FROM user_players") or 0
-        active_cards = await conn.fetchval("SELECT COUNT(*) FROM user_players WHERE status = 'active'") or 0
-        total_tokens = await conn.fetchval("SELECT COALESCE(SUM(tokens), 0) FROM users") or 0
-        recent = await conn.fetch("SELECT user_id, first_name, username, tokens FROM users ORDER BY created_at DESC NULLS LAST LIMIT 5")
-
-    recent_lines = []
-    for r in recent:
-        u_tag = f"@{r['username']}" if r["username"] else (r["first_name"] or "Manager")
-        recent_lines.append(f"• {u_tag} (<code>{r['user_id']}</code>) — <b>{r['tokens']} 🪙</b>")
-
-    txt = (
-        f"📊 <b>Bot foydalanuvchilar statistikasi</b>\n\n"
-        f"👥 Jami /start bosganlar: <b>{total_users} ta</b>\n"
-        f"🆕 Bugun qoʻshilganlar: <b>{today_users} ta</b>\n"
-        f"🟢 Hozir Mini App’da onlayn: <b>{get_online_count()} ta</b>\n"
-        f"🃏 Jami tushgan kartalar: <b>{total_cards} ta</b> (aktiv: <b>{active_cards}</b>)\n"
-        f"🪙 Foydalanuvchilardagi jami token: <b>{total_tokens}</b>\n\n"
-        f"🕒 <b>Oxirgi 5 ta foydalanuvchi:</b>\n" + ("\n".join(recent_lines) if recent_lines else "Hali yoʻq")
-    )
-    await message.answer(txt, parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
-
-
-@dp.message(CommandStart())
-async def cmd_start(message: types.Message, command: CommandObject, state: FSMContext):
-    await state.clear()
-    args = command.args or ""
-    if args.startswith("pay_"):
-        pkg_id = args.replace("pay_", "")
-        pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pkg_id), None)
-        if pkg:
-            await state.set_state(AdminStates.waiting_receipt)
-            await state.update_data(pkg_id=pkg["id"], tokens=pkg["tokens"], price_uzs=pkg["price_uzs"])
-            await message.answer(
-                f"💳 <b>Karta orqali toʻlov</b>\n\n"
-                f"📦 Paket: <b>{pkg['tokens']} Token</b>\n"
-                f"💰 Toʻlov summasi: <b>{pkg['price_uzs']}</b>\n\n"
-                f"💳 Karta raqami:\n<code>{CARD_NUMBER}</code>\n"
-                f"👤 Karta egasi: <b>{CARD_OWNER}</b>\n\n"
-                f"📸 Toʻlovni amalga oshirib, <b>chek rasmini</b> shu yerga yuboring:",
-                parse_mode="HTML",
-                reply_markup=get_reply_kb(message.from_user.id),
-            )
+        row = await conn.fetchrow("SELECT first_name, COALESCE(tokens, 0) AS tokens FROM users WHERE user_id = $1", target_id)
+        if not row:
+            await message.answer(f"❌ <code>{target_id}</code> ID topilmadi.", parse_mode="HTML")
             return
-
-    ref_id = int(args) if args.isdigit() else None
-    user = await get_or_create_user(
-        message.from_user.id,
-        message.from_user.username or "",
-        message.from_user.first_name or "Manager",
-        ref_id,
-    )
-    inline_kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="⚽ PackRush oʻyinini ochish", web_app=WebAppInfo(url=WEBAPP_URL))]]
-    )
+        new_bal = max(0, row["tokens"] + delta)
+        await conn.execute("UPDATE users SET tokens = $1 WHERE user_id = $2", new_bal, target_id)
+    sign = f"+{delta:,}" if delta >= 0 else f"{delta:,}"
     await message.answer(
-        f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
-        f"🪙 Balansingiz: <b>{user.get('tokens', 500)} Token</b>\n"
-        f"🎁 {len(CASES)} ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
+        f"✅ <b>{row['first_name']}</b> (<code>{target_id}</code>)\n"
+        f"🔄 Oʻzgarish: <b>{sign} 🪙</b>\n"
+        f"💳 Yangi balans: <b>{new_bal:,} 🪙</b>",
         parse_mode="HTML",
-        reply_markup=inline_kb,
+        reply_markup=get_reply_kb(message.from_user.id)
     )
-    await message.answer("👇 Quyidagi tugma orqali oʻyinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
-
-
-@dp.message(AdminStates.waiting_receipt, F.photo)
-async def handle_receipt_photo(message: types.Message, state: FSMContext):
-    data = await state.get_data()
-    await state.clear()
-    tokens = data.get("tokens", 500)
-    price_uzs = data.get("price_uzs", "")
-    uid = message.from_user.id
-    uname = f"@{message.from_user.username}" if message.from_user.username else message.from_user.first_name
-
-    if ADMIN_ID:
-        kb = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [
-                    InlineKeyboardButton(text=f"✅ Tasdiqlash (+{tokens})", callback_data=f"app_pay:{uid}:{tokens}"),
-                    InlineKeyboardButton(text="❌ Bekor qilish", callback_data=f"rej_pay:{uid}"),
-                ]
-            ]
-        )
-        await bot.send_photo(
-            ADMIN_ID,
-            photo=message.photo[-1].file_id,
-            caption=(
-                f"💳 <b>Yangi toʻlov cheki!</b>\n\n"
-                f"👤 Foydalanuvchi: {uname} (<code>{uid}</code>)\n"
-                f"🪙 Paket: <b>{tokens} Token</b> ({price_uzs})"
-            ),
-            parse_mode="HTML",
-            reply_markup=kb,
-        )
-    await message.answer("✅ Chekingiz adminga yuborildi! Tasdiqlanishi bilan balansga token qoʻshiladi.")
-
-
-@dp.callback_query(F.data.startswith("app_pay:"))
-async def approve_card_payment(call: CallbackQuery):
-    if not is_admin(call.from_user.id):
-        return
-    _, uid_str, tokens_str = call.data.split(":")
-    uid, tokens = int(uid_str), int(tokens_str)
-    if db_pool:
-        async with db_pool.acquire() as conn:
-            await conn.execute("UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2", tokens, uid)
-    await call.message.edit_caption(caption=call.message.caption + "\n\n✅ <b>TASDIQLANDI!</b>", parse_mode="HTML")
     try:
-        await bot.send_message(uid, f"🎉 Toʻlovingiz tasdiqlandi! Hisobingizga <b>+{tokens} Token</b> qoʻshildi!", parse_mode="HTML")
+        if delta > 0:
+            await bot.send_message(target_id, f"🎁 Admin tomonidan hisobingizga <b>+{delta:,} 🪙</b> qoʻshildi!\nYangi balans: <b>{new_bal:,} 🪙</b>", parse_mode="HTML")
+        elif delta < 0:
+            await bot.send_message(target_id, f"ℹ️ Admin tomonidan hisobingizdan <b>{abs(delta):,} 🪙</b> yechildi.\nYangi balans: <b>{new_bal:,} 🪙</b>", parse_mode="HTML")
     except Exception:
         pass
     await call.answer("Tasdiqlandi!")
