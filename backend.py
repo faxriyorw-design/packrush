@@ -136,21 +136,15 @@ RAW_CASES = [
     ("c05", "National Teams Selection", "10 Sep '26 Pack", 550, "🌍", ["p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46"]),
     ("c02", "FC Barcelona Selection", "Club Pack", 600, "🔵🔴", ["p22", "p21", "p20", "p19", "p18", "p17", "p16", "p15", "p14", "p13", "p12"]),
     ("c03", "Arsenal FC Selection", "Club Pack", 600, "🔴⚪", ["p33", "p32", "p31", "p30", "p29", "p28", "p27", "p26", "p25", "p24", "p23"]),
-    ("c08", "Premier League Stars", "England Pack", 700, "🦁", ["p32", "p31", "p50", "p29", "p28", "p27", "p26", "p14", "p25", "p24", "p23"]),
-    ("c09", "Midfield Maestros", "CMF / AMF Pack", 750, "🎯", ["p52", "p40", "p53", "p8", "p20", "p5", "p66", "p29", "p15", "p25", "p24", "p13"]),
-    ("c10", "Goal Machines (CF / SS)", "Strikers Pack", 800, "⚡", ["p41", "p54", "p39", "p4", "p17", "p35", "p26", "p63", "p60", "p59", "p57"]),
     ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
-    ("c11", "El Clasico & Icons", "Special Edition", 1200, "👑", ["p21", "p20", "p19", "p16", "p17", "p15", "p63", "p12", "p73", "p69", "p58"]),
-    ("c12", "Ultimate Big Time Legends", "VIP Jackpot Pack", 1500, "💎", ["p75", "p63", "p60", "p74", "p73", "p72", "p59", "p70", "p69", "p68", "p58", "p57"]),
 ]
 COIN_PACKAGES = [
-    {"id": "coin_525", "coins": 525, "tokens_required": 145000, "title": "525 eFootball Coins"},
-    {"id": "coin_840", "coins": 840, "tokens_required": 220000, "title": "840 eFootball Coins"},
-    {"id": "coin_1050", "coins": 1050, "tokens_required": 270000, "title": "1,050 eFootball Coins"},
-    {"id": "coin_2100", "coins": 2100, "tokens_required": 520000, "title": "2,100 eFootball Coins"},
+    {"id": "coin_525", "coins": 525, "tokens_required": 85000, "title": "525 eFootball Coins"},
+    {"id": "coin_840", "coins": 840, "tokens_required": 130000, "title": "840 eFootball Coins"},
+    {"id": "coin_1050", "coins": 1050, "tokens_required": 160000, "title": "1,050 eFootball Coins"},
+    {"id": "coin_2100", "coins": 2100, "tokens_required": 310000, "title": "2,100 eFootball Coins"},
 ]
-
 TOKEN_PACKAGES = [
     {"id": "pkg1", "tokens": 500, "stars": 15, "price_uzs": "5 000 so'm", "tag": "START"},
     {"id": "pkg2", "tokens": 1000, "stars": 30, "price_uzs": "10 000 so'm", "tag": "BASIC"},
@@ -792,7 +786,7 @@ async def verify_user_sponsors(user_id: int) -> int:
                 is_left = False
 
             if is_left:
-                await conn.execute("DELETE FROM sponsor_claims WHERE user_id = $1 AND channel = $2", user_id, ch)
+              
                 await conn.execute("UPDATE users SET tokens = GREATEST(0, COALESCE(tokens, 0) - $1) WHERE user_id = $2", rew, user_id)
                 deducted_total += rew
                 try:
