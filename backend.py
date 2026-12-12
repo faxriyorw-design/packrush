@@ -161,8 +161,8 @@ RAW_CASES = [
     ("c03", "Arsenal FC Selection", "Club Pack", 600, "🔴⚪", ["p33", "p32", "p31", "p30", "p29", "p28", "p27", "p26", "p25", "p24", "p23"]),
     ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
-("c09", "Epic Right Midfielders", "RMF Legends Pack", 1100, "⚡", ["p97", "p96", "p95", "p94", "p93", "p92", "p91", "p90", "p89", "p88"]),
-    ("c08", "Epic Strikers (CF)", "CF Legends Pack", 1200, "🔥", ["p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78"]),
+("c09", "Epic Right Midfielders", "RMF Legends Pack", 1500, "⚡", ["p97", "p96", "p95", "p94", "p93", "p92", "p91", "p90", "p89", "p88"]),
+    ("c08", "Epic Strikers (CF)", "CF Legends Pack", 1600, "🔥", ["p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78"]),
 ]
 COIN_PACKAGES = [
     {"id": "coin_525", "coins": 525, "tokens_required": 85000, "title": "525 eFootball Coins"},
@@ -178,9 +178,9 @@ TOKEN_PACKAGES = [
     {"id": "pkg5", "tokens": 4000, "stars": 100, "price_uzs": "36 000 so'm", "tag": "MEGA"},
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
-def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
-    # Epic Strikers (c08 - 1200) va Epic Right Midfielders (c09 - 1100)
-    # Pak narxidan qimmat barcha kartalar (1400 - 3400) deyarli 0% tushadi!
+def def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
+    # Epic RMF (1500) va Epic CF (1600):
+    # Pak narxidan qimmat birorta ham karta tushmaydi (faqat <= 1500/1600 lik kartalar chiqadi)
     if cid in ("c08", "c09"):
         if card_value > case_price:
             return 0
@@ -350,7 +350,7 @@ def get_reply_kb(user_id: int):
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
         rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
- @dp.message(F.text.in_({"🏆 Top 30 foydalanuvchilar", "/top30"}))
+@dp.message(F.text.in_({"🏆 Top 30 foydalanuvchilar", "/top30"}))
 async def admin_top_users(message: types.Message):
     if not is_admin(message.from_user.id):
         return
@@ -368,6 +368,17 @@ async def admin_top_users(message: types.Message):
 
     if not top_rows:
         await message.answer("Hozircha foydalanuvchilar yoʻq.", reply_markup=get_reply_kb(message.from_user.id))
+        return
+
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines = ["🏆 <b>Eng koʻp tokeni bor Top 30 foydalanuvchi:</b>\n"]
+    for idx, r in enumerate(top_rows, start=1):
+        rank = medals.get(idx, f"<b>{idx}.</b>")
+        name = (r["first_name"] or "Manager").replace("<", "").replace(">", "")
+        u_tag = f" (@{r['username']})" if r["username"] else ""
+        lines.append(f"{rank} {name}{u_tag} — <b>{r['tokens']:,} 🪙</b> [<code>{r['user_id']}</code>]")
+
+    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
         return
 
     medals = {1: "🥇", 2: "🥈", 3: "🥉"}
