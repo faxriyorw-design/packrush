@@ -179,27 +179,28 @@ TOKEN_PACKAGES = [
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
-    # Yangi 2 ta Epic pack (c08 va c09) uchun 2x+ kartalarni juda kam tushadigan qilish
-    if cid in ("c08", "c09"):
-        if card_value >= case_price * 1.8:   # ~2000-2160+ (deyarli 2x) -> juda kam (~0.05%)
-            return 1
-        elif card_value >= case_price * 1.3: # ~1430-1560+ -> kam (~0.1%)
-            return 2
-        else:                                # Pak narxiga yaqin / pastroq kartalar -> ~99.8%
-            return 2000
-
-    # Qolgan paklar (c01 - c07)
     ratio = card_value / max(case_price, 1)
-    if ratio >= 2.5:
-        return 2
-    elif ratio >= 1.6:
+
+    # Epic Strikers (c08 - 1200) va Epic Right Midfielders (c09 - 1100) uchun o'ta qat'iy foiz
+    if cid in ("c08", "c09"):
+        if ratio >= 1.8:       # ~2000+ (2x narx va undan qimmat) -> 0.01% (10 000 tadan 1 ta)
+            return 1
+        elif ratio >= 1.25:    # ~1400 - 1900 -> 0.05% (2000 tadan 1 ta)
+            return 5
+        else:                  # Faqat pak narxiga teng / arzon kartalar (1100) -> 99.94%
+            return 10000
+
+    # Qolgan HAMMA paklar (c01 - c07) uchun ham 2x+ kartalarni keskin kamaytirish
+    if ratio >= 2.0:           # 2x va undan qimmat kartalar -> ~0.1%
+        return 1
+    elif ratio >= 1.5:         # 1.5x - 2.0x -> ~0.5%
         return 5
-    elif ratio >= 1.15:
-        return 12
-    elif ratio >= 0.85:
-        return 25
-    else:
-        return 56
+    elif ratio >= 1.15:        # 1.15x - 1.5x -> ~3%
+        return 30
+    elif ratio >= 0.85:        # Pak narxiga yaqin -> ~20%
+        return 200
+    else:                      # Pak narxidan arzon kartalar -> ~76%
+        return 764
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
