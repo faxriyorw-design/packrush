@@ -178,7 +178,7 @@ TOKEN_PACKAGES = [
     {"id": "pkg5", "tokens": 4000, "stars": 100, "price_uzs": "36 000 so'm", "tag": "MEGA"},
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
-def def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
+def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     # Epic RMF (1500) va Epic CF (1600):
     # Pak narxidan qimmat birorta ham karta tushmaydi (faqat <= 1500/1600 lik kartalar chiqadi)
     if cid in ("c08", "c09"):
@@ -381,30 +381,7 @@ async def admin_top_users(message: types.Message):
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
         return
 
-    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-    lines = ["🏆 <b>Eng koʻp tokeni bor Top 30 foydalanuvchi:</b>\n"]
-    for idx, r in enumerate(top_rows, start=1):
-        rank = medals.get(idx, f"<b>{idx}.</b>")
-        name = (r["first_name"] or "Manager").replace("<", "").replace(">", "")
-        u_tag = f" (@{r['username']})" if r["username"] else ""
-        lines.append(f"{rank} {name}{u_tag} — <b>{r['tokens']:,} 🪙</b> [<code>{r['user_id']}</code>]")
-
-    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
-        return
-
-    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-    lines = ["🏆 <b>Eng koʻp tokeni bor Top 30 foydalanuvchi:</b>\n"]
-    for idx, r in enumerate(top_rows, start=1):
-        rank = medals.get(idx, f"<b>{idx}.</b>")
-        name = (r["first_name"] or "Manager").replace("<", "").replace(">", "")
-        u_tag = f" (@{r['username']})" if r["username"] else ""
-        lines.append(f"{rank} {name}{u_tag} — <b>{r['tokens']:,} 🪙</b> [<code>{r['user_id']}</code>]")
-
-    await message.answer(
-        "\n".join(lines),
-        parse_mode="HTML",
-        reply_markup=get_reply_kb(message.from_user.id),
-    )
+ 
 @dp.message(F.text == "📊 Foydalanuvchilar soni")
 async def admin_users_stats(message: types.Message):
     if not is_admin(message.from_user.id):
