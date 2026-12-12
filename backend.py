@@ -434,7 +434,7 @@ async def admin_token_command(message: types.Message):
             await bot.send_message(target_id, f"ℹ️ Admin tomonidan hisobingizdan <b>{abs(delta):,} 🪙</b> yechildi.\nYangi balans: <b>{new_bal:,} 🪙</b>", parse_mode="HTML")
     except Exception:
         pass
-    @dp.message(CommandStart())
+@dp.message(CommandStart())
 async def cmd_start(message: types.Message, command: CommandObject):
     ref_id = None
     args = (command.args or "").strip()
