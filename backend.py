@@ -179,30 +179,30 @@ TOKEN_PACKAGES = [
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
-    # Yangi 2 ta Epic pack (c08 va c09) uchun maxsus past tushish foizlari
+    # Yangi 2 ta Epic pack (c08 va c09) uchun qat'iy past tushish foizlari
     if cid in ("c08", "c09"):
-        if card_value >= 3000:      # Eng top afsonalar (Gullit, Pele, Cruyff, Figo, Beckham) -> ~0.5% - 1%
+        if card_value >= 3000:      # Eng top afsonalar (Gullit, Pele, Cruyff, Figo, Beckham) -> ~0.5%
             return 1
-        elif card_value >= 2500:    # Suarez, Shevchenko, Yamal, Karembeu -> ~2%
+        elif card_value >= 2500:    # Suarez, Shevchenko, Yamal, Karembeu -> ~1%
+            return 1
+        elif card_value >= 2000:    # Ibrahimovic, Figo (Portugal), Beckham ('02) -> ~2%
             return 2
-        elif card_value >= 2000:    # Ibrahimovic, Figo (Portugal), Beckham ('02) -> ~5%
-            return 6
-        elif card_value >= 1500:    # Suarez (Liverpool), Costa, Cruyff (Ajax), Beckham -> ~15%
-            return 22
-        else:                       # Eng arzonroq kartalar (Cantona, Kubo, Beckham '06) -> asosiy ulush
-            return 69
+        elif card_value >= 1400:    # 1400 - 1999 lik kartalar (1500 liklar ham shu yerda!) -> ~5%
+            return 5
+        else:                       # Faqat 1100 lik kartalar (Cantona, Beckham '06) -> ~90% asosiy ulush
+            return 91
 
     # Qolgan barcha paklar (c01 - c07) o'zgarishsiz qoladi
     ratio = card_value / max(case_price, 1)
-    if ratio >= 2.5:      # Juda qimmat (Jackpot: 2.5x va undan yuqori) -> ~2%
+    if ratio >= 2.5:
         return 2
-    elif ratio >= 1.6:    # Qimmat (Big Time / Epic: 1.6x - 2.5x) -> ~5%
+    elif ratio >= 1.6:
         return 5
-    elif ratio >= 1.15:   # Pak narxidan biroz baland (1.15x - 1.6x) -> ~12%
+    elif ratio >= 1.15:
         return 12
-    elif ratio >= 0.85:   # Pak narxiga yaqin (0.85x - 1.15x) -> ~25%
+    elif ratio >= 0.85:
         return 25
-    else:                 # Pak narxidan arzon (0.85x dan past) -> ~56%
+    else:
         return 56
 
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
@@ -223,14 +223,6 @@ for cid, title, sub, price, emoji, pids in RAW_CASES:
         "emoji": emoji,
         "cards": cards,
     }
-        "id": cid,
-        "title": title,
-        "sub": sub,
-        "price": price,
-        "emoji": emoji,
-        "cards": cards,
-    }
-
 
 class AdminStates(StatesGroup):
     waiting_broadcast = State()
