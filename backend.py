@@ -381,7 +381,7 @@ async def admin_top_users(message: types.Message):
         lines.append(f"{rank} {name}{u_tag} — <b>{r['tokens']:,} 🪙</b> [<code>{r['user_id']}</code>]")
 
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
-        return
+        
 
  
 @dp.message(F.text == "📊 Foydalanuvchilar soni")
