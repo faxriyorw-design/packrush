@@ -486,9 +486,30 @@ async def admin_users_count(message: types.Message):
         await message.answer("⚠️ Baza ulanmagan.")
         return
     async with db_pool.acquire() as conn:
-        total = await conn.fetchval("SELECT COUNT(*) FROM users")
-    await message.answer(f"👥 Botdagi jami foydalanuvchilar: <b>{total} ta</b>", parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
-
+        total = await conn.fetchval("SELECT COUNT(*) FROM users") or 0
+        today_new = await conn.fetchval("SELECT COUNT(*) FROM users WHERE created_at::date = CURRENT_DATE") or 0
+        total_cards = await conn.fetchval("SELECT COUNT(*) FROM user_players") or 0
+        active_cards = await conn.fetchval("SELECT COUNT(*) FROM user_players WHERE status = 'active'") or 0
+        total_tokens = await conn.fetchval("SELECT COALESCE(SUM(tokens), 0) FROM users") or 0
+        recent_rows = await conn.fetch("""
+            SELECT user_id, first_name, username, COALESCE(tokens, 0) AS tokens
+            FROM users
+            ORDER BY created_at DESC
+            LIMIT 5
+        """)
+    lines = [
+        "📊 <b>Bot foydalanuvchilar statistikasi</b>\n",
+        f"👥 Jami /start bosganlar: <b>{total} ta</b>",
+        f"🆕 Bugun qoʻshilganlar: <b>{today_new} ta</b>",
+        f"🟢 Hozir Mini App'da onlayn: <b>{get_online_count()} ta</b>",
+        f"🃏 Jami tushgan kartalar: <b>{total_cards} ta</b> (aktiv: <b>{active_cards}</b>)",
+        f"🪙 Foydalanuvchilardagi jami token: <b>{total_tokens:,}</b>\n",
+        "🕒 <b>Oxirgi 5 ta foydalanuvchi:</b>",
+    ]
+    for r in recent_rows:
+        u_label = f"@{r['username']}" if r["username"] else (r["first_name"] or "Manager")
+        lines.append(f"• {u_label} (<code>{r['user_id']}</code>) — <b>{r['tokens']:,} 🪙</b>")
+    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
 
 @dp.callback_query(F.data.startswith("paid:"))
 async def user_paid_prompt(call: CallbackQuery, state: FSMContext):
