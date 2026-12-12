@@ -179,16 +179,16 @@ TOKEN_PACKAGES = [
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
-    # Yangi 2 ta Epic pack (c08 va c09) uchun qat'iy past tushish foizlari
-   if cid in ("c08", "c09"):
-        if card_value >= 2500:      # Top afsonalar (Gullit, Pele, Cruyff, Figo, Beckham, Yamal) -> ~0.3%
+    # Yangi 2 ta Epic pack (c08 va c09) uchun 2x+ kartalarni juda kam tushadigan qilish
+    if cid in ("c08", "c09"):
+        if card_value >= case_price * 1.8:   # ~2000-2160+ (deyarli 2x) -> juda kam (~0.05%)
             return 1
-        elif card_value >= 1400:    # 1400 - 2499 lik kartalar -> ~1%
+        elif card_value >= case_price * 1.3: # ~1430-1560+ -> kam (~0.1%)
             return 2
-        else:                       # Faqat 1100 lik kartalar (Cantona, Beckham '06) -> ~97%
-            return 450
+        else:                                # Pak narxiga yaqin / pastroq kartalar -> ~99.8%
+            return 2000
 
-    # Qolgan barcha paklar (c01 - c07) o'zgarishsiz qoladi
+    # Qolgan paklar (c01 - c07)
     ratio = card_value / max(case_price, 1)
     if ratio >= 2.5:
         return 2
@@ -200,7 +200,6 @@ def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
         return 25
     else:
         return 56
-
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
