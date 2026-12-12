@@ -350,6 +350,8 @@ def get_reply_kb(user_id: int):
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
         rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
+
+
 @dp.message(F.text.in_({"🏆 Top 30 foydalanuvchilar", "/top30"}))
 async def admin_top_users(message: types.Message):
     if not is_admin(message.from_user.id):
