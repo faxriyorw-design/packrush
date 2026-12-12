@@ -180,17 +180,13 @@ TOKEN_PACKAGES = [
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     # Yangi 2 ta Epic pack (c08 va c09) uchun qat'iy past tushish foizlari
-    if cid in ("c08", "c09"):
-        if card_value >= 3000:      # Eng top afsonalar (Gullit, Pele, Cruyff, Figo, Beckham) -> ~0.5%
+   if cid in ("c08", "c09"):
+        if card_value >= 2500:      # Top afsonalar (Gullit, Pele, Cruyff, Figo, Beckham, Yamal) -> ~0.3%
             return 1
-        elif card_value >= 2500:    # Suarez, Shevchenko, Yamal, Karembeu -> ~1%
-            return 1
-        elif card_value >= 2000:    # Ibrahimovic, Figo (Portugal), Beckham ('02) -> ~2%
+        elif card_value >= 1400:    # 1400 - 2499 lik kartalar -> ~1%
             return 2
-        elif card_value >= 1400:    # 1400 - 1999 lik kartalar (1500 liklar ham shu yerda!) -> ~5%
-            return 5
-        else:                       # Faqat 1100 lik kartalar (Cantona, Beckham '06) -> ~90% asosiy ulush
-            return 91
+        else:                       # Faqat 1100 lik kartalar (Cantona, Beckham '06) -> ~97%
+            return 450
 
     # Qolgan barcha paklar (c01 - c07) o'zgarishsiz qoladi
     ratio = card_value / max(case_price, 1)
