@@ -178,7 +178,21 @@ TOKEN_PACKAGES = [
     {"id": "pkg5", "tokens": 4000, "stars": 100, "price_uzs": "36 000 so'm", "tag": "MEGA"},
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
-def calc_card_weight(card_value: int, case_price: int) -> int:
+def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
+    # Yangi 2 ta Epic pack (c08 va c09) uchun maxsus past tushish foizlari
+    if cid in ("c08", "c09"):
+        if card_value >= 3000:      # Eng top afsonalar (Gullit, Pele, Cruyff, Figo, Beckham) -> ~0.5% - 1%
+            return 1
+        elif card_value >= 2500:    # Suarez, Shevchenko, Yamal, Karembeu -> ~2%
+            return 2
+        elif card_value >= 2000:    # Ibrahimovic, Figo (Portugal), Beckham ('02) -> ~5%
+            return 6
+        elif card_value >= 1500:    # Suarez (Liverpool), Costa, Cruyff (Ajax), Beckham -> ~15%
+            return 22
+        else:                       # Eng arzonroq kartalar (Cantona, Kubo, Beckham '06) -> asosiy ulush
+            return 69
+
+    # Qolgan barcha paklar (c01 - c07) o'zgarishsiz qoladi
     ratio = card_value / max(case_price, 1)
     if ratio >= 2.5:      # Juda qimmat (Jackpot: 2.5x va undan yuqori) -> ~2%
         return 2
@@ -191,9 +205,7 @@ def calc_card_weight(card_value: int, case_price: int) -> int:
     else:                 # Pak narxidan arzon (0.85x dan past) -> ~56%
         return 56
 
-
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
-
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
     cards = []
@@ -201,9 +213,16 @@ for cid, title, sub, price, emoji, pids in RAW_CASES:
         p = PLAYER_MAP.get(pid)
         if p:
             card = dict(p)
-            card["weight"] = calc_card_weight(card.get("value", 300), price)
+            card["weight"] = calc_card_weight(card.get("value", 300), price, cid)
             cards.append(card)
     CASES[cid] = {
+        "id": cid,
+        "title": title,
+        "sub": sub,
+        "price": price,
+        "emoji": emoji,
+        "cards": cards,
+    }
         "id": cid,
         "title": title,
         "sub": sub,
