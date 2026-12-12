@@ -128,6 +128,29 @@ ALL_PLAYERS = [
     {"id": "p75", "name": "Josko Gvardiol", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 760, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_9_89068495045728_l.png"},
     {"id": "p76", "name": "Stefan de Vrij", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_89132382592939_l.png"},
     {"id": "p77", "name": "Fikayo Tomori", "ovr": 83, "pos": "CB", "rarity": "Highlight", "value": 640, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_89131308923305_l.png"},
+# c08: Epic Strikers (CF) Pack (1200 token keys)
+    {"id": "p78", "name": "Ruud Gullit", "ovr": 89, "pos": "CF", "rarity": "Epic", "value": 3400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88041460993514_l.png"},
+    {"id": "p79", "name": "Pele", "ovr": 88, "pos": "CF", "rarity": "Epic", "value": 3200, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_88037702764935_l.png"},
+    {"id": "p80", "name": "Johan Cruyff", "ovr": 88, "pos": "CF", "rarity": "Epic", "value": 3000, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_88039581945323_l.png"},
+    {"id": "p81", "name": "Luis Suarez", "ovr": 88, "pos": "CF", "rarity": "Epic", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_6_88044145248321_l.png"},
+    {"id": "p82", "name": "Andriy Shevchenko", "ovr": 88, "pos": "CF", "rarity": "Epic", "value": 2600, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_7_88045755964138_l.png"},
+    {"id": "p83", "name": "Zlatan Ibrahimovic", "ovr": 88, "pos": "CF", "rarity": "Epic", "value": 2400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_8_88040387119642_l.png"},
+    {"id": "p84", "name": "Luis Suarez (Liverpool)", "ovr": 87, "pos": "CF", "rarity": "Epic", "value": 2100, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_9_88039044974657_l.png"},
+    {"id": "p85", "name": "Diego Costa", "ovr": 87, "pos": "CF", "rarity": "Epic", "value": 1800, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_10_88045487427597_l.png"},
+    {"id": "p86", "name": "Johan Cruyff (Ajax)", "ovr": 87, "pos": "CF", "rarity": "Epic", "value": 1500, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_11_88033139494379_l.png"},
+    {"id": "p87", "name": "Eric Cantona", "ovr": 86, "pos": "CF", "rarity": "Epic", "value": 1100, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_88036360588001_l.png"},
+
+    # c09: Epic Right Midfielders (RMF) Pack (1100 token keys)
+    {"id": "p88", "name": "Luis Figo (Real Madrid)", "ovr": 87, "pos": "RMF", "rarity": "Epic", "value": 3100, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88036360719797_l%20(1).png"},
+    {"id": "p89", "name": "David Beckham (Man Utd)", "ovr": 87, "pos": "RMF", "rarity": "Epic", "value": 3000, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_7_88036360719793_l%20(1).png"},
+    {"id": "p90", "name": "Lamine Yamal", "ovr": 86, "pos": "RMF", "rarity": "Epic", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_6_88040118843714_l%20(1).png"},
+    {"id": "p91", "name": "Christian Karembeu", "ovr": 86, "pos": "RMF", "rarity": "Epic", "value": 2500, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_88040655555524_l%20(1).png"},
+    {"id": "p92", "name": "Luis Figo (Portugal)", "ovr": 86, "pos": "RMF", "rarity": "Epic", "value": 2300, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_8_88035555413429_l%20(1).png"},
+    {"id": "p93", "name": "David Beckham (England '02)", "ovr": 86, "pos": "RMF", "rarity": "Epic", "value": 2100, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_4_88044145348017_l%20(1).png"},
+    {"id": "p94", "name": "Luis Figo (Classic)", "ovr": 86, "pos": "RMF", "rarity": "Epic", "value": 1900, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_9_88033139494325_l%20(1).png"},
+    {"id": "p95", "name": "David Beckham (Classic)", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1600, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_88033139494321_l%20(1).png"},
+    {"id": "p96", "name": "Kubo Takefusa", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1400, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_88039581932552_l%20(1).png"},
+    {"id": "p97", "name": "David Beckham (England '06)", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1100, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_88032065752497_l%20(1).png"},
 ]
 
 RAW_CASES = [
@@ -138,6 +161,8 @@ RAW_CASES = [
     ("c03", "Arsenal FC Selection", "Club Pack", 600, "🔴⚪", ["p33", "p32", "p31", "p30", "p29", "p28", "p27", "p26", "p25", "p24", "p23"]),
     ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
+("c09", "Epic Right Midfielders", "RMF Legends Pack", 1100, "⚡", ["p97", "p96", "p95", "p94", "p93", "p92", "p91", "p90", "p89", "p88"]),
+    ("c08", "Epic Strikers (CF)", "CF Legends Pack", 1200, "🔥", ["p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78"]),
 ]
 COIN_PACKAGES = [
     {"id": "coin_525", "coins": 525, "tokens_required": 85000, "title": "525 eFootball Coins"},
