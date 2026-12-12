@@ -179,27 +179,24 @@ TOKEN_PACKAGES = [
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
-    ratio = card_value / max(case_price, 1)
-
-    # Epic Strikers (c08 - 1200) va Epic Right Midfielders (c09 - 1100) uchun o'ta qat'iy foiz
+    # Epic Strikers (c08 - 1200) va Epic Right Midfielders (c09 - 1100)
+    # Pak narxidan qimmat barcha kartalar (1400 - 3400) deyarli 0% tushadi!
     if cid in ("c08", "c09"):
-        if ratio >= 1.8:       # ~2000+ (2x narx va undan qimmat) -> 0.01% (10 000 tadan 1 ta)
-            return 1
-        elif ratio >= 1.25:    # ~1400 - 1900 -> 0.05% (2000 tadan 1 ta)
-            return 5
-        else:                  # Faqat pak narxiga teng / arzon kartalar (1100) -> 99.94%
-            return 10000
+        if card_value > case_price:
+            return 0
+        return 1000
 
-    # Qolgan HAMMA paklar (c01 - c07) uchun ham 2x+ kartalarni keskin kamaytirish
-    if ratio >= 2.0:           # 2x va undan qimmat kartalar -> ~0.1%
+    # Qolgan barcha paklar (c01 - c07)
+    ratio = card_value / max(case_price, 1)
+    if ratio >= 2.0:
         return 1
-    elif ratio >= 1.5:         # 1.5x - 2.0x -> ~0.5%
+    elif ratio >= 1.5:
         return 5
-    elif ratio >= 1.15:        # 1.15x - 1.5x -> ~3%
+    elif ratio >= 1.15:
         return 30
-    elif ratio >= 0.85:        # Pak narxiga yaqin -> ~20%
+    elif ratio >= 0.85:
         return 200
-    else:                      # Pak narxidan arzon kartalar -> ~76%
+    else:
         return 764
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
@@ -353,7 +350,7 @@ def get_reply_kb(user_id: int):
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
         rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
-    @dp.message(F.text == "🏆 Top 30 foydalanuvchilar")
+ @dp.message(F.text.in_({"🏆 Top 30 foydalanuvchilar", "/top30"}))
 async def admin_top_users(message: types.Message):
     if not is_admin(message.from_user.id):
         return
@@ -371,6 +368,17 @@ async def admin_top_users(message: types.Message):
 
     if not top_rows:
         await message.answer("Hozircha foydalanuvchilar yoʻq.", reply_markup=get_reply_kb(message.from_user.id))
+        return
+
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines = ["🏆 <b>Eng koʻp tokeni bor Top 30 foydalanuvchi:</b>\n"]
+    for idx, r in enumerate(top_rows, start=1):
+        rank = medals.get(idx, f"<b>{idx}.</b>")
+        name = (r["first_name"] or "Manager").replace("<", "").replace(">", "")
+        u_tag = f" (@{r['username']})" if r["username"] else ""
+        lines.append(f"{rank} {name}{u_tag} — <b>{r['tokens']:,} 🪙</b> [<code>{r['user_id']}</code>]")
+
+    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
         return
 
     medals = {1: "🥇", 2: "🥈", 3: "🥉"}
