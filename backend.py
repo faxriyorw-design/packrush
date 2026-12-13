@@ -1202,7 +1202,61 @@ def build_mini_app_html() -> str:
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
-
+/* Splash Screen (SHOT style neon logo) */
+  #splashScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #splashScreen.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .splash-circle {
+    width: 148px;
+    height: 148px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, #0c1224 0%, #05070e 75%, #020308 100%);
+    border: 1.5px solid rgba(96, 165, 250, 0.25);
+    box-shadow:
+      0 0 45px rgba(59, 130, 246, 0.35),
+      0 0 90px rgba(139, 92, 246, 0.22),
+      inset 0 0 24px rgba(59, 130, 246, 0.18);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: splashPulse 1.8s ease-in-out infinite;
+  }
+  .splash-title {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    line-height: 1.05;
+    text-align: center;
+    background: linear-gradient(180deg, #60a5fa 0%, #a855f7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.65));
+  }
+  .splash-sub {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #64748b;
+    margin-top: 5px;
+  }
+  @keyframes splashPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(59,130,246,0.32), 0 0 80px rgba(139,92,246,0.2); }
+    50% { transform: scale(1.04); box-shadow: 0 0 60px rgba(59,130,246,0.5), 0 0 110px rgba(139,92,246,0.35); }
+  }
   /* 3D Gold Coin SVG helper */
   .coin-ico {
     display: inline-flex;
@@ -1726,7 +1780,12 @@ def build_mini_app_html() -> str:
 </style>
 </head>
 <body>
-
+<div id="splashScreen">
+  <div class="splash-circle">
+    <div class="splash-title">PACK<br>RUSH</div>
+    <div class="splash-sub">eFOOTBALL</div>
+  </div>
+</div>
 <div class="live-wrap">
   <div class="live-pill"><span class="pulse"></span>LIVE</div>
   <div class="live-marquee">
@@ -1943,13 +2002,9 @@ async function syncState() {
   const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
   STATE = data;
   render();
+  const sp = document.getElementById("splashScreen");
+  if (sp) sp.classList.add("hide");
 }
-
-function render() {
-  const me = STATE.me || {};
-  document.getElementById("balVal").textContent = (me.tokens || 0).toLocaleString();
-  document.getElementById("onlineNum").textContent = STATE.online || 1;
-  document.getElementById("refCnt").textContent = me.ref_count || 0;
   document.getElementById("refLinkInp").value = `https://t.me/${STATE.bot_username}?start=${user.id}`;
 
   const nextDay = me.next_day || 1;
