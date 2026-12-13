@@ -840,13 +840,13 @@ class BattleReq(BaseModel):
 
 
 class InvoiceReq(BaseModel):
-    class ExchangeCoinReq(BaseModel):
-    user_id: int
-    package_id: str
-    efootball_id: str
     user_id: int
     package_id: str
 
+class ExchangeCoinReq(BaseModel):
+    user_id: int
+    package_id: str
+    efootball_id: str
 
 def pick_card(case_obj: dict) -> dict:
     cards = case_obj["cards"]
