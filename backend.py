@@ -1999,12 +1999,25 @@ async function api(url, body = null) {
 }
 
 async function syncState() {
-  const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
-  STATE = data;
-  render();
-  const sp = document.getElementById("splashScreen");
-  if (sp) sp.classList.add("hide");
+  try {
+    const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
+    if (data && !data.error) {
+      STATE = data;
+    }
+    render();
+  } catch (e) {
+    console.error("Sync error:", e);
+  } finally {
+    const sp = document.getElementById("splashScreen");
+    if (sp) sp.classList.add("hide");
+  }
 }
+
+function render() {
+  const me = STATE.me || {};
+  document.getElementById("balVal").textContent = (me.tokens || 0).toLocaleString();
+  document.getElementById("onlineNum").textContent = STATE.online || 1;
+  document.getElementById("refCnt").textContent = me.ref_count || 0;
   document.getElementById("refLinkInp").value = `https://t.me/${STATE.bot_username}?start=${user.id}`;
 
   const nextDay = me.next_day || 1;
@@ -2052,7 +2065,7 @@ async function syncState() {
     `;
   }).join("");
 
-  document.getElementById("casesGrid").innerHTML = STATE.cases.map(c => {
+  document.getElementById("casesGrid").innerHTML = (STATE.cases || []).map(c => {
     const top = c.cards[c.cards.length - 1];
     return `
       <div class="c-card" onclick="openCase('${c.id}')">
@@ -2071,7 +2084,7 @@ async function syncState() {
     `;
   }).join("");
 
-  document.getElementById("battleSelect").innerHTML = STATE.cases.map(c =>
+  document.getElementById("battleSelect").innerHTML = (STATE.cases || []).map(c =>
     `<option value="${c.id}">${c.title} — ${c.price} Token</option>`
   ).join("");
 
@@ -2080,7 +2093,7 @@ async function syncState() {
     ? inv.map(p => cardHTML(p, true)).join("")
     : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:24px;">Hozircha oʻyinchilar yoʻq. Keys oching!</p>`;
 
-  document.getElementById("allGrid").innerHTML = STATE.players.map(p => cardHTML(p, false)).join("");
+  document.getElementById("allGrid").innerHTML = (STATE.players || []).map(p => cardHTML(p, false)).join("");
 
   const days = me.days_passed || 0;
   document.getElementById("daysStatus").textContent = days >= 7
@@ -2228,7 +2241,10 @@ async function spinCase() {
       `;
       btn.disabled = false;
       isSpinning = false;
-      await syncState();
+      await syncState();setTimeout(() => {
+  const sp = document.getElementById("splashScreen");
+  if (sp) sp.classList.add("hide");
+}, 2500);
     }, 3300);
   } catch (e) {
     alert("Xatolik: " + e.message);
