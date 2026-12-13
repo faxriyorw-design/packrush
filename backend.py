@@ -344,11 +344,11 @@ def is_admin(user_id: int) -> bool:
 
 
 def get_reply_kb(user_id: int):
-    rows = [[KeyboardButton(text="⚽ O'yinni ochish (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))]]
+    rows = [[KeyboardButton(text="⚽ O'yinni ochish (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL), style="primary")]]
     if is_admin(user_id):
-        rows.append([KeyboardButton(text="📊 Foydalanuvchilar soni"), KeyboardButton(text="📢 Habar")])
+        rows.append([KeyboardButton(text="📊 Foydalanuvchilar soni", style="success"), KeyboardButton(text="📢 Habar")])
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
-        rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar"), KeyboardButton(text="💰 Token berish / ayirish")])
+        rows.append([KeyboardButton(text="🏆 Top 30 foydalanuvchilar", style="primary"), KeyboardButton(text="💰 Token berish / ayirish", style="danger")])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
