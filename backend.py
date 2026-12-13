@@ -1173,48 +1173,78 @@ def build_mini_app_html() -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>PackRush — eFootball Arena</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #07080c;
-    --card: #10131c;
-    --border: rgba(255,255,255,0.08);
+    --bg: #08090d;
+    --surface: #12151f;
+    --surface-2: #181c29;
+    --border: rgba(255, 255, 255, 0.07);
     --text: #f8fafc;
-    --muted: #8b95aa;
-    --gold: #facc15;
+    --muted: #8690a6;
+    --gold: #fbbf24;
     --green: #22c55e;
     --blue: #3b82f6;
+    --purple: #8b5cf6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg);
     background-image:
-      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(59,130,246,0.18), transparent),
-      radial-gradient(circle at 90% 80%, rgba(250,204,21,0.06), transparent 40%);
+      radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.14), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.12), transparent 45%),
+      radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
     color: var(--text);
     min-height: 100vh;
-    padding-bottom: 86px;
+    padding-bottom: 92px;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
+  /* 3D Gold Coin SVG helper */
+  .coin-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* Live Drop Ribbon */
   .live-wrap {
-    display: flex; align-items: center; gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 8px 10px;
-    background: rgba(10,12,18,0.96);
+    background: rgba(11, 13, 19, 0.96);
     border-bottom: 1px solid var(--border);
     overflow: hidden;
   }
   .live-pill {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 4px; padding: 10px 7px; border-radius: 10px;
-    background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35);
-    color: #4ade80; font-size: 9px; font-weight: 900; letter-spacing: 0.8px;
-    flex-shrink: 0; z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 12px 7px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(34,197,94,0.18), rgba(34,197,94,0.06));
+    border: 1px solid rgba(34,197,94,0.32);
+    color: #4ade80;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    flex-shrink: 0;
+    z-index: 5;
   }
   .pulse {
-    width: 7px; height: 7px; border-radius: 50%; background: #22c55e;
-    animation: pulseAnim 1.4s infinite;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    animation: pulseAnim 1.5s infinite;
   }
   @keyframes pulseAnim {
     0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.75); }
@@ -1222,229 +1252,473 @@ def build_mini_app_html() -> str:
     100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
   }
   .live-marquee { overflow: hidden; width: 100%; position: relative; }
-  .live-track {
-    display: flex; gap: 8px; width: max-content;
-    animation: marqueeScroll 38s linear infinite;
-  }
-  @keyframes marqueeScroll {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
+  .live-track { display: flex; gap: 8px; width: max-content; animation: marqueeScroll 38s linear infinite; }
+  @keyframes marqueeScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
   .ef-mini {
-    width: 78px; height: 96px; border-radius: 12px;
-    position: relative; overflow: hidden; flex-shrink: 0;
-    display: flex; flex-direction: column; justify-content: space-between;
-    padding: 5px; border: 1.5px solid rgba(255,255,255,0.22);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    width: 80px;
+    height: 98px;
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.55);
   }
   .ef-mini img {
-    position: absolute; bottom: 14px; right: -4px;
-    width: 62px; height: 68px; object-fit: cover; border-radius: 10px;
+    position: absolute;
+    bottom: 16px;
+    right: -3px;
+    width: 62px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: 10px;
   }
-  .ef-mini .ovr { position: relative; z-index: 2; font-size: 13px; font-weight: 900; line-height: 1; text-shadow: 0 1px 4px #000; }
-  .ef-mini .pos { position: relative; z-index: 2; font-size: 8px; font-weight: 800; }
+  .ef-mini .ovr { position: relative; z-index: 2; font-size: 13px; font-weight: 800; line-height: 1; text-shadow: 0 2px 6px rgba(0,0,0,0.85); }
+  .ef-mini .pos { position: relative; z-index: 2; font-size: 8px; font-weight: 700; opacity: 0.9; }
   .ef-mini .bot-info {
-    position: relative; z-index: 2; background: rgba(0,0,0,0.74);
-    border-radius: 6px; padding: 2px 4px; text-align: center;
+    position: relative;
+    z-index: 2;
+    background: rgba(8,10,16,0.78);
+    backdrop-filter: blur(6px);
+    border-radius: 7px;
+    padding: 2.5px 4px;
+    text-align: center;
   }
-  .ef-mini .pname { font-size: 8.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ef-mini .uname { font-size: 7.5px; color: #cbd5e1; }
+  .ef-mini .pname { font-size: 8.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ef-mini .uname { font-size: 7.5px; color: #94a3b8; }
 
-  .rar-bigtime { background: linear-gradient(145deg, #78350f 0%, #eab308 48%, #422006 100%); border-color: #fde047 !important; }
-  .rar-epic { background: linear-gradient(145deg, #500724 0%, #db2777 50%, #3b0764 100%); border-color: #f472b6 !important; }
-  .rar-highlight { background: linear-gradient(145deg, #0c4a6e 0%, #0284c7 50%, #1e1b4b 100%); border-color: #38bdf8 !important; }
-  .rar-trending { background: linear-gradient(145deg, #064e3b 0%, #10b981 50%, #022c22 100%); border-color: #34d399 !important; }
-  .rar-base { background: linear-gradient(145deg, #1e293b 0%, #475569 50%, #0f172a 100%); border-color: #94a3b8 !important; }
+  .rar-bigtime { background: linear-gradient(145deg, #78350f 0%, #eab308 50%, #422006 100%); border-color: rgba(253,224,71,0.6) !important; }
+  .rar-epic { background: linear-gradient(145deg, #500724 0%, #db2777 50%, #3b0764 100%); border-color: rgba(244,114,182,0.55) !important; }
+  .rar-highlight { background: linear-gradient(145deg, #0c4a6e 0%, #0284c7 50%, #1e1b4b 100%); border-color: rgba(56,189,248,0.55) !important; }
+  .rar-trending { background: linear-gradient(145deg, #064e3b 0%, #10b981 50%, #022c22 100%); border-color: rgba(52,211,153,0.55) !important; }
+  .rar-base { background: linear-gradient(145deg, #1e293b 0%, #475569 50%, #0f172a 100%); border-color: rgba(148,163,184,0.4) !important; }
 
+  /* Top Header */
   .topbar {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: 10px 14px;
-    background: rgba(11,13,20,0.88); backdrop-filter: blur(14px);
-    position: sticky; top: 0; z-index: 40;
+    background: rgba(10, 12, 18, 0.85);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
     border-bottom: 1px solid var(--border);
   }
-  .logo-box { display: flex; align-items: center; gap: 7px; }
+  .logo-box { display: flex; align-items: center; gap: 8px; }
   .logo-txt {
-    font-size: 17px; font-weight: 900; letter-spacing: 0.4px;
-    background: linear-gradient(90deg, #ffffff, #60a5fa);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    background: linear-gradient(90deg, #ffffff 10%, #60a5fa 60%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
   .online-box {
-    display: flex; align-items: center; gap: 4px;
-    background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25);
-    padding: 3px 7px; border-radius: 20px;
-    font-size: 10.5px; font-weight: 800; color: #4ade80;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.22);
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4ade80;
   }
   .snd-btn {
-    background: #141824; border: 1px solid var(--border); color: #fff;
-    width: 28px; height: 28px; border-radius: 9px; font-size: 13px; cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease;
   }
+  .snd-btn:active { transform: scale(0.93); }
   .bal-box {
-    display: flex; align-items: center; gap: 7px;
-    background: #141824; border: 1px solid var(--border);
-    padding: 4px 5px 4px 10px; border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 5px 4px 11px;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   }
-  .bal-num { font-size: 13.5px; font-weight: 900; color: var(--gold); }
+  .bal-num {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fff;
+  }
   .add-btn {
-    width: 26px; height: 26px; border-radius: 8px; border: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: none;
     background: linear-gradient(135deg, #22c55e, #16a34a);
-    color: #042f14; font-weight: 900; font-size: 17px; cursor: pointer;
+    color: #03240f;
+    font-weight: 800;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(34,197,94,0.35);
+    transition: transform 0.15s ease;
   }
+  .add-btn:active { transform: scale(0.92); }
 
   .wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
 
+  /* Promo Banner (SHOT style 3D pop-out) */
   .banner {
-    background: linear-gradient(135deg, #161d31 0%, #0f1320 65%, #1e1b4b 100%);
-    border: 1px solid rgba(99,102,241,0.28);
-    border-radius: 18px; padding: 14px; margin-bottom: 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: linear-gradient(125deg, #171c2c 0%, #121521 55%, #231942 100%);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    border-radius: 20px;
+    padding: 15px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
   }
-  .banner h2 { font-size: 14.5px; font-weight: 900; margin-bottom: 3px; }
-  .banner p { font-size: 11px; color: var(--muted); }
+  .banner h2 { font-size: 14.5px; font-weight: 800; margin-bottom: 3px; letter-spacing: -0.2px; }
+  .banner p { font-size: 11.5px; color: var(--muted); }
   .banner-btn {
-    background: linear-gradient(135deg, #facc15, #eab308);
-    color: #090a0f; border: none; border-radius: 11px;
-    padding: 9px 12px; font-size: 11.5px; font-weight: 900;
-    cursor: pointer; white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #0b0c10;
+    border: none;
+    border-radius: 12px;
+    padding: 9px 13px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(245,158,11,0.35);
+    transition: transform 0.15s ease;
   }
+  .banner-btn:active { transform: scale(0.95); }
 
-  .grid-cases { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  /* Cases Grid */
+  .grid-cases { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
   @media (min-width: 640px) { .grid-cases { grid-template-columns: repeat(4, 1fr); } }
+
   .c-card {
-    background: linear-gradient(180deg, #131722 0%, #0c0e15 100%);
-    border: 1px solid var(--border); border-radius: 18px; padding: 11px;
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-    cursor: pointer; transition: transform 0.16s ease;
+    background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.05);
+    transition: transform 0.16s ease, border-color 0.2s ease;
   }
-  .c-card:active { transform: scale(0.96); }
+  .c-card:active { transform: scale(0.96); border-color: rgba(59,130,246,0.45); }
   .c-img-wrap {
-    width: 100%; height: 114px; border-radius: 13px;
-    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(12,14,21,0.95));
-    display: flex; align-items: center; justify-content: center;
-    position: relative; margin-bottom: 9px;
+    width: 100%;
+    height: 116px;
+    border-radius: 15px;
+    background: radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(10,12,18,0.95));
+    border: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 9px;
   }
   .c-badge {
-    position: absolute; bottom: 6px; right: 6px;
-    background: rgba(0,0,0,0.75); border: 1px solid var(--border);
-    border-radius: 8px; padding: 2px 6px; font-size: 13px; z-index: 4;
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    background: rgba(10,12,18,0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px 7px;
+    font-size: 12px;
+    z-index: 4;
   }
-  .c-name { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
-  .c-desc { font-size: 10.5px; color: var(--muted); margin-bottom: 9px; }
+  .c-name { font-size: 13px; font-weight: 700; margin-bottom: 2px; letter-spacing: -0.2px; }
+  .c-desc { font-size: 11px; color: var(--muted); margin-bottom: 9px; }
   .c-price {
-    width: 100%; padding: 6px 10px; border-radius: 10px;
-    background: #181d2c; border: 1px solid rgba(250,204,21,0.25);
-    color: var(--gold); font-size: 12px; font-weight: 900;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 11px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(251,191,36,0.22);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
   }
 
-  .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  /* Player Cards */
+  .grid-players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
   @media (min-width: 640px) { .grid-players { grid-template-columns: repeat(4, 1fr); } }
   .ef-card {
-    border-radius: 16px; padding: 10px; position: relative; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: space-between;
-    min-height: 205px; border: 2px solid rgba(255,255,255,0.25);
-    box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+    border-radius: 18px;
+    padding: 10px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 208px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.55);
   }
   .ef-card::before {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(125deg, rgba(255,255,255,0.28) 0%, transparent 42%, rgba(255,255,255,0.08) 100%);
-    pointer-events: none; z-index: 3;
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(255,255,255,0.24) 0%, transparent 45%, rgba(255,255,255,0.06) 100%);
+    pointer-events: none;
+    z-index: 3;
   }
   .ef-top { position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: flex-start; }
-  .ef-ovr { font-size: 26px; font-weight: 900; line-height: 0.95; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
-  .ef-pos { font-size: 11px; font-weight: 900; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+  .ef-ovr { font-size: 26px; font-weight: 800; line-height: 0.95; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
+  .ef-pos { font-size: 11px; font-weight: 800; margin-top: 2px; text-shadow: 0 1px 4px #000; }
   .ef-rar-tag {
-    font-size: 8.5px; font-weight: 900; padding: 3px 6px; border-radius: 6px;
-    background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.2);
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: rgba(8,10,16,0.68);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.18);
     text-transform: uppercase;
   }
   .ef-portrait {
-    position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
-    width: 124px; height: 132px; object-fit: cover; z-index: 2; border-radius: 14px;
+    position: absolute;
+    bottom: 46px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 124px;
+    height: 132px;
+    object-fit: cover;
+    z-index: 2;
+    border-radius: 14px;
   }
   .ef-footer {
-    position: relative; z-index: 4;
-    background: rgba(8,10,16,0.84); backdrop-filter: blur(6px);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 10px; padding: 6px; text-align: center; margin-top: auto;
-  }
-  .ef-name { font-size: 11.5px; font-weight: 900; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .btn-sell {
-    width: 100%; padding: 5px; border-radius: 7px; border: none;
-    background: rgba(239,68,68,0.25); color: #fecaca;
-    font-size: 10.5px; font-weight: 800; cursor: pointer;
-  }
-
-  .panel {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 18px; padding: 15px; margin-bottom: 12px;
-  }
-  .streak-grid {
-    display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0 12px;
-  }
-  .st-day {
-    background: #0a0c12; border: 1px solid var(--border); border-radius: 10px;
-    padding: 6px 2px; text-align: center; font-size: 9.5px; font-weight: 800;
-  }
-  .st-day.done { background: rgba(34,197,94,0.18); border-color: #22c55e; color: #4ade80; }
-  .st-day.curr { background: rgba(250,204,21,0.18); border-color: #facc15; color: #facc15; }
-  .inp {
-    width: 100%; padding: 11px 12px; border-radius: 11px;
-    background: #0a0c12; border: 1px solid var(--border);
-    color: #fff; font-size: 13px; margin: 8px 0 10px;
-  }
-  .btn-main {
-    width: 100%; padding: 11px; border-radius: 11px; border: none;
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;
-  }
-  .btn-green {
-    width: 100%; padding: 10px; border-radius: 11px; border: 1px solid rgba(34,197,94,0.4);
-    background: rgba(34,197,94,0.16); color: #4ade80;
-    font-size: 12.5px; font-weight: 800; cursor: pointer;
-  }
-
-  .bottom-nav {
-    position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 60;
-    max-width: 560px; margin: 0 auto;
-    background: rgba(15,18,28,0.92); backdrop-filter: blur(16px);
+    position: relative;
+    z-index: 4;
+    background: rgba(10,12,18,0.84);
+    backdrop-filter: blur(8px);
     border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 18px; padding: 6px;
-   display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+    border-radius: 12px;
+    padding: 6px;
+    text-align: center;
+    margin-top: auto;
+  }
+  .ef-name { font-size: 11.5px; font-weight: 800; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-sell {
+    width: 100%;
+    padding: 5px;
+    border-radius: 8px;
+    border: 1px solid rgba(239,68,68,0.3);
+    background: rgba(239,68,68,0.18);
+    color: #fecaca;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  /* Panels & Inputs */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .panel h3 { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .streak-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 11px 0 13px; }
+  .st-day {
+    background: #0b0d13;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 7px 2px;
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .st-day.done { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.45); color: #4ade80; }
+  .st-day.curr { background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.55); color: #fbbf24; }
+  .inp {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #0a0c12;
+    border: 1px solid var(--border);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    margin: 9px 0 11px;
+    outline: none;
+  }
+  .inp:focus { border-color: rgba(59,130,246,0.55); }
+  .btn-main {
+    width: 100%;
+    padding: 11px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(37,99,235,0.32);
+    transition: transform 0.15s ease;
+  }
+  .btn-main:active { transform: scale(0.97); }
+  .btn-green {
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(34,197,94,0.35);
+    background: rgba(34,197,94,0.14);
+    color: #4ade80;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .btn-green:active { transform: scale(0.97); }
+
+  /* Floating Bottom Nav (Clean SVG icons) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 60;
+    max-width: 560px;
+    margin: 0 auto;
+    background: rgba(16, 19, 29, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 20px;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.75);
   }
   .b-tab {
-    background: transparent; border: none; color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; padding: 6px 2px; border-radius: 12px;
-    font-size: 10px; font-weight: 700; cursor: pointer;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 7px 2px;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
   }
-  .b-tab span.ico { font-size: 16px; }
-  .b-tab.active { background: rgba(59,130,246,0.2); color: #fff; }
+  .b-tab svg { width: 18px; height: 18px; stroke-width: 2.1; }
+  .b-tab.active {
+    background: linear-gradient(180deg, rgba(59,130,246,0.24), rgba(59,130,246,0.1));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+  }
+  .b-tab.active svg { color: #60a5fa; }
 
- .modal {display: none; position: fixed; inset: 0; z-index: 100; background: rgba(5,6,10,0.94); align-items: center; justify-content: center; padding: 14px; }
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(6, 7, 11, 0.9);
+    backdrop-filter: blur(12px);
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
   .modal.open { display: flex; }
   .modal-card {
-    width: 100%; max-width: 500px; background: #10131d;
-    border: 1px solid var(--border); border-radius: 22px; padding: 16px;
+    width: 100%;
+    max-width: 500px;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
   }
   .r-box {
-    position: relative; overflow: hidden; height: 134px;
-    background: #080a0f; border-radius: 14px; border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    height: 136px;
+    background: #08090e;
+    border-radius: 16px;
+    border: 1px solid var(--border);
     margin: 12px 0;
   }
   .r-pin {
-    position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
-    background: var(--gold); z-index: 10; box-shadow: 0 0 12px var(--gold);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 3px;
+    background: var(--gold);
+    z-index: 10;
+    box-shadow: 0 0 14px var(--gold);
   }
-  .r-strip {
-    display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%;
-    will-change: transform;
-  }
+  .r-strip { display: flex; align-items: center; height: 100%; gap: 8px; padding-left: 50%; will-change: transform; }
   .r-cell {
-    min-width: 100px; height: 112px; border-radius: 12px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 5px; text-align: center; flex-shrink: 0; border: 1.5px solid rgba(255,255,255,0.2);
+    min-width: 100px;
+    height: 114px;
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    text-align: center;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255,255,255,0.2);
   }
   .r-cell img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
   .sec { display: none; }
@@ -1465,10 +1739,15 @@ def build_mini_app_html() -> str:
     <div class="logo-txt">PACK RUSH</div>
     <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span></div>
   </div>
-  <div style="display:flex;align-items:center;gap:6px;">
-    <button class="snd-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
+  <div style="display:flex;align-items:center;gap:7px;">
+    <button class="snd-btn" id="sndBtn" onclick="toggleSound()" aria-label="Sound">
+      <svg id="sndSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    </button>
     <div class="bal-box">
-      <span class="bal-num">🪙 <span id="balVal">0</span></span>
+      <span class="bal-num">
+        <span class="coin-ico"><svg width="16" height="16" viewBox="0 0 24 24"><defs><radialGradient id="cg1" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></radialGradient></defs><circle cx="12" cy="12" r="10" fill="url(#cg1)" stroke="#fde047" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#78350f">P</text></svg></span>
+        <span id="balVal">0</span>
+      </span>
       <button class="add-btn" onclick="goTab('shop')">+</button>
     </div>
   </div>
@@ -1478,29 +1757,29 @@ def build_mini_app_html() -> str:
   <div id="sec-cases" class="sec active">
     <div class="banner">
       <div>
-        <h2>🔥 Kunlik bepul bonus!</h2>
+        <h2>Kunlik bepul bonus!</h2>
         <p id="bannerSub">1-kun mukofoti: +50 Token</p>
       </div>
-      <button class="banner-btn" id="bannerDailyBtn" onclick="goTab('bonus')">🎁 +50 🪙</button>
+      <button class="banner-btn" id="bannerDailyBtn" onclick="goTab('bonus')">+50 Token</button>
     </div>
     <div class="grid-cases" id="casesGrid"></div>
   </div>
 
   <div id="sec-battle" class="sec">
     <div class="panel">
-      <h3>⚔️ Keys Battle (1v1)</h3>
-      <p style="font-size:12px;color:var(--muted);margin:4px 0 10px;">
+      <h3>Keys Battle (1v1)</h3>
+      <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">
         Bot bilan bir xil keys oching! Kimning o‘yinchisi qimmatroq chiqsa, <b>ikkala o‘yinchini ham</b> o‘zi oladi!
       </p>
       <select id="battleSelect" class="inp"></select>
-      <button class="btn-main" onclick="startBattle()">⚔️ Jangni boshlash</button>
+      <button class="btn-main" onclick="startBattle()">Jangni boshlash</button>
       <div id="battleOut" style="margin-top:12px;"></div>
     </div>
   </div>
 
   <div id="sec-bonus" class="sec">
     <div class="panel">
-      <h3>📅 7 kunlik seriya (Daily Streak)</h3>
+      <h3>7 kunlik seriya (Daily Streak)</h3>
       <div class="streak-grid" id="streakGrid"></div>
       <button class="btn-main" id="dailyBtn" onclick="claimDaily()">Kunlik bonusni olish</button>
     </div>
@@ -1508,31 +1787,31 @@ def build_mini_app_html() -> str:
     <div id="sponsorList"></div>
 
     <div class="panel">
-      <h3>👥 Doʻstlarni taklif qilish (+100 🪙)</h3>
+      <h3>Doʻstlarni taklif qilish (+100 Token)</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:4px;">
         Har bir taklif qilingan doʻst uchun <b>+100 Token</b> oling! Takliflar soni: <b id="refCnt">0</b>
       </p>
       <input id="refLinkInp" class="inp" readonly />
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <button class="btn-green" onclick="copyRef()">📋 Nusxalash</button>
-        <button class="btn-main" onclick="shareRef()">📤 Ulashish</button>
+        <button class="btn-green" onclick="copyRef()">Nusxalash</button>
+        <button class="btn-main" onclick="shareRef()">Ulashish</button>
       </div>
     </div>
 
     <div class="panel">
-      <h3>🎟 Promokod</h3>
+      <h3>Promokod</h3>
       <input id="promoInp" class="inp" placeholder="Promokodni kiriting..." />
       <button class="btn-main" onclick="applyPromo()">Faollashtirish</button>
     </div>
   </div>
 
   <div id="sec-coins" class="sec">
-    <div class="panel" style="border-color:rgba(250,204,21,0.35);">
-      <h3>🟡 Token ➔ eFootball Coins</h3>
+    <div class="panel" style="border-color:rgba(251,191,36,0.28);">
+      <h3>Token ➔ eFootball Coins</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:4px;">
         Botga kirganingizga <b>7 kun</b> to‘lgach, tokenlaringizni eFootball Coin’ga almashtirishingiz mumkin.
       </p>
-      <div id="daysStatus" style="margin-top:8px;font-size:12px;font-weight:800;color:var(--gold);"></div>
+      <div id="daysStatus" style="margin-top:8px;font-size:12px;font-weight:700;color:var(--gold);"></div>
       <input id="efIdInp" class="inp" placeholder="eFootball User ID (masalan: 123-456-789)" />
       <div id="coinExGrid" class="grid-cases" style="margin-top:8px;"></div>
     </div>
@@ -1548,7 +1827,7 @@ def build_mini_app_html() -> str:
 
   <div id="sec-shop" class="sec">
     <div class="panel" style="margin-bottom:10px;">
-      <h3>🪙 Token sotib olish</h3>
+      <h3>Token sotib olish</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:3px;">Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.</p>
     </div>
     <div class="grid-cases" id="shopGrid"></div>
@@ -1556,45 +1835,37 @@ def build_mini_app_html() -> str:
 </div>
 
 <div class="bottom-nav">
-  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
-  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
-  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
-  <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
-  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
-  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
-</div>
-<div class="bottom-nav">
-  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
-  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
-  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
-  <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
-  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
-  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
-</div>
-
-  <div class="bottom-nav">
-    <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
-    <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
-    <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
-    <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
-    <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
-    <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
-  </div>
-
-<div class="bottom-nav">
-  <button class="b-tab active" data-t="cases" onclick="goTab('cases')"><span class="ico">📦</span>Keyslar</button>
-  <button class="b-tab" data-t="battle" onclick="goTab('battle')"><span class="ico">⚔️</span>Battle</button>
-  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')"><span class="ico">🎁</span>Bonus</button>
-  <button class="b-tab" data-t="coins" onclick="goTab('coins')"><span class="ico">🟡</span>Coins</button>
-  <button class="b-tab" data-t="my" onclick="goTab('my')"><span class="ico">⚽</span>Jamoam</button>
-  <button class="b-tab" data-t="all" onclick="goTab('all')"><span class="ico">🃏</span>Kartalar</button>
+  <button class="b-tab active" data-t="cases" onclick="goTab('cases')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+    Keyslar
+  </button>
+  <button class="b-tab" data-t="battle" onclick="goTab('battle')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+    Battle
+  </button>
+  <button class="b-tab" data-t="bonus" onclick="goTab('bonus')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+    Bonus
+  </button>
+  <button class="b-tab" data-t="coins" onclick="goTab('coins')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2"/><path d="M12 16v2"/></svg>
+    Coins
+  </button>
+  <button class="b-tab" data-t="my" onclick="goTab('my')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Jamoam
+  </button>
+  <button class="b-tab" data-t="all" onclick="goTab('all')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>
+    Kartalar
+  </button>
 </div>
 
 <div class="modal" id="caseModal">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h3 id="mTitle">Case</h3>
-      <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+      <h3 id="mTitle" style="font-size:15px;font-weight:800;">Case</h3>
+      <button onclick="closeModal()" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
     </div>
     <div class="r-box">
       <div class="r-pin"></div>
@@ -1610,6 +1881,9 @@ def build_mini_app_html() -> str:
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
+
+const COIN_SVG = `<span class="coin-ico"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#fde047" stroke-width="1.8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#78350f">P</text></svg></span>`;
+const EF_COIN_SVG = `<span class="coin-ico"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#eab308" stroke="#fef08a" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#422006">C</text></svg></span>`;
 
 let STATE = { cases: [], players: [], packages: [], sponsors: [], live_drops: [], online: 1, bot_username: "packrush_bot", me: { tokens: 0, ref_count: 0, daily_streak: 0, next_day: 1, next_daily_reward: 50, inventory: [] } };
 let activeCase = null;
@@ -1646,7 +1920,7 @@ function playWinSound() {
 
 function toggleSound() {
   soundOn = !soundOn;
-  document.getElementById("sndBtn").textContent = soundOn ? "🔊" : "🔇";
+  document.getElementById("sndBtn").style.opacity = soundOn ? "1" : "0.45";
   if (soundOn) playTone(600, 0.07);
 }
 
@@ -1660,9 +1934,7 @@ function rarClass(r) {
 }
 
 async function api(url, body = null) {
-  const opts = body
-    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
-    : { method: "GET" };
+  const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { method: "GET" };
   const r = await fetch(url, opts);
   return r.json();
 }
@@ -1675,7 +1947,7 @@ async function syncState() {
 
 function render() {
   const me = STATE.me || {};
-  document.getElementById("balVal").textContent = me.tokens || 0;
+  document.getElementById("balVal").textContent = (me.tokens || 0).toLocaleString();
   document.getElementById("onlineNum").textContent = STATE.online || 1;
   document.getElementById("refCnt").textContent = me.ref_count || 0;
   document.getElementById("refLinkInp").value = `https://t.me/${STATE.bot_username}?start=${user.id}`;
@@ -1683,8 +1955,8 @@ function render() {
   const nextDay = me.next_day || 1;
   const nextRew = me.next_daily_reward || 50;
   document.getElementById("bannerSub").textContent = `${nextDay}-kun mukofoti: +${nextRew} Token`;
-  document.getElementById("bannerDailyBtn").textContent = `🎁 +${nextRew} 🪙`;
-  document.getElementById("dailyBtn").textContent = `${nextDay}-kun bonusini olish (+${nextRew} 🪙)`;
+  document.getElementById("bannerDailyBtn").innerHTML = `${COIN_SVG} +${nextRew}`;
+  document.getElementById("dailyBtn").textContent = `${nextDay}-kun bonusini olish (+${nextRew} Token)`;
 
   let stHtml = "";
   for (let d = 1; d <= 7; d++) {
@@ -1696,14 +1968,13 @@ function render() {
   const sps = STATE.sponsors || [];
   document.getElementById("sponsorList").innerHTML = sps.map(s => `
     <div class="panel">
-      <h3>📢 Homiy kanal: ${s.channel}</h3>
+      <h3>Homiy kanal: ${s.channel}</h3>
       <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">Kanalga obuna boʻling va <b>+${s.reward} Token</b> oling!</p>
-      ${s.claimed
-        ? `<button class="btn-green" disabled>✅ Bonus olingan</button>`
-        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button class="btn-main" onclick="openSponsor('${s.channel}')">1. Obuna boʻlish</button>
-            <button class="btn-green" onclick="checkSponsor('${s.channel}')">2. Tekshirish (+${s.reward} 🪙)</button>
-          </div>`}
+      ${s.claimed ? `<button class="btn-green" disabled>Bonus olingan</button>` : `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn-main" onclick="openSponsor('${s.channel}')">1. Obuna boʻlish</button>
+        <button class="btn-green" onclick="checkSponsor('${s.channel}')">2. Tekshirish (+${s.reward})</button>
+      </div>`}
     </div>
   `).join("");
 
@@ -1731,7 +2002,7 @@ function render() {
     return `
       <div class="c-card" onclick="openCase('${c.id}')">
         <div class="c-img-wrap">
-          <div class="ef-mini ${rarClass(top.rarity)}" style="transform:scale(1.06);">
+          <div class="ef-mini ${rarClass(top.rarity)}" style="transform:scale(1.07);">
             <div><div class="ovr">${top.ovr}</div><div class="pos">${top.pos}</div></div>
             ${imgTag(top.img)}
             <div class="bot-info"><div class="pname">${top.name.split('(')[0]}</div></div>
@@ -1740,13 +2011,13 @@ function render() {
         </div>
         <div class="c-name">${c.title}</div>
         <div class="c-desc">${c.sub}</div>
-        <div class="c-price">🪙 ${c.price}</div>
+        <div class="c-price">${COIN_SVG} ${c.price.toLocaleString()}</div>
       </div>
     `;
   }).join("");
 
   document.getElementById("battleSelect").innerHTML = STATE.cases.map(c =>
-    `<option value="${c.id}">${c.emoji} ${c.title} — ${c.price} 🪙</option>`
+    `<option value="${c.id}">${c.title} — ${c.price} Token</option>`
   ).join("");
 
   const inv = me.inventory || [];
@@ -1756,27 +2027,28 @@ function render() {
 
   document.getElementById("allGrid").innerHTML = STATE.players.map(p => cardHTML(p, false)).join("");
 
- const days = me.days_passed || 0;
+  const days = me.days_passed || 0;
   document.getElementById("daysStatus").textContent = days >= 7
-    ? `✅ Sizda ${days} kunlik staj bor — coin chiqarish ochiq!`
-    : `⏳ Coin chiqarish ochilishiga yana ${7 - days} kun qoldi (${days}/7 kun)`;
+    ? `Sizda ${days} kunlik staj bor — coin chiqarish ochiq!`
+    : `Coin chiqarish ochilishiga yana ${7 - days} kun qoldi (${days}/7 kun)`;
 
   document.getElementById("coinExGrid").innerHTML = (STATE.coin_packages || []).map(cp => `
-    <div class="c-card" style="cursor:default;border-color:rgba(250,204,21,0.25);">
-      <div style="font-size:18px;margin-bottom:4px;">🟡</div>
+    <div class="c-card" style="cursor:default;border-color:rgba(251,191,36,0.22);">
+      <div style="margin-bottom:5px;">${EF_COIN_SVG}</div>
       <div class="c-name">${cp.coins} Coins</div>
-      <div class="c-desc">🪙 ${cp.tokens_required.toLocaleString()} Token</div>
+      <div class="c-desc" style="display:flex;align-items:center;justify-content:center;gap:4px;">${COIN_SVG} ${cp.tokens_required.toLocaleString()}</div>
       <button class="banner-btn" style="width:100%;" onclick="exchangeCoin('${cp.id}')">Almashtirish</button>
     </div>
   `).join("");
+
   document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
     <div class="c-card" style="cursor:default;">
-      <div style="font-size:10px;font-weight:900;color:var(--gold);margin-bottom:4px;">${pkg.tag}</div>
-      <div class="c-name">🪙 ${pkg.tokens.toLocaleString()} Token</div>
-      <div class="c-desc">${pkg.price_uzs} / ⭐ ${pkg.stars} Stars</div>
+      <div style="font-size:10px;font-weight:800;color:var(--gold);margin-bottom:4px;letter-spacing:0.6px;">${pkg.tag}</div>
+      <div class="c-name" style="display:flex;align-items:center;gap:5px;">${COIN_SVG} ${pkg.tokens.toLocaleString()}</div>
+      <div class="c-desc">${pkg.price_uzs} · ${pkg.stars} Stars</div>
       <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
         <button class="btn-main" style="padding:7px;font-size:11px;" onclick="buyStars('${pkg.id}')">⭐ ${pkg.stars} Stars</button>
-        <button class="btn-green" style="padding:7px;font-size:11px;" onclick="buyCard('${pkg.id}')">💳 Karta orqali</button>
+        <button class="btn-green" style="padding:7px;font-size:11px;" onclick="buyCard('${pkg.id}')">Karta orqali</button>
       </div>
     </div>
   `).join("");
@@ -1796,8 +2068,8 @@ function cardHTML(p, sellable) {
       <div class="ef-footer">
         <div class="ef-name">${p.name}</div>
         ${sellable
-          ? `<button class="btn-sell" onclick="sellCard(${p.inv_id})">Sotish (+${p.value} 🪙)</button>`
-          : `<div style="font-size:11px;color:var(--gold);font-weight:900;">🪙 ${p.value}</div>`}
+          ? `<button class="btn-sell" onclick="sellCard(${p.inv_id})">Sotish (+${p.value} ${COIN_SVG})</button>`
+          : `<div style="font-size:11px;color:var(--gold);font-weight:800;display:flex;align-items:center;justify-content:center;gap:4px;">${COIN_SVG} ${p.value}</div>`}
       </div>
     </div>
   `;
@@ -1815,9 +2087,9 @@ function openCase(cid) {
   activeCase = STATE.cases.find(x => x.id === cid);
   if (!activeCase) return;
   isSpinning = false;
-  document.getElementById("mTitle").textContent = `${activeCase.emoji} ${activeCase.title}`;
+  document.getElementById("mTitle").textContent = activeCase.title;
   document.getElementById("winOut").innerHTML = "";
-  document.getElementById("spinBtn").textContent = `Ochish (🪙 ${activeCase.price})`;
+  document.getElementById("spinBtn").innerHTML = `Ochish (${COIN_SVG} ${activeCase.price.toLocaleString()})`;
   document.getElementById("spinBtn").disabled = false;
 
   const strip = document.getElementById("rStrip");
@@ -1828,8 +2100,8 @@ function openCase(cid) {
   strip.innerHTML = list.map(p => `
     <div class="r-cell ${rarClass(p.rarity)}">
       ${imgTag(p.img)}
-      <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
-      <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
+      <div style="font-size:10px;font-weight:800;">${p.ovr} ${p.pos}</div>
+      <div style="font-size:9px;font-weight:700;">${p.name.split('(')[0]}</div>
     </div>
   `).join("");
 
@@ -1863,7 +2135,6 @@ async function spinCase() {
     const strip = document.getElementById("rStrip");
     strip.style.transition = "none";
     strip.style.transform = "translate3d(0,0,0)";
-
     const winIdx = 22;
     const list = [];
     for (let i = 0; i < 28; i++) {
@@ -1872,8 +2143,8 @@ async function spinCase() {
     strip.innerHTML = list.map(p => `
       <div class="r-cell ${rarClass(p.rarity)}">
         ${imgTag(p.img)}
-        <div style="font-size:10px;font-weight:900;">${p.ovr} ${p.pos}</div>
-        <div style="font-size:9px;font-weight:800;">${p.name.split('(')[0]}</div>
+        <div style="font-size:10px;font-weight:800;">${p.ovr} ${p.pos}</div>
+        <div style="font-size:9px;font-weight:700;">${p.name.split('(')[0]}</div>
       </div>
     `).join("");
 
@@ -1895,9 +2166,9 @@ async function spinCase() {
       clearInterval(tickTimer);
       playWinSound();
       document.getElementById("winOut").innerHTML = `
-        <div style="padding:10px;border-radius:12px;background:#161b28;border:1px solid ${won.color}">
+        <div style="padding:11px;border-radius:14px;background:#161b28;border:1px solid ${won.color}">
           <div style="font-size:11px;color:var(--muted);">Tabriklaymiz! Sizga tushdi:</div>
-          <div style="font-size:15px;font-weight:900;color:${won.color}">${won.name} (${won.ovr}) — +${won.value} 🪙</div>
+          <div style="font-size:15px;font-weight:800;color:${won.color};margin-top:2px;">${won.name} (${won.ovr}) — +${won.value} Token</div>
         </div>
       `;
       btn.disabled = false;
@@ -1910,6 +2181,7 @@ async function spinCase() {
     isSpinning = false;
   }
 }
+
 async function sellCard(id) {
   playTone(700, 0.07, "triangle", 0.08);
   const res = await api("/api/sell", { user_id: user.id, inv_id: id });
@@ -1929,12 +2201,12 @@ function copyRef() {
   inp.select();
   navigator.clipboard?.writeText(inp.value);
   playTone(650, 0.06);
-  alert("✅ Referal havola nusxalandi!");
+  alert("Referal havola nusxalandi!");
 }
 
 function shareRef() {
   const link = document.getElementById("refLinkInp").value;
-  const text = encodeURIComponent("⚽ PackRush — eFootball Arena! Afsonaviy kartalar va keyslar oching:");
+  const text = encodeURIComponent("PackRush — eFootball Arena! Afsonaviy kartalar va keyslar oching:");
   const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
   if (tg) tg.openTelegramLink(url);
   else window.open(url, "_blank");
@@ -1967,13 +2239,14 @@ async function startBattle() {
   const cid = document.getElementById("battleSelect").value;
   const res = await api("/api/battle", { user_id: user.id, case_id: cid });
   if (res.error) return alert(res.error);
-  if (res.won) playWinSound(); else playTone(220, 0.2, "sawtooth", 0.08);
+  if (res.won) playWinSound();
+  else playTone(220, 0.2, "sawtooth", 0.08);
   document.getElementById("battleOut").innerHTML = `
-    <div style="padding:12px;border-radius:12px;background:#0b0d14;border:1px solid var(--border)">
-      <div><b>Siz:</b> ${res.user_player.name} (🪙 ${res.user_player.value})</div>
-      <div><b>Bot:</b> ${res.bot_player.name} (🪙 ${res.bot_player.value})</div>
-      <div style="margin-top:8px;font-weight:900;color:${res.won ? '#22c55e' : '#ef4444'}">
-        ${res.won ? '🏆 GʻALABA! Ikkala karta ham sizniki!' : '❌ Yutqazdingiz!'}
+    <div style="padding:13px;border-radius:14px;background:#0b0d14;border:1px solid var(--border)">
+      <div><b>Siz:</b> ${res.user_player.name} (${res.user_player.value} Token)</div>
+      <div style="margin-top:3px;"><b>Bot:</b> ${res.bot_player.name} (${res.bot_player.value} Token)</div>
+      <div style="margin-top:9px;font-weight:800;color:${res.won ? '#22c55e' : '#ef4444'}">
+        ${res.won ? 'GʻALABA! Ikkala karta ham sizniki!' : 'Yutqazdingiz!'}
       </div>
     </div>
   `;
@@ -1995,7 +2268,7 @@ function buyCard(pid) {
 async function exchangeCoin(pkgId) {
   const efId = document.getElementById("efIdInp").value.trim();
   if (!efId || efId.length < 6) {
-    return alert("⚠️ Avval eFootball User ID raqamingizni kiriting!");
+    return alert("Avval eFootball User ID raqamingizni kiriting!");
   }
   const res = await api("/api/exchange-coins", {
     user_id: user.id,
@@ -2004,12 +2277,13 @@ async function exchangeCoin(pkgId) {
   });
   if (res.ok) {
     playWinSound();
-    alert("✅ " + res.message);
+    alert(res.message);
     await syncState();
   } else {
-    alert("❌ " + (res.error || "Xatolik yuz berdi"));
+    alert(res.error || "Xatolik yuz berdi");
   }
 }
+
 syncState();
 setInterval(syncState, 8000);
 </script>
