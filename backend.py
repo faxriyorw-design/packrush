@@ -840,6 +840,10 @@ class BattleReq(BaseModel):
 
 
 class InvoiceReq(BaseModel):
+    class ExchangeCoinReq(BaseModel):
+    user_id: int
+    package_id: str
+    efootball_id: str
     user_id: int
     package_id: str
 
@@ -1158,7 +1162,81 @@ async def api_invoice(req: InvoiceReq):
         prices=[types.LabeledPrice(label=f"{pkg['tokens']} Token", amount=pkg["stars"])],
     )
     return {"invoice_link": link}
+@app.post("/api/exchange-coins")
+async def api_exchange_coins(req: ExchangeCoinReq):
+    pkg = next((x for x in COIN_PACKAGES if x["id"] == req.package_id), None)
+    if not pkg:
+        return {"error": "Coin paketi topilmadi"}
+    ef_id = (req.efootball_id or "").strip()
+    if len(ef_id) < 6:
+        return {"error": "eFootball User ID raqamingizni toʻgʻri kiriting!"}
+    u = await get_or_create_user(req.user_id)
+    now = int(time.time())
+    days_passed = int((now - int(u["created_at"].timestamp())) // 86400) if u.get("created_at") else 0
+    if days_passed < 7:
+        return {"error": f"Coin almashtirish uchun kamida 7 kunlik staj kerak (sizda: {days_passed}/7 kun)."}
+    req_tokens = pkg["tokens_required"]
+    if (u.get("tokens") or 0) < req_tokens:
+        return {"error": f"Token yetarli emas! Kerak: {req_tokens:,} Token."}
 
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2",
+                req_tokens, req.user_id
+            )
+
+    if ADMIN_ID and BOT_TOKEN:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="✅ Coin tushirildi", callback_data=f"ok_coin:{req.user_id}:{pkg['coins']}"),
+            InlineKeyboardButton(text="❌ Qaytarish", callback_data=f"rej_coin:{req.user_id}:{req_tokens}"),
+        ]])
+        try:
+            await bot.send_message(
+                ADMIN_ID,
+                f"🪙 <b>Yangi eFootball Coin soʻrovi!</b>\n\n"
+                f"👤 User: {u.get('first_name', 'Manager')} (<code>{req.user_id}</code>)\n"
+                f"🎮 eFootball ID: <code>{ef_id}</code>\n"
+                f"💎 Paket: <b>{pkg['title']}</b>\n"
+                f"🔥 Yechildi: <b>{req_tokens:,} Token</b>",
+                parse_mode="HTML",
+                reply_markup=kb
+            )
+        except Exception:
+            pass
+
+    return {"ok": True, "message": f"✅ {pkg['title']} uchun soʻrov yuborildi! Tez orada hisobingizga tushiriladi."}
+
+
+@dp.callback_query(F.data.startswith("ok_coin:"))
+async def approve_coin_exchange(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    _, uid_str, coins_str = call.data.split(":")
+    uid, coins = int(uid_str), int(coins_str)
+    await call.message.edit_text(call.message.text + "\n\n✅ <b>COIN TUSHIRILDI!</b>", parse_mode="HTML")
+    try:
+        await bot.send_message(uid, f"🎉 Tabriklaymiz! Hisobingizga <b>{coins} eFootball Coins</b> muvaffaqiyatli oʻtkazildi!", parse_mode="HTML")
+    except Exception:
+        pass
+    await call.answer("Tasdiqlandi!")
+
+
+@dp.callback_query(F.data.startswith("rej_coin:"))
+async def reject_coin_exchange(call: CallbackQuery):
+    if not is_admin(call.from_user.id):
+        return
+    _, uid_str, tok_str = call.data.split(":")
+    uid, tok = int(uid_str), int(tok_str)
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2", tok, uid)
+    await call.message.edit_text(call.message.text + "\n\n❌ <b>BEKOR QILINDI (Token qaytarildi)</b>", parse_mode="HTML")
+    try:
+        await bot.send_message(uid, f"❌ eFootball Coin soʻrovingiz bekor qilindi va <b>{tok:,} Token</b> hisobingizga qaytarildi.", parse_mode="HTML")
+    except Exception:
+        pass
+    await call.answer("Token qaytarildi")
 
 @app.get("/app", response_class=HTMLResponse)
 async def serve_app():
