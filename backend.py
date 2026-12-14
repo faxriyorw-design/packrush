@@ -440,12 +440,14 @@ async def cmd_start(message: types.Message, command: CommandObject):
     args = (command.args or "").strip()
     if args.isdigit():
         ref_id = int(args)
+
     u = await get_or_create_user(
         message.from_user.id,
         message.from_user.username or "",
         message.from_user.first_name or "Manager",
         ref_id=ref_id,
     )
+
     try:
         from aiogram.types import MenuButtonWebApp
         await bot.set_chat_menu_button(
@@ -454,13 +456,14 @@ async def cmd_start(message: types.Message, command: CommandObject):
         )
     except Exception:
         pass
+
     if args.startswith("pay_"):
         pid = args.replace("pay_", "")
         pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pid), None)
         if pkg:
-            kb = InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text="✅ To'lov qildim (Chek yuborish)", callback_data=f"paid:{pid}")]]
-            )
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="✅ To'lov qildim (Chek yuborish)", callback_data=f"paid:{pid}")]
+            ])
             await message.answer(
                 f"💳 <b>Karta orqali toʻlov:</b>\n\n"
                 f"📦 Paket: <b>{pkg['tokens']:,} Token</b>\n"
@@ -473,10 +476,17 @@ async def cmd_start(message: types.Message, command: CommandObject):
             )
             return
 
-   inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+    inline_kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="⚽ PackRush o'yinini ochish", web_app=WebAppInfo(url=f"{WEBAPP_URL}?uid={message.from_user.id}"))]
     ])
     await message.answer(
+        f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
+        f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
+        f"🎁 9 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
+        parse_mode="HTML",
+        reply_markup=inline_kb,
+    )
+    await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
         f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
         f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
         f"🎁 9 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
