@@ -445,7 +445,14 @@ async def cmd_start(message: types.Message, command: CommandObject):
         message.from_user.username or "",
         message.from_user.first_name or "Manager",
         ref_id=ref_id,
-    )
+    )try:
+        from aiogram.types import MenuButtonWebApp
+        await bot.set_chat_menu_button(
+            chat_id=message.from_user.id,
+            menu_button=MenuButtonWebApp(text="PackRush", web_app=WebAppInfo(url=f"{WEBAPP_URL}?uid={message.from_user.id}"))
+        )
+    except Exception:
+        pass
     if args.startswith("pay_"):
         pid = args.replace("pay_", "")
         pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pid), None)
@@ -465,9 +472,9 @@ async def cmd_start(message: types.Message, command: CommandObject):
             )
             return
 
-    inline_kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="⚽ PackRush o'yinini ochish", web_app=WebAppInfo(url=WEBAPP_URL))]]
-    )
+   inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⚽ PackRush o'yinini ochish", web_app=WebAppInfo(url=f"{WEBAPP_URL}?uid={message.from_user.id}"))]
+    ])
     await message.answer(
         f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
         f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
@@ -2015,10 +2022,14 @@ def build_mini_app_html() -> str:
 </div>
 
 <script>
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
 const urlParams = new URLSearchParams(window.location.search);
-const tgUser = tg?.initDataUnsafe?.user;
+let tgUser = tg?.initDataUnsafe?.user;
+if (!tgUser?.id && tg?.initData) {
+  try {
+    const rawUser = new URLSearchParams(tg.initData).get("user");
+    if (rawUser) tgUser = JSON.parse(rawUser);
+  } catch (e) {}
+}
 const fallbackUid = Number(urlParams.get("uid") || 0);
 const user = tgUser?.id
   ? tgUser
