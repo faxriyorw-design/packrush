@@ -488,7 +488,6 @@ async def cmd_start(message: types.Message, command: CommandObject):
         reply_markup=inline_kb,
     )
     await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
-    await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
 
 
 @dp.message(F.text == "📊 Foydalanuvchilar soni")
