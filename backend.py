@@ -344,7 +344,7 @@ def is_admin(user_id: int) -> bool:
 
 
 def get_reply_kb(user_id: int):
-    rows = [[KeyboardButton(text="⚽ O'yinni ochish (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL), style="primary")]]
+    rows = [[KeyboardButton(text="⚽ O'yinni ochish (Mini App)", web_app=WebAppInfo(url=f"{WEBAPP_URL}?uid={user_id}"), style="primary")]]
     if is_admin(user_id):
         rows.append([KeyboardButton(text="📊 Foydalanuvchilar soni", style="success"), KeyboardButton(text="📢 Habar")])
         rows.append([KeyboardButton(text="🎟 Promokod"), KeyboardButton(text="📢 Homiy kanal")])
@@ -2017,8 +2017,12 @@ def build_mini_app_html() -> str:
 <script>
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
-const user = tg?.initDataUnsafe?.user || { id: 123456789, first_name: "Manager", username: "manager" };
-
+const urlParams = new URLSearchParams(window.location.search);
+const tgUser = tg?.initDataUnsafe?.user;
+const fallbackUid = Number(urlParams.get("uid") || 0);
+const user = tgUser?.id
+  ? tgUser
+  : (fallbackUid ? { id: fallbackUid, first_name: "Manager", username: "" } : null);
 const COIN_SVG = `<span class="coin-ico"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#fde047" stroke-width="1.8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#78350f">P</text></svg></span>`;
 const EF_COIN_SVG = `<span class="coin-ico"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#eab308" stroke="#fef08a" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#422006">C</text></svg></span>`;
 
@@ -2076,7 +2080,12 @@ async function api(url, body = null) {
   return r.json();
 }
 
-async function syncState() {
+async function syncState() {if (!user || !user.id || user.id === 123456789) {
+    document.body.innerHTML = `<div style="display:flex;height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:#0a0b0e;font-family:sans-serif;">
+      <div><h2>⚠️ Telegram orqali kiring</h2><p style="color:#9ca3af;margin-top:8px;">Iltimos, oʻyinni faqat @packrush_bot ichidagi tugma orqali oching.</p></div>
+    </div>`;
+    return;
+  }
   try {
     const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
     if (data && !data.error) {
