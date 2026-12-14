@@ -326,7 +326,7 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
             )
             if valid_ref:
                 await conn.execute(
-                    "UPDATE users SET tokens = COALESCE(tokens, 500) + 100, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1",
+                    "UPDATE users SET tokens = COALESCE(tokens, 500) + 500, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1",
                     valid_ref,
                 )
         data = dict(row)
@@ -1935,7 +1935,7 @@ def build_mini_app_html() -> str:
     <div id="sponsorList"></div>
 
     <div class="panel">
-      <h3>Doʻstlarni taklif qilish (+100 Token)</h3>
+      <h3>Doʻstlarni taklif qilish (+500 Token)</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:4px;">
         Har bir taklif qilingan doʻst uchun <b>+100 Token</b> oling! Takliflar soni: <b id="refCnt">0</b>
       </p>
