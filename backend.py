@@ -445,7 +445,8 @@ async def cmd_start(message: types.Message, command: CommandObject):
         message.from_user.username or "",
         message.from_user.first_name or "Manager",
         ref_id=ref_id,
-    )try:
+    )
+    try:
         from aiogram.types import MenuButtonWebApp
         await bot.set_chat_menu_button(
             chat_id=message.from_user.id,
