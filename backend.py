@@ -486,7 +486,6 @@ async def cmd_start(message: types.Message, command: CommandObject):
         parse_mode="HTML",
         reply_markup=inline_kb,
     )
-    await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
         f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
         f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
         f"🎁 9 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
