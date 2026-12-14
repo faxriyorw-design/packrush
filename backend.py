@@ -2026,6 +2026,8 @@ def build_mini_app_html() -> str:
 </div>
 
 <script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
 const urlParams = new URLSearchParams(window.location.search);
 let tgUser = tg?.initDataUnsafe?.user;
 if (!tgUser?.id && tg?.initData) {
