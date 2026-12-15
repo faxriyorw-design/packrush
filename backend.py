@@ -336,7 +336,7 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
         return default_user
     async with db_pool.acquire() as conn:
         row = await conn.fetchrow("SELECT * FROM users WHERE user_id = $1", user_id)
-        if not row:
+       if not row:
             valid_ref = ref_id if (ref_id and ref_id != user_id) else None
             row = await conn.fetchrow(
                 """
@@ -349,7 +349,7 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
                 first_name or "Manager",
                 valid_ref,
             )
-        if valid_ref:
+            if valid_ref:
                 ref_row = await conn.fetchrow(
                     "UPDATE users SET tokens = COALESCE(tokens, 500) + 500, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1 RETURNING tokens, ref_count",
                     valid_ref,
