@@ -179,25 +179,17 @@ TOKEN_PACKAGES = [
     {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
-    # Epic RMF (1500) va Epic CF (1600):
-    # Pak narxidan qimmat birorta ham karta tushmaydi (faqat <= 1500/1600 lik kartalar chiqadi)
-    if cid in ("c08", "c09"):
-        if card_value > case_price:
-            return 0
-        return 1000
-
-    # Qolgan barcha paklar (c01 - c07)
     ratio = card_value / max(case_price, 1)
     if ratio >= 2.0:
-        return 1
+        return 12
     elif ratio >= 1.5:
-        return 5
+        return 48
     elif ratio >= 1.15:
-        return 30
+        return 170
     elif ratio >= 0.85:
-        return 200
+        return 250
     else:
-        return 764
+        return 520
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
