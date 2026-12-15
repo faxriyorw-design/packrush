@@ -1172,22 +1172,32 @@ async def api_battle(req: BattleReq):
     u = await get_or_create_user(req.user_id)
     if u["tokens"] < case_obj["price"]:
         return {"error": "Token yetarli emas!"}
-    import random  # faylning yuqorisida bo'lmasa qo'shing
     user_p = pick_card(case_obj)
     bot_p = pick_card(case_obj)
     won = random.random() < 0.18  # har ~5-6 o'yinda o'rtacha 1 marta yutish
-                        """,
-                        req.user_id,
-                        card["id"],
-                        card["name"],
-                        card["ovr"],
-                        card["pos"],
-                        card["rarity"],
-                        card["value"],
-                        card["color"],
-                    )
+    prize_card = bot_p if won else user_p
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2",
+                case_obj["price"],
+                req.user_id,
+            )
+            await conn.execute(
+                """
+                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                """,
+                req.user_id,
+                prize_card["id"],
+                prize_card["name"],
+                prize_card["ovr"],
+                prize_card["pos"],
+                prize_card["rarity"],
+                prize_card["value"],
+                prize_card["color"],
+            )
     return {"user_player": user_p, "bot_player": bot_p, "won": won}
-
 
 @app.post("/api/invoice")
 async def api_invoice(req: InvoiceReq):
