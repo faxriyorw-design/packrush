@@ -2067,7 +2067,10 @@ def build_mini_app_html() -> str:
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
 const urlParams = new URLSearchParams(window.location.search);
 let tgUser = tg?.initDataUnsafe?.user;
 if (!tgUser?.id && tg?.initData) {
@@ -2076,10 +2079,10 @@ if (!tgUser?.id && tg?.initData) {
     if (rawUser) tgUser = JSON.parse(rawUser);
   } catch (e) {}
 }
-const fallbackUid = Number(urlParams.get("uid") || 0);
+const rawUid = Number(urlParams.get("uid") || urlParams.get("user_id") || 0);
 const user = tgUser?.id
   ? tgUser
-  : (fallbackUid ? { id: fallbackUid, first_name: "Manager", username: "" } : null);
+  : (rawUid > 0 ? { id: rawUid, first_name: "Manager", username: "" } : null);
 const COIN_SVG = `<span class="coin-ico"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f59e0b" stroke="#fde047" stroke-width="1.8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#78350f">P</text></svg></span>`;
 const EF_COIN_SVG = `<span class="coin-ico"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#eab308" stroke="#fef08a" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#422006">C</text></svg></span>`;
 
