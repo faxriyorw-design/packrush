@@ -316,11 +316,24 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
                 first_name or "Manager",
                 valid_ref,
             )
-            if valid_ref:
-                await conn.execute(
-                    "UPDATE users SET tokens = COALESCE(tokens, 500) + 500, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1",
-                    valid_ref,
-                )
+          if valid_ref:
+            ref_row = await conn.fetchrow(
+                "UPDATE users SET tokens = COALESCE(tokens, 500) + 500, ref_count = COALESCE(ref_count, 0) + 1 WHERE user_id = $1 RETURNING tokens, ref_count",
+                valid_ref,
+            )
+            if ref_row and BOT_TOKEN:
+                inviter_label = f"@{username}" if username else (first_name or "Doʻstingiz")
+                try:
+                    await bot.send_message(
+                        valid_ref,
+                        f"🎉 <b>Yangi referal!</b>\n\n"
+                        f"👤 <b>{inviter_label}</b> sizning havolangiz orqali botga qoʻshildi!\n"
+                        f"🪙 Mukofot: <b>+500 Token</b>\n"
+                        f"💳 Yangi balans: <b>{ref_row['tokens']:,} Token</b> (Jami takliflar: {ref_row['ref_count']} ta)",
+                        parse_mode="HTML",
+                    )
+                except Exception:
+                    pass
         data = dict(row)
         if data.get("tokens") is None:
             data["tokens"] = data.get("coins") or 500
