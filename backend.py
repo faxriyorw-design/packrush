@@ -1395,7 +1395,7 @@ def build_mini_app_html() -> str:
     100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
   }
   .live-marquee { overflow: hidden; width: 100%; position: relative; }
-  .live-track { display: flex; gap: 8px; width: max-content; animation: marqueeScroll 38s linear infinite; }
+  .live-track { display: flex; gap: 8px; width: max-content; animation: marqueeScroll 150s linear infinite; }
   @keyframes marqueeScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
   .ef-mini {
