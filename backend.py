@@ -152,10 +152,10 @@ ALL_PLAYERS = [
     {"id": "p96", "name": "Kubo Takefusa", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1400, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_88039581932552_l%20(1).png"},
     {"id": "p97", "name": "David Beckham (England '06)", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1100, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_88032065752497_l%20(1).png"},
 
-    # c10: El Clasico Legends Pack (1500 token keys)
-    {"id": "p98", "name": "Johan Cruyff", "ovr": 88, "pos": "CF", "rarity": "Big Time", "value": 3400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88039581945323_l.png"},
-    {"id": "p99", "name": "Gareth Bale", "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 3250, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_88047366549630_l.png"},
-   {"id": "p100", "name": "Kaka",               "ovr": 88, "pos": "AMF", "rarity": "Epic",     "value": 3100, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_6_88045755829934_l.png"},
+   # c10: El Clasico Legends Pack (2000 token keys)
+    {"id": "p98",  "name": "Johan Cruyff",       "ovr": 88, "pos": "CF",  "rarity": "Big Time", "value": 3400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88039581945323_l.png"},
+    {"id": "p99",  "name": "Gareth Bale",        "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 3250, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_88041460894376_l.png"},
+    {"id": "p100", "name": "Kaka",               "ovr": 88, "pos": "AMF", "rarity": "Epic",     "value": 3100, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_6_88045755829934_l.png"},
     {"id": "p101", "name": "Raphael Varane",     "ovr": 88, "pos": "CB",  "rarity": "Epic",     "value": 2950, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_7_88045755869252_l.png"},
     {"id": "p102", "name": "Luis Figo",          "ovr": 88, "pos": "RWF", "rarity": "Epic",     "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_8_88046292831669_l.png"},
     {"id": "p103", "name": "Lamine Yamal",       "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 2700, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_14_88035555440962_l.png"},
@@ -168,9 +168,9 @@ ALL_PLAYERS = [
     {"id": "p110", "name": "David Beckham",      "ovr": 87, "pos": "CMF", "rarity": "Epic",     "value": 1700, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_12_88035555413425_l.png"},
     {"id": "p111", "name": "Edgar Davids",       "ovr": 87, "pos": "DMF", "rarity": "Epic",     "value": 1600, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_7_88033407796123_l.png"},
     {"id": "p112", "name": "Lilian Thuram",      "ovr": 87, "pos": "CB",  "rarity": "Epic",     "value": 1520, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_17_88036360723168_l.png"},
-    {"id": "p113", "name": "Pepe",               "ovr": 87, "pos": "CB",  "rarity": "Epic",     "value": 1450, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_19_88039581948642_l.png"},
-    {"id": "p114", "name": "Marcelo",            "ovr": 87, "pos": "LB",  "rarity": "Epic",     "value": 1380, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_22_88045755835309_l.png"},
-    {"id": "p115", "name": "Fabio Cannavaro",    "ovr": 87, "pos": "CB",  "rarity": "Epic",     "value": 1320, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_25_88033407933157_l.png"},
+    {"id": "p113", "name": "Pepe",               "ovr": 87, "pos": "CB",  "rarity": "Epic",     "value": 1450, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_22_88045755835309_l.png"},
+    {"id": "p114", "name": "Marcelo",            "ovr": 87, "pos": "LB",  "rarity": "Epic",     "value": 1380, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_23_88045755861084_l.png"},
+    {"id": "p115", "name": "Fabio Cannavaro",    "ovr": 87, "pos": "CB",  "rarity": "Epic",     "value": 1320, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_25_88033407933157_l.png"},
     {"id": "p116", "name": "Romario",            "ovr": 85, "pos": "CF",  "rarity": "Epic",     "value": 1250, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_88032065752527_l.png"},
     {"id": "p117", "name": "Claude Makelele",    "ovr": 85, "pos": "DMF", "rarity": "Epic",     "value": 1180, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_88032065755874_l.png"},
     {"id": "p118", "name": "Hristo Stoichkov",   "ovr": 85, "pos": "CF",  "rarity": "Epic",     "value": 1120, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_88033139362093_l.png"},
