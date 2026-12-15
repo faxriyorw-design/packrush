@@ -151,6 +151,38 @@ ALL_PLAYERS = [
     {"id": "p95", "name": "David Beckham (Classic)", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1600, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_13_88033139494321_l%20(1).png"},
     {"id": "p96", "name": "Kubo Takefusa", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1400, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_10_88039581932552_l%20(1).png"},
     {"id": "p97", "name": "David Beckham (England '06)", "ovr": 85, "pos": "RMF", "rarity": "Epic", "value": 1100, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_12_88032065752497_l%20(1).png"},
+
+    # c10: El Clasico Legends Pack (1500 token keys)
+    {"id": "p98", "name": "Johan Cruyff", "ovr": 88, "pos": "CF", "rarity": "Big Time", "value": 3400, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_3_88039581945323_l.png"},
+    {"id": "p99", "name": "Gareth Bale", "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 3250, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_4_88047366549630_l.png"},
+    {"id": "p100", "name": "Kaka", "ovr": 88, "pos": "AMF", "rarity": "Epic", "value": 3100, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_5_88039581932552_l.png"},
+    {"id": "p101", "name": "Raphael Varane", "ovr": 88, "pos": "CB", "rarity": "Epic", "value": 2950, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_6_88041460894376_l.png"},
+    {"id": "p102", "name": "Luis Figo", "ovr": 88, "pos": "RWF", "rarity": "Epic", "value": 2800, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_15_88036360719797_l.png"},
+    {"id": "p103", "name": "Lamine Yamal", "ovr": 88, "pos": "RWF", "rarity": "Big Time", "value": 2700, "color": "#f59e0b", "img": f"{IMG_BASE}/imgi_9_88047366601026_l.png"},
+    {"id": "p104", "name": "Ronaldinho Gaucho", "ovr": 87, "pos": "LWF", "rarity": "Epic", "value": 2500, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_13_88033139494321_l.png"},
+    {"id": "p105", "name": "Samuel Eto'o", "ovr": 87, "pos": "CF", "rarity": "Epic", "value": 2350, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_6_88044145248321_l.png"},
+    {"id": "p106", "name": "Roberto Carlos", "ovr": 87, "pos": "LB", "rarity": "Epic", "value": 2200, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_11_88046292831665_l.png"},
+    {"id": "p107", "name": "Andres Iniesta", "ovr": 87, "pos": "CMF", "rarity": "Epic", "value": 2050, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_12_88045755827099_l.png"},
+    {"id": "p108", "name": "Xavi", "ovr": 87, "pos": "CMF", "rarity": "Epic", "value": 1900, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_14_88036360589289_l.png"},
+    {"id": "p109", "name": "Iker Casillas", "ovr": 87, "pos": "GK", "rarity": "Epic", "value": 1800, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_16_88036360719824_l.png"},
+    {"id": "p110", "name": "David Beckham", "ovr": 87, "pos": "CMF", "rarity": "Epic", "value": 1700, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_17_88036360723168_l.png"},
+    {"id": "p111", "name": "Edgar Davids", "ovr": 87, "pos": "DMF", "rarity": "Epic", "value": 1600, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_18_88039581945292_l.png"},
+    {"id": "p112", "name": "Lilian Thuram", "ovr": 87, "pos": "CB", "rarity": "Epic", "value": 1520, "color": "#a855f7", "img": f"{IMG_BASE}/imgi_19_88039581948642_l.png"},
+    {"id": "p113", "name": "Pepe", "ovr": 87, "pos": "CB", "rarity": "Epic", "value": 1450, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_20_88040387117922_l.png"},
+    {"id": "p114", "name": "Marcelo", "ovr": 87, "pos": "LB", "rarity": "Epic", "value": 1380, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_21_88040387118554_l.png"},
+    {"id": "p115", "name": "Fabio Cannavaro", "ovr": 87, "pos": "CB", "rarity": "Epic", "value": 1320, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_22_88045755835309_l.png"},
+    {"id": "p116", "name": "Romario", "ovr": 85, "pos": "CF", "rarity": "Epic", "value": 1250, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_22_88039850246968_l.png"},
+    {"id": "p117", "name": "Claude Makelele", "ovr": 85, "pos": "DMF", "rarity": "Epic", "value": 1180, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_23_88039850287270_l.png"},
+    {"id": "p118", "name": "Hristo Stoichkov", "ovr": 85, "pos": "CF", "rarity": "Epic", "value": 1120, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_24_88040387180670_l.png"},
+    {"id": "p119", "name": "Jordi Alba", "ovr": 85, "pos": "LB", "rarity": "Epic", "value": 1060, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_25_88033407933157_l.png"},
+    {"id": "p120", "name": "Michael Owen", "ovr": 85, "pos": "CF", "rarity": "Epic", "value": 1000, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_25_88040387251675_l.png"},
+    {"id": "p121", "name": "David Villa", "ovr": 85, "pos": "CF", "rarity": "Epic", "value": 950, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_26_88046292831707_l.png"},
+    {"id": "p122", "name": "Raul", "ovr": 85, "pos": "AMF", "rarity": "Epic", "value": 900, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_26_88046829575511_l.png"},
+    {"id": "p123", "name": "Xabi Alonso", "ovr": 85, "pos": "DMF", "rarity": "Epic", "value": 860, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_3_88032065752527_l.png"},
+    {"id": "p124", "name": "Gerard Pique", "ovr": 85, "pos": "CB", "rarity": "Epic", "value": 820, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_4_88032065755874_l.png"},
+    {"id": "p125", "name": "Pep Guardiola", "ovr": 85, "pos": "DMF", "rarity": "Epic", "value": 780, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_5_88033139362093_l.png"},
+    {"id": "p126", "name": "Thiago Alcantara", "ovr": 85, "pos": "CMF", "rarity": "Epic", "value": 740, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_6_88033139494363_l.png"},
+    {"id": "p127", "name": "Lionel Messi", "ovr": 85, "pos": "SS", "rarity": "Epic", "value": 700, "color": "#38bdf8", "img": f"{IMG_BASE}/imgi_7_88033407796123_l.png"},
 ]
 
 RAW_CASES = [
@@ -163,6 +195,7 @@ RAW_CASES = [
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
 ("c09", "Epic Right Midfielders", "RMF Legends Pack", 1500, "⚡", ["p97", "p96", "p95", "p94", "p93", "p92", "p91", "p90", "p89", "p88"]),
     ("c08", "Epic Strikers (CF)", "CF Legends Pack", 1600, "🔥", ["p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78"]),
+("c10", "El Clasico Legends", "Barca vs Madrid Pack", 1500, "👑", ["p127", "p126", "p125", "p124", "p123", "p122", "p121", "p120", "p119", "p118", "p117", "p116", "p115", "p114", "p113", "p112", "p111", "p110", "p109", "p108", "p107", "p106", "p105", "p104", "p103", "p102", "p101", "p100", "p99", "p98"]),
 ]
 COIN_PACKAGES = [
     {"id": "coin_525", "coins": 525, "tokens_required": 85000, "title": "525 eFootball Coins"},
