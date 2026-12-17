@@ -1948,9 +1948,18 @@ def build_mini_app_html() -> str:
   .r-cell img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; margin-bottom: 4px; }
   .sec { display: none; }
   .sec.active { display: block; }
+  #rarity-flash { position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0; }
+.flash-epic { background: radial-gradient(circle, rgba(255, 215, 0, 0.95) 0%, rgba(255, 140, 0, 0.45) 55%, transparent 100%); animation: screenFlash 0.9s ease-out forwards; }
+.flash-bigtime { background: radial-gradient(circle, rgba(217, 70, 239, 0.95) 0%, rgba(124, 58, 237, 0.5) 55%, transparent 100%); animation: screenFlash 1.1s ease-out forwards; }
+@keyframes screenFlash { 0% { opacity: 0; transform: scale(0.95); } 15% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
+.card-walkout { animation: cardPopIn 0.75s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+@keyframes cardPopIn { 0% { opacity: 0; transform: scale(0.35) translateY(35px) rotateY(90deg); } 55% { opacity: 1; transform: scale(1.08) translateY(-6px) rotateY(0deg); } 100% { opacity: 1; transform: scale(1) translateY(0) rotateY(0deg); } }
+.glow-epic { box-shadow: 0 0 28px rgba(255, 200, 0, 0.85), 0 0 55px rgba(255, 140, 0, 0.5); border: 2px solid #ffd700 !important; }
+.glow-bigtime { box-shadow: 0 0 32px rgba(217, 70, 239, 0.9), 0 0 65px rgba(124, 58, 237, 0.6); border: 2px solid #e879f9 !important; }
 </style>
 </head>
 <body>
+<div id="rarity-flash"></div>
 <div id="splashScreen">
   <div class="splash-circle">
     <div class="splash-title">PACK<br>RUSH</div>
@@ -2133,7 +2142,26 @@ let activeCase = null;
 let isSpinning = false;
 let soundOn = true;
 let audioCtx = null;
-
+function triggerWalkoutEffect(rarity, cardElement) {
+  const flashEl = document.getElementById("rarity-flash");
+  const r = (rarity || "").toLowerCase();
+  if (!flashEl) return;
+  flashEl.className = "";
+  void flashEl.offsetWidth;
+  if (r.includes("big") || r.includes("show")) {
+    flashEl.classList.add("flash-bigtime");
+    if (cardElement) cardElement.classList.add("card-walkout", "glow-bigtime");
+    if (window.Telegram?.WebApp?.HapticFeedback) {
+      Telegram.WebApp.HapticFeedback.notificationOccurred("success");
+    }
+  } else if (r.includes("epic") || r.includes("legend")) {
+    flashEl.classList.add("flash-epic");
+    if (cardElement) cardElement.classList.add("card-walkout", "glow-epic");
+    if (window.Telegram?.WebApp?.HapticFeedback) {
+      Telegram.WebApp.HapticFeedback.impactOccurred("heavy");
+    }
+  }
+}
 function imgTag(src, cls = "") {
   if (!src) return "";
   return `<img class="${cls}" src="${src}" onerror="this.style.display='none'" />`;
@@ -2428,6 +2456,8 @@ async function spinCase() {
           <div style="font-size:15px;font-weight:800;color:${won.color};margin-top:2px;">${won.name} (${won.ovr}) — +${won.value} Token</div>
         </div>
       `;
+      const walkoutEl = document.querySelector("#winOut > div");
+triggerWalkoutEffect(won.rarity, walkoutEl);
       btn.disabled = false;
       isSpinning = false;
       await syncState();setTimeout(() => {
