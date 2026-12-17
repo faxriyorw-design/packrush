@@ -1162,7 +1162,7 @@ async def api_promo(req: PromoReq):
         await conn.execute("UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1", code)
         await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", p["reward"], req.user_id)
     return {"message": f"✅ +{p['reward']} Token qoʻshildi!"}
-
+BATTLE_LOSS_STREAK: dict[int, int] = {}
 
 @app.post("/api/battle")
 async def api_battle(req: BattleReq):
@@ -1174,7 +1174,10 @@ async def api_battle(req: BattleReq):
         return {"error": "Token yetarli emas!"}
     user_p = pick_card(case_obj)
     bot_p = pick_card(case_obj)
-    won = random.random() < 0.18  # har ~5-6 o'yinda o'rtacha 1 marta yutish
+  streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
+    win_chance = 0.35 if streak >= 7 else 0.18
+    won = random.random() < win_chance
+    BATTLE_LOSS_STREAK[req.user_id] = 0 if won else streak + 1
     prize_card = bot_p if won else user_p
     if db_pool:
         async with db_pool.acquire() as conn:
