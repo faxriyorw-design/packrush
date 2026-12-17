@@ -1200,7 +1200,6 @@ async def api_battle(req: BattleReq):
                 prize_card["value"],
                 prize_card["color"],
             )
-       BATTLE_LOSS_STREAK: dict[int, int] = {}
 
 @app.post("/api/battle")
 async def api_battle(req: BattleReq):
