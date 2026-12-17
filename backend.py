@@ -1172,7 +1172,7 @@ async def api_battle(req: BattleReq):
     u = await get_or_create_user(req.user_id)
     if u["tokens"] < case_obj["price"]:
         return {"error": "Token yetarli emas!"}
-   user_p = pick_card(case_obj)
+    user_p = pick_card(case_obj)
     bot_p = pick_card(case_obj)
     streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
     win_chance = 0.35 if streak >= 7 else 0.18
@@ -1200,7 +1200,7 @@ async def api_battle(req: BattleReq):
                 prize_card["value"],
                 prize_card["color"],
             )
-
+    return {"user_player": user_p, "bot_player": bot_p, "won": won}
 @app.post("/api/battle")
 async def api_battle(req: BattleReq):
     case_obj = CASES.get(req.case_id)
