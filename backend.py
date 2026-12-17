@@ -1172,9 +1172,9 @@ async def api_battle(req: BattleReq):
     u = await get_or_create_user(req.user_id)
     if u["tokens"] < case_obj["price"]:
         return {"error": "Token yetarli emas!"}
-    user_p = pick_card(case_obj)
+   user_p = pick_card(case_obj)
     bot_p = pick_card(case_obj)
-  streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
+    streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
     win_chance = 0.35 if streak >= 7 else 0.18
     won = random.random() < win_chance
     BATTLE_LOSS_STREAK[req.user_id] = 0 if won else streak + 1
