@@ -213,16 +213,16 @@ TOKEN_PACKAGES = [
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     ratio = card_value / max(case_price, 1)
-    if ratio >= 1.4:      # ~2800+ (88 OVR yulduzlar): ~4-5%
-        return 22
-    elif ratio >= 1.0:    # 2000-2799 (2000 dan qimmatlar): ~13-15% (jami ~18% -> har ~5-6 ochishda 1 marta)
-        return 70
-    elif ratio >= 0.75:   # 1500-1999: ~22%
-        return 110
-    elif ratio >= 0.55:   # 1100-1499: ~28%
-        return 140
-    else:                 # < 1100 (arzon kartalar): ~32%
-        return 160
+    if ratio >= 1.4:      # Eng qimmat afsonalar (~2800+): juda kam (~1-2%)
+        return 5
+    elif ratio >= 1.0:    # Pack narxidan qimmat kartalar: kam (~5-6%)
+        return 18
+    elif ratio >= 0.75:   # O‘rtacha-qimmat kartalar: (~14%)
+        return 60
+    elif ratio >= 0.55:   # O‘rtacha kartalar: (~28%)
+        return 150
+    else:                 # Arzon kartalar (narxdan past): ko‘p (~50%+)
+        return 260
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
