@@ -214,27 +214,28 @@ TOKEN_PACKAGES = [
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     ratio = card_value / max(case_price, 1)
     if cid in ("c06", "c08", "c09", "c10"):
-        if ratio >= 1.5:      # Super afsonalar (Cruyff, Gullit, Figo, Kane): juda kam (~0.5-1%)
-            return 2
-        elif ratio >= 1.2:    # Qimmat kartalar: (~2-3%)
-            return 6
-        elif ratio >= 1.0:    # Pack narxidan biroz qimmat: (~5%)
-            return 12
-        elif ratio >= 0.8:    # Narxga yaqin kartalar: (~20%)
-            return 80
-        else:                 # Arzon kartalar (narxdan past): asosiy qismi (~70%+)
-            return 450
+      if ratio >= 1.5: # Super afsonalar (Cruyff, Gullit, Figo, Kane)
+        return 18
+    elif ratio >= 1.2: # Qimmat kartalar
+        return 35
+    elif ratio >= 1.0: # Pack narxidan biroz qimmat
+        return 60
+    elif ratio >= 0.8: # Narxga yaqin kartalar
+        return 140
+    else: # Arzon kartalar (narxdan past)
+        return 300
+
     # Qolgan barcha packlar uchun
     if ratio >= 1.4:
-        return 5
+        return 25
     elif ratio >= 1.0:
-        return 18
+        return 55
     elif ratio >= 0.75:
-        return 60
+        return 110
     elif ratio >= 0.55:
-        return 150
+        return 180
     else:
-        return 260
+        return 220
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
@@ -287,6 +288,7 @@ async def init_db():
             ALTER TABLE users ADD COLUMN IF NOT EXISTS ref_count INT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_streak INT DEFAULT 0;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS pity_count INT DEFAULT 0;
 
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
