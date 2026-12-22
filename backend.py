@@ -713,7 +713,7 @@ async def adm_send_execute(message: types.Message, state: FSMContext):
                 records,
             )
     await status_msg.edit_text(f"✅ Umumiy habar <b>{sent}</b> ta foydalanuvchiga yuborildi!", parse_mode="HTML")
-  @dp.message(F.text == "/post_ref_top")
+@dp.message(F.text == "/post_ref_top")
 async def cmd_post_ref_top(message: types.Message):
     if not is_admin(message.from_user.id):
         return
