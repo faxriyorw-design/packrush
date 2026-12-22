@@ -713,7 +713,30 @@ async def adm_send_execute(message: types.Message, state: FSMContext):
                 records,
             )
     await status_msg.edit_text(f"✅ Umumiy habar <b>{sent}</b> ta foydalanuvchiga yuborildi!", parse_mode="HTML")
-
+    @dp.message(F.text == "/post_ref_top")
+async def cmd_post_ref_top(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    if not db_pool or not MAIN_CHANNEL_ID:
+        await message.answer("Baza yoki asosiy kanal sozlanmagan.")
+        return
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT COALESCE(first_name, 'Manager') AS first_name,
+                   username,
+                   COALESCE(ref_count, 0) AS ref_count
+            FROM users
+            ORDER BY ref_count DESC, user_id ASC
+            LIMIT 5
+        """)
+    medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
+    lines = ["🏆 <b>TOP-5 REFERAL REYTING</b>\n"]
+    for i, r in enumerate(rows, start=1):
+        tag = f"@{r['username']}" if r["username"] else r["first_name"]
+        lines.append(f"{medals[i-1]} {tag} — <b>{r['refs']}</b> ref")
+    lines.append("\n🎁 Token mukofotlar admin tomonidan beriladi.")
+    await bot.send_message(MAIN_CHANNEL_ID, "\n".join(lines), parse_mode="HTML")
+    await message.answer("✅ Top-5 post kanalga yuborildi.")
 
 @dp.callback_query(F.data == "adm:del_msg")
 async def adm_del_execute(call: CallbackQuery):
