@@ -713,7 +713,7 @@ async def adm_send_execute(message: types.Message, state: FSMContext):
                 records,
             )
     await status_msg.edit_text(f"✅ Umumiy habar <b>{sent}</b> ta foydalanuvchiga yuborildi!", parse_mode="HTML")
-   @dp.message(F.text == "/post_ref_top")
+  @dp.message(F.text == "/post_ref_top")
 async def cmd_post_ref_top(message: types.Message):
     if not is_admin(message.from_user.id):
         return
@@ -737,7 +737,6 @@ async def cmd_post_ref_top(message: types.Message):
     lines.append("\n🎁 Token mukofotlar admin tomonidan beriladi.")
     await bot.send_message(MAIN_CHANNEL_ID, "\n".join(lines), parse_mode="HTML")
     await message.answer("✅ Top-5 post kanalga yuborildi.")
-
 @dp.callback_query(F.data == "adm:del_msg")
 async def adm_del_execute(call: CallbackQuery):
     if not is_admin(call.from_user.id):
