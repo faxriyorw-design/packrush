@@ -533,13 +533,13 @@ async def cmd_start(message: types.Message, command: CommandObject):
     inline_kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="⚽ PackRush o'yinini ochish", web_app=WebAppInfo(url=f"{WEBAPP_URL}?uid={message.from_user.id}"))]
     ])
-    await message.answer(
-        f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
-        f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
-        f"🎁 9 ta keys, Keys Battle va afsonaviy kartalar sizni kutmoqda!",
-        parse_mode="HTML",
-        reply_markup=inline_kb,
-    )
+   await message.answer(
+    f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
+    f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
+    f"🎁 Keys Battle va afsonaviy kartalar sizni kutmoqda!",
+    parse_mode="HTML",
+    reply_markup=inline_kb,
+)
     await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
 
 
