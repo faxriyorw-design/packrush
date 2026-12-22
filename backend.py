@@ -2096,7 +2096,7 @@ def build_mini_app_html() -> str:
     <div class="grid-players" id="myGrid"></div>
   </div>
 
-  <div id="sec-all" class="sec">
+  <div id="all" class="sec">
     <div class="grid-players" id="allGrid"></div>
   </div>
 
