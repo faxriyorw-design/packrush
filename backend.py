@@ -2029,7 +2029,7 @@ def build_mini_app_html() -> str:
 </div>
 
 <div class="wrap">
-  <div id="sec-cases" class="sec active">
+  <div id="cases" class="sec active">
     <div class="banner">
       <div>
         <h2>Kunlik bepul bonus!</h2>
@@ -2040,7 +2040,7 @@ def build_mini_app_html() -> str:
     <div class="grid-cases" id="casesGrid"></div>
   </div>
 
-  <div id="sec-battle" class="sec">
+  <div id="battle" class="sec">
     <div class="panel">
       <h3>Keys Battle (1v1)</h3>
       <p style="font-size:12px;color:var(--muted);margin:5px 0 10px;">
@@ -2052,7 +2052,7 @@ def build_mini_app_html() -> str:
     </div>
   </div>
 
-  <div id="sec-bonus" class="sec">
+  <div id="bonus" class="sec">
     <div class="panel">
       <h3>7 kunlik seriya (Daily Streak)</h3>
       <div class="streak-grid" id="streakGrid"></div>
@@ -2080,7 +2080,7 @@ def build_mini_app_html() -> str:
     </div>
   </div>
 
-  <div id="sec-coins" class="sec">
+  <div id="coins" class="sec">
     <div class="panel" style="border-color:rgba(251,191,36,0.28);">
       <h3>Token ➔ eFootball Coins</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:4px;">
@@ -2092,7 +2092,7 @@ def build_mini_app_html() -> str:
     </div>
   </div>
 
-  <div id="sec-my" class="sec">
+  <div id="my" class="sec">
     <div class="grid-players" id="myGrid"></div>
   </div>
 
@@ -2108,7 +2108,12 @@ def build_mini_app_html() -> str:
     <div class="grid-cases" id="shopGrid"></div>
   </div>
 </div>
-
+<div id="sec-top" class="sec">
+    <div class="panel">
+      <h3>🏆 Top-5 Referal Reyting</h3>
+      <div id="refTopList">Yuklanmoqda...</div>
+    </div>
+  </div>
 <div class="bottom-nav">
   <button class="b-tab active" data-t="cases" onclick="goTab('cases')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
@@ -2134,6 +2139,9 @@ def build_mini_app_html() -> str:
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>
     Kartalar
   </button>
+  <button class="b-tab" data-t="top" onclick="goTab('top')">
+  🏆 Top-5
+</button>
 </div>
 
 <div class="modal" id="caseModal">
@@ -2400,7 +2408,7 @@ function goTab(t) {
   playTone(520, 0.05, "sine", 0.06);
   document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
-  document.getElementById("sec-" + t).classList.add("active");
+  document.getElementById("" + t).classList.add("active");
 }
 
 function openCase(cid) {
@@ -2626,7 +2634,31 @@ class WithdrawRequest(BaseModel):
 async def get_coin_packages():
     return {"packages": COIN_PACKAGES}
 
-
+@app.get("/api/ref_top")
+async def api_ref_top():
+    if not db_pool:
+        return {"top": []}
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT user_id,
+                   COALESCE(first_name, 'Manager') AS first_name,
+                   username,
+                   COALESCE(ref_count, 0) AS ref_count
+            FROM users
+            ORDER BY ref_count DESC, user_id ASC
+            LIMIT 5
+        """)
+    return {
+        "top": [
+            {
+                "user_id": r["user_id"],
+                "first_name": r["first_name"],
+                "username": r["username"] or "",
+                "ref_count": int(r["ref_count"] or 0),
+            }
+            for r in rows
+        ]
+    }
 @app.post("/api/exchange-coins")
 async def exchange_coins(req: WithdrawRequest):
     pkg = next((p for p in COIN_PACKAGES if p["id"] == req.package_id), None)
