@@ -214,16 +214,17 @@ TOKEN_PACKAGES = [
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     ratio = card_value / max(case_price, 1)
     if cid in ("c06", "c08", "c09", "c10"):
-      if ratio >= 1.5: # Super afsonalar (Cruyff, Gullit, Figo, Kane)
-        return 18
-    elif ratio >= 1.2: # Qimmat kartalar
-        return 35
-    elif ratio >= 1.0: # Pack narxidan biroz qimmat
-        return 60
-    elif ratio >= 0.8: # Narxga yaqin kartalar
-        return 140
-    else: # Arzon kartalar (narxdan past)
-        return 300
+        # ~7-8 ta ochishda o'rtacha 1 ta kuchli/top karta tushishi uchun
+        if ratio >= 1.8:      # Eng zo'r afsonalar (Cruyff, Gullit, Figo, Kane)
+            return 4
+        elif ratio >= 1.4:    # Yuqori reytingli kartalar
+            return 9
+        elif ratio >= 1.05:   # Pack narxidan biroz baland
+            return 18
+        elif ratio >= 0.75:   # O'rta kartalar
+            return 85
+        else:                 # Asosiy "filler" kartalar
+            return 260
 
     # Qolgan barcha packlar uchun
     if ratio >= 1.4:
@@ -1897,7 +1898,7 @@ def build_mini_app_html() -> str:
     border-radius: 20px;
     padding: 6px;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+   grid-template-columns: repeat(7, 1fr);
     gap: 3px;
     box-shadow: 0 14px 36px rgba(0,0,0,0.75);
   }
