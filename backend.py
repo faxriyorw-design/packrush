@@ -1563,24 +1563,26 @@ def build_mini_app_html() -> str:
     z-index: 40;
     border-bottom: 1px solid var(--border);
   }
-  .lang-switch {
+ .lang-switch {
   display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
 }
 
 .lang-btn {
   border: 0;
   background: transparent;
   color: #9fb0c8;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 5px 9px;
-  border-radius: 7px;
+  padding: 3px 5px;
+  border-radius: 6px;
   cursor: pointer;
+  line-height: 1.1;
 }
 
 .lang-btn.active {
@@ -2851,71 +2853,83 @@ setInterval(updateRefTimer, 1000);
 updateRefTimer();
 const I18N = {
   uz: {
-    home: "Asosiy",
-    packs: "Paklar",
-    profile: "Profil",
-    balance: "Balans",
-    lang_saved: "Til o‘zgartirildi: UZ",
+    daily_title: "Kunlik bepul bonus!",
+    daily_sub: "4-kun mukofoti: +200 Token",
+    nav_cases: "Keyslar",
+    nav_battle: "Battle",
+    nav_bonus: "Bonus",
+    nav_coins: "Coins",
+    nav_team: "Jamoam",
+    nav_cards: "Kartalar",
+    nav_top: "Top-5",
   },
   ru: {
-    home: "Главная",
-    packs: "Паки",
-    profile: "Профиль",
-    balance: "Баланс",
-    lang_saved: "Язык изменён: RU",
+    daily_title: "Ежедневный бонус!",
+    daily_sub: "Награда 4-го дня: +200 Токенов",
+    nav_cases: "Кейсы",
+    nav_battle: "Баттл",
+    nav_bonus: "Бонус",
+    nav_coins: "Монеты",
+    nav_team: "Команда",
+    nav_cards: "Карты",
+    nav_top: "Топ-5",
   },
   en: {
-    home: "Home",
-    packs: "Packs",
-    profile: "Profile",
-    balance: "Balance",
-    lang_saved: "Language updated: EN",
+    daily_title: "Daily free bonus!",
+    daily_sub: "Day 4 reward: +200 Tokens",
+    nav_cases: "Cases",
+    nav_battle: "Battle",
+    nav_bonus: "Bonus",
+    nav_coins: "Coins",
+    nav_team: "My Team",
+    nav_cards: "Cards",
+    nav_top: "Top-5",
   },
 };
-
-function getCurrentLang() {
-  const saved = localStorage.getItem("packrush_lang");
-  return ["uz", "ru", "en"].includes(saved) ? saved : "uz";
-}
 
 function applyLang(lang) {
   const dict = I18N[lang] || I18N.uz;
   document.documentElement.lang = lang;
 
+  // 1) data-i18n qo'yilgan elementlar
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (dict[key]) el.textContent = dict[key];
+  });
+
+  // 2) data-i18n bo'lmagan asosiy yozuvlarni matn bo'yicha almashtirish
+  const textMap = {
+    "Kunlik bepul bonus!": dict.daily_title,
+    "Ежедневный бонус!": dict.daily_title,
+    "Daily free bonus!": dict.daily_title,
+    "Keyslar": dict.nav_cases,
+    "Кейсы": dict.nav_cases,
+    "Cases": dict.nav_cases,
+    "Battle": dict.nav_battle,
+    "Баттл": dict.nav_battle,
+    "Bonus": dict.nav_bonus,
+    "Бонус": dict.nav_bonus,
+    "Coins": dict.nav_coins,
+    "Монеты": dict.nav_coins,
+    "Jamoam": dict.nav_team,
+    "Команда": dict.nav_team,
+    "My Team": dict.nav_team,
+    "Kartalar": dict.nav_cards,
+    "Карты": dict.nav_cards,
+    "Cards": dict.nav_cards,
+  };
+
+  document.querySelectorAll("div, span, button, p, h1, h2, h3").forEach((el) => {
+    if (el.children.length === 0) {
+      const t = el.textContent.trim();
+      if (textMap[t]) el.textContent = textMap[t];
+    }
   });
 
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
   });
 }
-
-async function setLang(lang) {
-  if (!["uz", "ru", "en"].includes(lang)) lang = "uz";
-  localStorage.setItem("packrush_lang", lang);
-  applyLang(lang);
-
-  const userId =
-    window.Telegram?.WebApp?.initDataUnsafe?.user?.id ||
-    window.CURRENT_USER_ID ||
-    null;
-
-  if (userId) {
-    try {
-      await fetch("/api/lang", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, lang }),
-      });
-    } catch (_) {}
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  applyLang(getCurrentLang());
-});
 </script>
 </body>
 </html>"""
