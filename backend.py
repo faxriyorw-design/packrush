@@ -2854,7 +2854,6 @@ updateRefTimer();
 const I18N = {
   uz: {
     daily_title: "Kunlik bepul bonus!",
-    daily_sub: "4-kun mukofoti: +200 Token",
     nav_cases: "Keyslar",
     nav_battle: "Battle",
     nav_bonus: "Bonus",
@@ -2865,7 +2864,6 @@ const I18N = {
   },
   ru: {
     daily_title: "Ежедневный бонус!",
-    daily_sub: "Награда 4-го дня: +200 Токенов",
     nav_cases: "Кейсы",
     nav_battle: "Баттл",
     nav_bonus: "Бонус",
@@ -2876,7 +2874,6 @@ const I18N = {
   },
   en: {
     daily_title: "Daily free bonus!",
-    daily_sub: "Day 4 reward: +200 Tokens",
     nav_cases: "Cases",
     nav_battle: "Battle",
     nav_bonus: "Bonus",
@@ -2887,17 +2884,15 @@ const I18N = {
   },
 };
 
+function getCurrentLang() {
+  const saved = localStorage.getItem("packrush_lang");
+  return ["uz", "ru", "en"].includes(saved) ? saved : "uz";
+}
+
 function applyLang(lang) {
   const dict = I18N[lang] || I18N.uz;
   document.documentElement.lang = lang;
 
-  // 1) data-i18n qo'yilgan elementlar
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const key = el.getAttribute("data-i18n");
-    if (dict[key]) el.textContent = dict[key];
-  });
-
-  // 2) data-i18n bo'lmagan asosiy yozuvlarni matn bo'yicha almashtirish
   const textMap = {
     "Kunlik bepul bonus!": dict.daily_title,
     "Ежедневный бонус!": dict.daily_title,
@@ -2930,6 +2925,18 @@ function applyLang(lang) {
     btn.classList.toggle("active", btn.dataset.lang === lang);
   });
 }
+
+function setLang(lang) {
+  if (!["uz", "ru", "en"].includes(lang)) lang = "uz";
+  localStorage.setItem("packrush_lang", lang);
+  applyLang(lang);
+}
+
+window.setLang = setLang;
+document.addEventListener("DOMContentLoaded", () => {
+  applyLang(getCurrentLang());
+});
+</script>
 </script>
 </body>
 </html>"""
