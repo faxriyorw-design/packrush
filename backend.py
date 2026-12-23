@@ -1292,6 +1292,32 @@ async def api_invoice(req: InvoiceReq):
         prices=[types.LabeledPrice(label=f"{pkg['tokens']} Token", amount=pkg["stars"])],
     )
     return {"invoice_link": link}
+    @app.get("/api/ref_top")
+async def api_ref_top():
+    if not db_pool:
+        return {"top": []}
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch("""
+            SELECT user_id,
+                   COALESCE(first_name, 'Manager') AS first_name,
+                   username,
+                   COALESCE(ref_count, 0) AS ref_count
+            FROM users
+            WHERE COALESCE(ref_count, 0) > 0
+            ORDER BY ref_count DESC, user_id ASC
+            LIMIT 5
+        """)
+    return {
+        "top": [
+            {
+                "user_id": r["user_id"],
+                "first_name": r["first_name"],
+                "username": r["username"] or "",
+                "ref_count": int(r["ref_count"] or 0),
+            }
+            for r in rows
+        ]
+    }
 @app.post("/api/exchange-coins")
 async def api_exchange_coins(req: ExchangeCoinReq):
     pkg = next((x for x in COIN_PACKAGES if x["id"] == req.package_id), None)
