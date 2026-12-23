@@ -1292,7 +1292,7 @@ async def api_invoice(req: InvoiceReq):
         prices=[types.LabeledPrice(label=f"{pkg['tokens']} Token", amount=pkg["stars"])],
     )
     return {"invoice_link": link}
-  @app.get("/api/ref_top")
+@app.get("/api/ref_top")
 async def api_ref_top():
     if not db_pool:
         return {"top": []}
