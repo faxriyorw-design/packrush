@@ -1357,9 +1357,10 @@ async def reject_coin_exchange(call: CallbackQuery):
     except Exception:
         pass
     await call.answer("Token qaytarildi")
-    class LangReq(BaseModel):
+  class LangReq(BaseModel):
     user_id: int
     lang: str
+
 
 @app.post("/api/lang")
 async def api_set_lang(req: LangReq):
