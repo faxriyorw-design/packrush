@@ -1356,21 +1356,7 @@ async def reject_coin_exchange(call: CallbackQuery):
         await bot.send_message(uid, f"❌ eFootball Coin soʻrovingiz bekor qilindi va <b>{tok:,} Token</b> hisobingizga qaytarildi.", parse_mode="HTML")
     except Exception:
         pass
-    await call.answer("Token qaytarildi")
-  class LangReq(BaseModel):
-    user_id: int
-    lang: str
-
-
-@app.post("/api/lang")
-async def api_set_lang(req: LangReq):
-    lang = (req.lang or "uz").lower()
-    if lang not in ("uz", "en", "ru"):
-        lang = "uz"
-    if db_pool:
-        async with db_pool.acquire() as conn:
-            await conn.execute("UPDATE users SET lang = $1 WHERE user_id = $2", lang, req.user_id)
-    return {"ok": True, "lang": lang}
+   
 @app.get("/app", response_class=HTMLResponse)
 async def serve_app():
     return build_mini_app_html()
