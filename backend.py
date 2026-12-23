@@ -2437,6 +2437,7 @@ function goTab(t) {
   document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
   document.getElementById("" + t).classList.add("active");
+  if (t === "top") loadRefTop();
 }
 
 function openCase(cid) {
@@ -2648,6 +2649,30 @@ async function exchangeCoin(pkgId) {
 
 syncState();
 setInterval(syncState, 8000);
+async function loadRefTop() {
+  const box = document.getElementById("refTopList");
+  if (!box) return;
+  box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Yuklanmoqda...</div>`;
+  try {
+    const res = await fetch("/api/ref_top");
+    const data = await res.json();
+    const list = data.top || [];
+    if (!list.length) {
+      box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Hozircha referal qilganlar yo'q.</div>`;
+      return;
+    }
+    const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+    box.innerHTML = list.map((u, i) => {
+      const label = u.username ? `@${u.username}` : u.first_name;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:#0b0d13;border:1px solid var(--border);">
+        <b style="font-size:13px;">${medals[i] || (i+1)+'.'} ${label}</b>
+        <span style="color:var(--gold);font-weight:800;font-size:12.5px;">${u.ref_count} ref</span>
+      </div>`;
+    }).join("");
+  } catch (e) {
+    box.innerHTML = `<div style="font-size:12px;color:#f87171;">Yuklashda xato.</div>`;
+  }
+}
 </script>
 </body>
 </html>"""
