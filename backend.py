@@ -1371,7 +1371,6 @@ async def api_set_lang(req: LangReq):
         async with db_pool.acquire() as conn:
             await conn.execute("UPDATE users SET lang = $1 WHERE user_id = $2", lang, req.user_id)
     return {"ok": True, "lang": lang}
-
 @app.get("/app", response_class=HTMLResponse)
 async def serve_app():
     return build_mini_app_html()
