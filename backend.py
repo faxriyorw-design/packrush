@@ -1563,6 +1563,30 @@ def build_mini_app_html() -> str:
     z-index: 40;
     border-bottom: 1px solid var(--border);
   }
+  .lang-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lang-btn {
+  border: 0;
+  background: transparent;
+  color: #9fb0c8;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
   .logo-box { display: flex; align-items: center; gap: 8px; }
   .logo-txt {
     font-size: 17px;
@@ -2162,6 +2186,11 @@ document.addEventListener("pointerleave", (e) => {
     <div class="online-box"><span class="pulse"></span> <span id="onlineNum">1</span></div>
   </div>
   <div style="display:flex;align-items:center;gap:7px;">
+  <div class="lang-switch" id="langSwitch">
+  <button type="button" class="lang-btn active" data-lang="uz" onclick="setLang('uz')">UZ</button>
+  <button type="button" class="lang-btn" data-lang="ru" onclick="setLang('ru')">RU</button>
+  <button type="button" class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+</div>
     <button class="snd-btn" id="sndBtn" onclick="toggleSound()" aria-label="Sound">
       <svg id="sndSvg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
     </button>
@@ -2820,6 +2849,73 @@ function updateRefTimer() {
 }
 setInterval(updateRefTimer, 1000);
 updateRefTimer();
+const I18N = {
+  uz: {
+    home: "Asosiy",
+    packs: "Paklar",
+    profile: "Profil",
+    balance: "Balans",
+    lang_saved: "Til o‘zgartirildi: UZ",
+  },
+  ru: {
+    home: "Главная",
+    packs: "Паки",
+    profile: "Профиль",
+    balance: "Баланс",
+    lang_saved: "Язык изменён: RU",
+  },
+  en: {
+    home: "Home",
+    packs: "Packs",
+    profile: "Profile",
+    balance: "Balance",
+    lang_saved: "Language updated: EN",
+  },
+};
+
+function getCurrentLang() {
+  const saved = localStorage.getItem("packrush_lang");
+  return ["uz", "ru", "en"].includes(saved) ? saved : "uz";
+}
+
+function applyLang(lang) {
+  const dict = I18N[lang] || I18N.uz;
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key]) el.textContent = dict[key];
+  });
+
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === lang);
+  });
+}
+
+async function setLang(lang) {
+  if (!["uz", "ru", "en"].includes(lang)) lang = "uz";
+  localStorage.setItem("packrush_lang", lang);
+  applyLang(lang);
+
+  const userId =
+    window.Telegram?.WebApp?.initDataUnsafe?.user?.id ||
+    window.CURRENT_USER_ID ||
+    null;
+
+  if (userId) {
+    try {
+      await fetch("/api/lang", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, lang }),
+      });
+    } catch (_) {}
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  applyLang(getCurrentLang());
+});
 </script>
 </body>
 </html>"""
