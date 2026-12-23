@@ -290,8 +290,7 @@ async def init_db():
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_streak INT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS pity_count INT DEFAULT 0;
-            await conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'uz';")
-
+           
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
                 user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
@@ -1358,6 +1357,19 @@ async def reject_coin_exchange(call: CallbackQuery):
     except Exception:
         pass
     await call.answer("Token qaytarildi")
+    class LangReq(BaseModel):
+    user_id: int
+    lang: str
+
+@app.post("/api/lang")
+async def api_set_lang(req: LangReq):
+    lang = (req.lang or "uz").lower()
+    if lang not in ("uz", "en", "ru"):
+        lang = "uz"
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET lang = $1 WHERE user_id = $2", lang, req.user_id)
+    return {"ok": True, "lang": lang}
 
 @app.get("/app", response_class=HTMLResponse)
 async def serve_app():
