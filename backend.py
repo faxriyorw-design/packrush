@@ -2135,12 +2135,13 @@ def build_mini_app_html() -> str:
     <div class="grid-cases" id="shopGrid"></div>
   </div>
 </div>
-<div id="sec-top" class="sec">
-    <div class="panel">
-      <h3>🏆 Top-5 Referal Reyting</h3>
-      <div id="refTopList">Yuklanmoqda...</div>
+<div id="top" class="sec">
+        <div class="panel">
+            <h3>🏆 Top-5 Referal Reyting</h3>
+            <div id="refTopList">Yuklanmoqda...</div>
+        </div>
     </div>
-  </div>
+</div>
 <div class="bottom-nav">
   <button class="b-tab active" data-t="cases" onclick="goTab('cases')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
