@@ -290,6 +290,7 @@ async def init_db():
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_streak INT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS pity_count INT DEFAULT 0;
+            await conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'uz';")
 
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
