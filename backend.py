@@ -1238,43 +1238,6 @@ async def api_battle(req: BattleReq):
                 prize_card["color"],
             )
     return {"user_player": user_p, "bot_player": bot_p, "won": won}
-@app.post("/api/battle")
-async def api_battle(req: BattleReq):
-    case_obj = CASES.get(req.case_id)
-    if not case_obj:
-        return {"error": "Keys topilmadi"}
-    u = await get_or_create_user(req.user_id)
-    if u["tokens"] < case_obj["price"]:
-        return {"error": "Token yetarli emas!"}
-    user_p = pick_card(case_obj)
-    bot_p = pick_card(case_obj)
-    streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
-    win_chance = 0.35 if streak >= 7 else 0.18
-    won = random.random() < win_chance
-    BATTLE_LOSS_STREAK[req.user_id] = 0 if won else streak + 1
-    prize_card = bot_p if won else user_p
-    if db_pool:
-        async with db_pool.acquire() as conn:
-            await conn.execute(
-                "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2",
-                case_obj["price"],
-                req.user_id,
-            )
-            await conn.execute(
-                """
-                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                """,
-                req.user_id,
-                prize_card["id"],
-                prize_card["name"],
-                prize_card["ovr"],
-                prize_card["pos"],
-                prize_card["rarity"],
-                prize_card["value"],
-                prize_card["color"],
-            )
-    return {"user_player": user_p, "bot_player": bot_p, "won": won}
 
 @app.post("/api/invoice")
 async def api_invoice(req: InvoiceReq):
