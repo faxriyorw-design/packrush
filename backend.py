@@ -1983,6 +1983,108 @@ def build_mini_app_html() -> str:
 @keyframes cardPopIn { 0% { opacity: 0; transform: scale(0.35) translateY(35px) rotateY(90deg); } 55% { opacity: 1; transform: scale(1.08) translateY(-6px) rotateY(0deg); } 100% { opacity: 1; transform: scale(1) translateY(0) rotateY(0deg); } }
 .glow-epic { box-shadow: 0 0 28px rgba(255, 200, 0, 0.85), 0 0 55px rgba(255, 140, 0, 0.5); border: 2px solid #ffd700 !important; }
 .glow-bigtime { box-shadow: 0 0 32px rgba(217, 70, 239, 0.9), 0 0 65px rgba(124, 58, 237, 0.6); border: 2px solid #e879f9 !important; }
+/* 3D / Glass-Neon: Balans, Banner, Keys, Kartalar va Top-5 */
+.bal-box {
+  position: relative;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.bal-box .coin-ico {
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55));
+  animation: coinFloat 2.8s ease-in-out infinite;
+}
+@keyframes coinFloat {
+  0%, 100% { transform: translateY(0) rotateY(0deg); }
+  50% { transform: translateY(-2px) rotateY(22deg); }
+}
+
+.banner {
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(circle at 88% 20%, rgba(251, 191, 36, 0.22), transparent 42%),
+    linear-gradient(125deg, #19223a 0%, #111624 55%, #2a184b 100%);
+  border: 1px solid rgba(167, 139, 250, 0.36);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), 0 0 28px rgba(59, 130, 246, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.banner-btn {
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.grid-cases, .grid-players {
+  perspective: 900px;
+}
+
+.c-card {
+  transform-style: preserve-3d;
+  background: linear-gradient(165deg, rgba(30, 38, 58, 0.96) 0%, rgba(15, 19, 30, 0.98) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.18);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.c-card:hover {
+  transform: translateY(-4px) rotateX(3deg);
+  border-color: rgba(96, 165, 250, 0.45);
+  box-shadow: 0 20px 36px rgba(0, 0, 0, 0.65), 0 0 22px rgba(59, 130, 246, 0.22);
+}
+.c-img-wrap {
+  box-shadow: inset 0 0 24px rgba(59, 130, 246, 0.18), 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.ef-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.14s ease-out, box-shadow 0.2s ease;
+}
+.ef-card::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-65%) rotate(12deg);
+  animation: foilSweep 4.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+@keyframes foilSweep {
+  0%, 72% { transform: translateX(-65%) rotate(12deg); opacity: 0; }
+  85% { opacity: 1; }
+  100% { transform: translateX(75%) rotate(12deg); opacity: 0; }
+}
+
+#top .panel {
+  background: linear-gradient(170deg, rgba(24, 29, 46, 0.96), rgba(13, 16, 26, 0.98));
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+#refTopList > div:nth-child(1) {
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.16);
+}
+#refTopList > div:nth-child(2) {
+  border-color: rgba(203, 213, 225, 0.35) !important;
+}
+#refTopList > div:nth-child(3) {
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+#refTopTimer {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), rgba(11, 13, 19, 0.92)) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+document.addEventListener("pointermove", (e) => {
+  const card = e.target.closest?.(".c-card");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width - 0.5;
+  const py = (e.clientY - r.top) / r.height - 0.5;
+  card.style.transform = `rotateX(${(-py * 8).toFixed(1)}deg) rotateY(${(px * 10).toFixed(1)}deg) translateY(-3px)`;
+});
+document.addEventListener("pointerleave", (e) => {
+  const card = e.target.closest?.(".c-card");
+  if (card) card.style.transform = "";
+}, true);
 </style>
 </head>
 <body>
