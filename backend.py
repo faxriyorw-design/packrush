@@ -1267,9 +1267,10 @@ async def api_ref_top():
                    COALESCE(ref_count, 0) AS ref_count
             FROM users
             WHERE COALESCE(ref_count, 0) > 0
+              AND user_id != $1
             ORDER BY ref_count DESC, user_id ASC
             LIMIT 5
-        """)
+        """, ADMIN_ID)
     return {
         "top": [
             {
