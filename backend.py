@@ -2861,6 +2861,23 @@ const I18N = {
     nav_team: "Jamoam",
     nav_cards: "Kartalar",
     nav_top: "Top-5",
+    battle_title: "Keys Battle (1v1)",
+    battle_btn: "Jangni boshlash",
+    streak_title: "7 kunlik seriya (Daily Streak)",
+    daily_btn: "Kunlik bonusni olish",
+    ref_title: "Doʻstlarni taklif qilish (+500 Token)",
+    copy_btn: "Nusxalash",
+    share_btn: "Ulashish",
+    promo_title: "Promokod",
+    promo_ph: "Promokodni kiriting...",
+    promo_btn: "Faollashtirish",
+    sell_btn: "Sotish",
+    open_btn: "Ochish",
+    close_btn: "Yopish",
+    loading: "Yuklanmoqda...",
+    empty_inv: "Hozircha kartalar yoʻq",
+    coins_title: "eFootball Coins",
+    top_title: "Top-5 Referal Reyting",
   },
   ru: {
     daily_title: "Ежедневный бонус!",
@@ -2871,6 +2888,23 @@ const I18N = {
     nav_team: "Команда",
     nav_cards: "Карты",
     nav_top: "Топ-5",
+    battle_title: "Баттл кейсов (1v1)",
+    battle_btn: "Начать бой",
+    streak_title: "Серия 7 дней (Daily Streak)",
+    daily_btn: "Забрать бонус",
+    ref_title: "Пригласить друзей (+500 Токенов)",
+    copy_btn: "Копировать",
+    share_btn: "Поделиться",
+    promo_title: "Промокод",
+    promo_ph: "Введите промокод...",
+    promo_btn: "Активировать",
+    sell_btn: "Продать",
+    open_btn: "Открыть",
+    close_btn: "Закрыть",
+    loading: "Загрузка...",
+    empty_inv: "Пока нет карт",
+    coins_title: "Монеты eFootball",
+    top_title: "Топ-5 Рефералов",
   },
   en: {
     daily_title: "Daily free bonus!",
@@ -2881,6 +2915,23 @@ const I18N = {
     nav_team: "My Team",
     nav_cards: "Cards",
     nav_top: "Top-5",
+    battle_title: "Case Battle (1v1)",
+    battle_btn: "Start Battle",
+    streak_title: "7-Day Streak (Daily Streak)",
+    daily_btn: "Claim Daily Bonus",
+    ref_title: "Invite Friends (+500 Tokens)",
+    copy_btn: "Copy",
+    share_btn: "Share",
+    promo_title: "Promo Code",
+    promo_ph: "Enter promo code...",
+    promo_btn: "Apply",
+    sell_btn: "Sell",
+    open_btn: "Open",
+    close_btn: "Close",
+    loading: "Loading...",
+    empty_inv: "No cards yet",
+    coins_title: "eFootball Coins",
+    top_title: "Top-5 Referral Ranking",
   },
 };
 
@@ -2889,38 +2940,71 @@ function getCurrentLang() {
   return ["uz", "ru", "en"].includes(saved) ? saved : "uz";
 }
 
+function buildTextMap(dict) {
+  const pairs = [
+    ["Kunlik bepul bonus!", "Ежедневный бонус!", "Daily free bonus!", dict.daily_title],
+    ["Keyslar", "Кейсы", "Cases", dict.nav_cases],
+    ["Battle", "Баттл", "Battle", dict.nav_battle],
+    ["Bonus", "Бонус", "Bonus", dict.nav_bonus],
+    ["Coins", "Монеты", "Coins", dict.nav_coins],
+    ["Jamoam", "Команда", "My Team", dict.nav_team],
+    ["Kartalar", "Карты", "Cards", dict.nav_cards],
+    ["Top-5", "Топ-5", "Top-5", dict.nav_top],
+    ["Keys Battle (1v1)", "Баттл кейсов (1v1)", "Case Battle (1v1)", dict.battle_title],
+    ["Jangni boshlash", "Начать бой", "Start Battle", dict.battle_btn],
+    ["7 kunlik seriya (Daily Streak)", "Серия 7 дней (Daily Streak)", "7-Day Streak (Daily Streak)", dict.streak_title],
+    ["Kunlik bonusni olish", "Забрать бонус", "Claim Daily Bonus", dict.daily_btn],
+    ["Doʻstlarni taklif qilish (+500 Token)", "Пригласить друзей (+500 Токенов)", "Invite Friends (+500 Tokens)", dict.ref_title],
+    ["Nusxalash", "Копировать", "Copy", dict.copy_btn],
+    ["Ulashish", "Поделиться", "Share", dict.share_btn],
+    ["Promokod", "Промокод", "Promo Code", dict.promo_title],
+    ["Faollashtirish", "Активировать", "Apply", dict.promo_btn],
+    ["Sotish", "Продать", "Sell", dict.sell_btn],
+    ["Ochish", "Открыть", "Open", dict.open_btn],
+    ["Yopish", "Закрыть", "Close", dict.close_btn],
+    ["Yuklanmoqda...", "Загрузка...", "Loading...", dict.loading],
+    ["Hozircha kartalar yoʻq", "Пока нет карт", "No cards yet", dict.empty_inv],
+    ["eFootball Coins", "Монеты eFootball", "eFootball Coins", dict.coins_title],
+    ["Top-5 Referal Reyting", "Топ-5 Рефералов", "Top-5 Referral Ranking", dict.top_title],
+  ];
+  const map = {};
+  for (const [uz, ru, en, target] of pairs) {
+    map[uz] = target;
+    map[ru] = target;
+    map[en] = target;
+  }
+  return map;
+}
+
 function applyLang(lang) {
   const dict = I18N[lang] || I18N.uz;
   document.documentElement.lang = lang;
+  const textMap = buildTextMap(dict);
 
-  const textMap = {
-    "Kunlik bepul bonus!": dict.daily_title,
-    "Ежедневный бонус!": dict.daily_title,
-    "Daily free bonus!": dict.daily_title,
-    "Keyslar": dict.nav_cases,
-    "Кейсы": dict.nav_cases,
-    "Cases": dict.nav_cases,
-    "Battle": dict.nav_battle,
-    "Баттл": dict.nav_battle,
-    "Bonus": dict.nav_bonus,
-    "Бонус": dict.nav_bonus,
-    "Coins": dict.nav_coins,
-    "Монеты": dict.nav_coins,
-    "Jamoam": dict.nav_team,
-    "Команда": dict.nav_team,
-    "My Team": dict.nav_team,
-    "Kartalar": dict.nav_cards,
-    "Карты": dict.nav_cards,
-    "Cards": dict.nav_cards,
-  };
-
-  document.querySelectorAll("div, span, button, p, h1, h2, h3").forEach((el) => {
+  // Oddiy matnlarni almashtirish (barcha bo'limlar va dinamik tugmalar)
+  document.querySelectorAll("div, span, button, p, h1, h2, h3, label").forEach((el) => {
     if (el.children.length === 0) {
       const t = el.textContent.trim();
       if (textMap[t]) el.textContent = textMap[t];
     }
   });
 
+  // Input placeholder (Promokod)
+  const promoInp = document.getElementById("promoInp");
+  if (promoInp) promoInp.placeholder = dict.promo_ph;
+
+  // Dinamik qatorlar (masalan, "1-kun mukofoti: +50 Token")
+  const bannerSub = document.getElementById("bannerSub");
+  if (bannerSub) {
+    const m = bannerSub.textContent.match(/\d+/g);
+    if (m && m.length >= 2) {
+      if (lang === "ru") bannerSub.textContent = `Награда ${m[0]}-го дня: +${m[1]} Токенов`;
+      else if (lang === "en") bannerSub.textContent = `Day ${m[0]} reward: +${m[1]} Tokens`;
+      else bannerSub.textContent = `${m[0]}-kun mukofoti: +${m[1]} Token`;
+    }
+  }
+
+  // Tugma aktiv holati
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
   });
@@ -2936,7 +3020,6 @@ window.setLang = setLang;
 document.addEventListener("DOMContentLoaded", () => {
   applyLang(getCurrentLang());
 });
-</script>
 </script>
 </body>
 </html>"""
