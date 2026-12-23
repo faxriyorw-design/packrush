@@ -2085,6 +2085,61 @@ document.addEventListener("pointerleave", (e) => {
   const card = e.target.closest?.(".c-card");
   if (card) card.style.transform = "";
 }, true);
+/* 3 + 4 + 6: Panellar/Tugmalar, Topbar/Live Drop va Splash Screen */
+.topbar {
+  background: linear-gradient(180deg, rgba(16, 21, 34, 0.92), rgba(9, 11, 18, 0.88)) !important;
+  border-bottom: 1px solid rgba(96, 165, 250, 0.16) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+}
+.live-wrap {
+  background: linear-gradient(90deg, rgba(10, 14, 24, 0.98), rgba(17, 22, 36, 0.96)) !important;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+.ef-mini {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ef-mini:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.72), 0 0 14px rgba(251, 191, 36, 0.22);
+}
+
+.panel {
+  background: linear-gradient(165deg, rgba(24, 29, 44, 0.96) 0%, rgba(13, 16, 25, 0.98) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.inp {
+  background: rgba(8, 10, 16, 0.92) !important;
+  border: 1px solid rgba(96, 165, 250, 0.16) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.btn-main {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%) !important;
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+.btn-green {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(22, 163, 74, 0.14)) !important;
+  border-color: rgba(74, 222, 128, 0.45) !important;
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+.splash-circle {
+  position: relative;
+}
+.splash-circle::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(96, 165, 250, 0.85), rgba(168, 85, 247, 0.85), transparent 72%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: splashSpin 2.6s linear infinite;
+  pointer-events: none;
+}
+@keyframes splashSpin {
+  to { transform: rotate(360deg); }
+}
 </style>
 </head>
 <body>
