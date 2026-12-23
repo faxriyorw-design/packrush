@@ -2878,6 +2878,7 @@ const I18N = {
     empty_inv: "Hozircha kartalar yoʻq",
     coins_title: "eFootball Coins",
     top_title: "Top-5 Referal Reyting",
+    battle_desc: 'Bot bilan bir xil keys oching! Kimning o‘yinchisi qimmatroq chiqsa, <b>ikkala o‘yinchini ham</b> o‘zi oladi!',
   },
   ru: {
     daily_title: "Ежедневный бонус!",
@@ -2905,6 +2906,7 @@ const I18N = {
     empty_inv: "Пока нет карт",
     coins_title: "Монеты eFootball",
     top_title: "Топ-5 Рефералов",
+    battle_desc: 'Откройте один и тот же кейс с ботом! У кого игрок дороже, тот забирает <b>обоих игроков</b>!',
   },
   en: {
     daily_title: "Daily free bonus!",
@@ -2932,6 +2934,7 @@ const I18N = {
     empty_inv: "No cards yet",
     coins_title: "eFootball Coins",
     top_title: "Top-5 Referral Ranking",
+    battle_desc: 'Open the same case as the bot! Whoever gets the more expensive player keeps <b>both players</b>!',
   },
 };
 
@@ -2981,7 +2984,7 @@ function applyLang(lang) {
   document.documentElement.lang = lang;
   const textMap = buildTextMap(dict);
 
-  // Oddiy matnlarni almashtirish (barcha bo'limlar va dinamik tugmalar)
+  // 1) Oddiy (ichida tag bo'lmagan) elementlar
   document.querySelectorAll("div, span, button, p, h1, h2, h3, label").forEach((el) => {
     if (el.children.length === 0) {
       const t = el.textContent.trim();
@@ -2989,11 +2992,28 @@ function applyLang(lang) {
     }
   });
 
-  // Input placeholder (Promokod)
+  // 2) Battle tavsifi (ichida <b> bor)
+  const battleP = document.querySelector("#battle .panel p");
+  if (battleP) battleP.innerHTML = dict.battle_desc;
+
+  // 3) Referal matni (ichida <b id="refCnt"> bor)
+  const refCntEl = document.getElementById("refCnt");
+  if (refCntEl && refCntEl.parentElement) {
+    const cnt = refCntEl.textContent.trim() || "0";
+    if (lang === "ru") {
+      refCntEl.parentElement.innerHTML = `За каждого приглашённого друга получите <b>+100 Токенов</b>! Приглашено: <b id="refCnt">${cnt}</b>`;
+    } else if (lang === "en") {
+      refCntEl.parentElement.innerHTML = `Get <b>+100 Tokens</b> for each invited friend! Invites: <b id="refCnt">${cnt}</b>`;
+    } else {
+      refCntEl.parentElement.innerHTML = `Har bir taklif qilingan doʻst uchun <b>+100 Token</b> oling! Takliflar soni: <b id="refCnt">${cnt}</b>`;
+    }
+  }
+
+  // 4) Input placeholder
   const promoInp = document.getElementById("promoInp");
   if (promoInp) promoInp.placeholder = dict.promo_ph;
 
-  // Dinamik qatorlar (masalan, "1-kun mukofoti: +50 Token")
+  // 5) Kunlik banner qatori
   const bannerSub = document.getElementById("bannerSub");
   if (bannerSub) {
     const m = bannerSub.textContent.match(/\d+/g);
@@ -3004,7 +3024,7 @@ function applyLang(lang) {
     }
   }
 
-  // Tugma aktiv holati
+  // 6) Tugma aktiv holati
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
   });
