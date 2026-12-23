@@ -2100,10 +2100,10 @@ def build_mini_app_html() -> str:
   </div>
 </div>
 <div id="top" class="sec">
-        <div class="panel">
-            <h3>🏆 Top-5 Referal Reyting</h3>
-            <div id="refTopList">Yuklanmoqda...</div>
-        </div>
+    <div class="panel">
+        <h3>🏆 Top-5 Referal Reyting</h3>
+        <div id="refTopList">Yuklanmoqda...</div>
+        <div id="refTopTimer" style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#0b0d13;border:1px solid var(--border);text-align:center;font-size:12.5px;color:var(--muted);"></div>
     </div>
 </div>
 <div class="bottom-nav">
@@ -2637,6 +2637,33 @@ async function loadRefTop() {
     box.innerHTML = `<div style="font-size:12px;color:#f87171;">Yuklashda xato.</div>`;
   }
 }
+function getRefEndTime() {
+  const now = new Date();
+  const end = new Date(now);
+  const daysToSunday = (7 - now.getDay()) % 7;
+  end.setDate(now.getDate() + (daysToSunday === 0 ? 7 : daysToSunday));
+  end.setHours(23, 59, 59, 0);
+  return end.getTime();
+}
+
+const REF_END_MS = getRefEndTime();
+
+function updateRefTimer() {
+  const el = document.getElementById("refTopTimer");
+  if (!el) return;
+  const diff = REF_END_MS - Date.now();
+  if (diff <= 0) {
+    el.innerHTML = `🏁 <b style="color:var(--gold);">Turnir yakunlandi!</b>`;
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  el.innerHTML = `⏳ Tugashiga: <b style="color:var(--gold);">${d} kun ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</b>`;
+}
+setInterval(updateRefTimer, 1000);
+updateRefTimer();
 </script>
 </body>
 </html>"""
