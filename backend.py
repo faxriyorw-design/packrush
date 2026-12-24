@@ -1309,7 +1309,17 @@ async def api_ref_top():
             for r in rows
         ]
     }
-if db_pool:
+@app.post("/api/exchange-coins")
+async def api_exchange_coins(req: ExchangeCoinReq):
+    pkg = next((x for x in COIN_PACKAGES if x["id"] == req.package_id), None)
+    if not pkg:
+        return {"error": "Paket topilmadi"}
+    ef_id = (req.efootball_id or "").strip()
+    if not ef_id:
+        return {"error": "eFootball ID ni kiriting!"}
+    u = await get_or_create_user(req.user_id)
+    req_tokens = pkg["tokens_required"]
+    if db_pool:
         async with db_pool.acquire() as conn:
             async with conn.transaction():
                 updated = await conn.fetchrow(
@@ -1318,13 +1328,25 @@ if db_pool:
                 )
                 if not updated:
                     return {"error": f"Token yetarli emas! Kerak: {req_tokens:,} Token."}
-
-    if db_pool:
-        async with db_pool.acquire() as conn:
-            await conn.execute(
-                "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2",
-                req_tokens, req.user_id
+    if ADMIN_ID and BOT_TOKEN:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="✅ Coin tushirildi", callback_data=f"ok_coin:{req.user_id}:{pkg['coins']}"),
+            InlineKeyboardButton(text="❌ Qaytarish", callback_data=f"rej_coin:{req.user_id}:{req_tokens}"),
+        ]])
+        try:
+            await bot.send_message(
+                ADMIN_ID,
+                f"🪙 <b>Yangi eFootball Coin soʻrovi!</b>\n\n"
+                f"👤 User: {u.get('first_name', 'Manager')} (<code>{req.user_id}</code>)\n"
+                f"🎮 eFootball ID: <code>{ef_id}</code>\n"
+                f"💎 Paket: <b>{pkg['title']}</b>\n"
+                f"🔥 Yechildi: <b>{req_tokens:,} Token</b>",
+                parse_mode="HTML",
+                reply_markup=kb,
             )
+        except Exception:
+            pass
+    return {"ok": True, "message": f"✅ {pkg['title']} uchun soʻrov yuborildi! Tez orada hisobingizga tushiriladi."}
 
     if ADMIN_ID and BOT_TOKEN:
         kb = InlineKeyboardMarkup(inline_keyboard=[[
