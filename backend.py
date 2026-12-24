@@ -1181,20 +1181,26 @@ async def api_sponsor_check(req: SponsorCheckReq):
         claimed = await conn.fetchrow("SELECT 1 FROM sponsor_claims WHERE user_id = $1 AND channel = $2", req.user_id, ch)
         if claimed:
             return {"error": "Siz bu kanal uchun bonus olgansiz!"}
-
     try:
         member = await bot.get_chat_member(chat_id=ch, user_id=req.user_id)
         if member.status in ("left", "kicked", "restricted"):
             return {"error": f"Avval {ch} kanaliga obuna boʻling!"}
     except Exception:
         return {"error": f"Avval {ch} kanaliga obuna boʻling (yoki bot kanalda admin emas)."}
-
     reward = sp["reward"] or 250
     async with db_pool.acquire() as conn:
-        await conn.execute("INSERT INTO sponsor_claims (user_id, channel) VALUES ($1, $2)", req.user_id, ch)
-        await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", reward, req.user_id)
+        async with conn.transaction():
+            ins = await conn.fetchrow(
+                "INSERT INTO sponsor_claims (user_id, channel) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING channel",
+                req.user_id, ch,
+            )
+            if not ins:
+                return {"error": "Siz bu kanal uchun bonus olgansiz!"}
+            await conn.execute(
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2",
+                reward, req.user_id,
+            )
     return {"message": f"✅ Obuna tasdiqlandi! +{reward} Token qoʻshildi!"}
-
 
 @app.post("/api/promo")
 async def api_promo(req: PromoReq):
@@ -1234,9 +1240,7 @@ async def api_battle(req: BattleReq):
     case_obj = CASES.get(req.case_id)
     if not case_obj:
         return {"error": "Keys topilmadi"}
-    u = await get_or_create_user(req.user_id)
-    if u["tokens"] < case_obj["price"]:
-        return {"error": "Token yetarli emas!"}
+    await get_or_create_user(req.user_id)
     user_p = pick_card(case_obj)
     bot_p = pick_card(case_obj)
     streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
@@ -1246,27 +1250,22 @@ async def api_battle(req: BattleReq):
     prize_card = bot_p if won else user_p
     if db_pool:
         async with db_pool.acquire() as conn:
-            await conn.execute(
-                "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2",
-                case_obj["price"],
-                req.user_id,
-            )
-            await conn.execute(
-                """
-                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                """,
-                req.user_id,
-                prize_card["id"],
-                prize_card["name"],
-                prize_card["ovr"],
-                prize_card["pos"],
-                prize_card["rarity"],
-                prize_card["value"],
-                prize_card["color"],
-            )
+            async with conn.transaction():
+                updated = await conn.fetchrow(
+                    "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2 AND COALESCE(tokens, 0) >= $1 RETURNING tokens",
+                    case_obj["price"], req.user_id,
+                )
+                if not updated:
+                    return {"error": "Token yetarli emas!"}
+                await conn.execute(
+                    """
+                    INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    """,
+                    req.user_id, prize_card["id"], prize_card["name"], prize_card["ovr"],
+                    prize_card["pos"], prize_card["rarity"], prize_card["value"], prize_card["color"],
+                )
     return {"user_player": user_p, "bot_player": bot_p, "won": won}
-
 @app.post("/api/invoice")
 async def api_invoice(req: InvoiceReq):
     pkg = next((x for x in TOKEN_PACKAGES if x["id"] == req.package_id), None)
@@ -1310,22 +1309,15 @@ async def api_ref_top():
             for r in rows
         ]
     }
-@app.post("/api/exchange-coins")
-async def api_exchange_coins(req: ExchangeCoinReq):
-    pkg = next((x for x in COIN_PACKAGES if x["id"] == req.package_id), None)
-    if not pkg:
-        return {"error": "Coin paketi topilmadi"}
-    ef_id = (req.efootball_id or "").strip()
-    if len(ef_id) < 6:
-        return {"error": "eFootball User ID raqamingizni toʻgʻri kiriting!"}
-    u = await get_or_create_user(req.user_id)
-    now = int(time.time())
-    days_passed = int((now - int(u["created_at"].timestamp())) // 86400) if u.get("created_at") else 0
-    if days_passed < 7:
-        return {"error": f"Coin almashtirish uchun kamida 7 kunlik staj kerak (sizda: {days_passed}/7 kun)."}
-    req_tokens = pkg["tokens_required"]
-    if (u.get("tokens") or 0) < req_tokens:
-        return {"error": f"Token yetarli emas! Kerak: {req_tokens:,} Token."}
+if db_pool:
+        async with db_pool.acquire() as conn:
+            async with conn.transaction():
+                updated = await conn.fetchrow(
+                    "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2 AND COALESCE(tokens, 0) >= $1 RETURNING tokens",
+                    req_tokens, req.user_id,
+                )
+                if not updated:
+                    return {"error": f"Token yetarli emas! Kerak: {req_tokens:,} Token."}
 
     if db_pool:
         async with db_pool.acquire() as conn:
