@@ -2309,7 +2309,7 @@ def build_mini_app_html() -> str:
     <div class="grid-players" id="allGrid"></div>
   </div>
 
-  <div id="sec-shop" class="sec">
+  <div id="shop" class="sec">
     <div class="panel" style="margin-bottom:10px;">
       <h3>Token sotib olish</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:3px;">Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.</p>
