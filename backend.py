@@ -204,12 +204,12 @@ COIN_PACKAGES = [
     {"id": "coin_2100", "coins": 2100, "tokens_required": 310000, "title": "2,100 eFootball Coins"},
 ]
 TOKEN_PACKAGES = [
-    {"id": "pkg1", "tokens": 500, "stars": 15, "price_uzs": "5 000 so'm", "tag": "START"},
-    {"id": "pkg2", "tokens": 1000, "stars": 30, "price_uzs": "10 000 so'm", "tag": "BASIC"},
-    {"id": "pkg3", "tokens": 2000, "stars": 55, "price_uzs": "19 000 so'm", "tag": "POPULAR"},
-    {"id": "pkg4", "tokens": 3000, "stars": 80, "price_uzs": "28 000 so'm", "tag": "PRO"},
-    {"id": "pkg5", "tokens": 4000, "stars": 100, "price_uzs": "36 000 so'm", "tag": "MEGA"},
-    {"id": "pkg6", "tokens": 10000, "stars": 240, "price_uzs": "85 000 so'm", "tag": "ULTIMATE"},
+    {"id": "pkg1", "tokens": 1500,  "stars": 15,  "price_uzs": "5 000 so'm",   "tag": "START"},
+    {"id": "pkg2", "tokens": 3000,  "stars": 30,  "price_uzs": "10 000 so'm",  "tag": "BASIC"},
+    {"id": "pkg3", "tokens": 6200,  "stars": 55,  "price_uzs": "19 000 so'm",  "tag": "POPULAR"},
+    {"id": "pkg4", "tokens": 9500,  "stars": 80,  "price_uzs": "28 000 so'm",  "tag": "PRO"},
+    {"id": "pkg5", "tokens": 15000, "stars": 120, "price_uzs": "42 000 so'm",  "tag": "MEGA"},
+    {"id": "pkg6", "tokens": 30000, "stars": 240, "price_uzs": "80 000 so'm",  "tag": "ULTIMATE"},
 ]
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     ratio = card_value / max(case_price, 1)
