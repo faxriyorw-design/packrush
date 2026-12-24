@@ -2140,18 +2140,7 @@ def build_mini_app_html() -> str:
   border-color: rgba(251, 191, 36, 0.3) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
-document.addEventListener("pointermove", (e) => {
-  const card = e.target.closest?.(".c-card");
-  if (!card) return;
-  const r = card.getBoundingClientRect();
-  const px = (e.clientX - r.left) / r.width - 0.5;
-  const py = (e.clientY - r.top) / r.height - 0.5;
-  card.style.transform = `rotateX(${(-py * 8).toFixed(1)}deg) rotateY(${(px * 10).toFixed(1)}deg) translateY(-3px)`;
-});
-document.addEventListener("pointerleave", (e) => {
-  const card = e.target.closest?.(".c-card");
-  if (card) card.style.transform = "";
-}, true);
+
 /* 3 + 4 + 6: Panellar/Tugmalar, Topbar/Live Drop va Splash Screen */
 .topbar {
   background: linear-gradient(180deg, rgba(16, 21, 34, 0.92), rgba(9, 11, 18, 0.88)) !important;
