@@ -2614,7 +2614,7 @@ function cardHTML(p, sellable) {
   `;
 }
 
-function goTab(t) {
+function go Tab(t) {
   playTone(520, 0.05, "sine", 0.06);
   document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
