@@ -1096,18 +1096,26 @@ async def api_open(req: OpenReq):
         deducted = await verify_user_sponsors(req.user_id)
         if deducted > 0:
             return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
-        u = await get_or_create_user(req.user_id)
-        if (u.get("tokens") or 0) < case_obj["price"]:
-            return {"error": "Token yetarli emas!"}
         won = pick_card(case_obj)
-        record_drop(u.get("first_name", "Manager"), won, case_obj["title"])
+        u = await get_or_create_user(req.user_id)
         if db_pool:
             async with db_pool.acquire() as conn:
-                await conn.execute("UPDATE users SET tokens = tokens - $1 WHERE user_id = $2", case_obj["price"], req.user_id)
-                await conn.execute("""
-                    INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                """, req.user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"])
+                async with conn.transaction():
+                    updated = await conn.fetchrow(
+                        "UPDATE users SET tokens = tokens - $1 WHERE user_id = $2 AND COALESCE(tokens, 0) >= $1 RETURNING tokens",
+                        case_obj["price"],
+                        req.user_id,
+                    )
+                    if not updated:
+                        return {"error": "Token yetarli emas!"}
+                    await conn.execute(
+                        """
+                        INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                        """,
+                        req.user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"],
+                    )
+        record_drop(u.get("first_name", "Manager"), won, case_obj["title"])
         return {"player": won}
     except Exception as e:
         return {"error": f"Server xatosi: {str(e)}"}
@@ -1116,42 +1124,47 @@ async def api_sell(req: SellReq):
     if not db_pool:
         return {"error": "DB ulanmagan"}
     async with db_pool.acquire() as conn:
-        row = await conn.fetchrow(
-            "SELECT * FROM user_players WHERE id = $1 AND user_id = $2 AND status = 'active'",
-            req.inv_id,
-            req.user_id,
-        )
-        if not row:
-            return {"error": "Karta topilmadi"}
-        await conn.execute("UPDATE user_players SET status = 'sold' WHERE id = $1", req.inv_id)
-        await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", row["value"], req.user_id)
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """
+                UPDATE user_players
+                SET status = 'sold'
+                WHERE id = $1 AND user_id = $2 AND status = 'active'
+                RETURNING value
+                """,
+                req.inv_id,
+                req.user_id,
+            )
+            if not row:
+                return {"error": "Bu karta allaqachon sotilgan yoki topilmadi"}
+            await conn.execute(
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2",
+                row["value"],
+                req.user_id,
+            )
     return {"ok": True}
 
 
 @app.post("/api/daily")
 async def api_daily(req: DailyReq):
-    u = await get_or_create_user(req.user_id)
+    if not db_pool:
+        return {"error": "DB ulanmagan"}
     now = int(time.time())
-    last_d = u.get("last_daily") or 0
-    if now - last_d < 86400:
-        rem_h = max(1, int((86400 - (now - last_d)) // 3600))
-        return {"error": f"Keyingi kunlik bonusga {rem_h} soat bor!"}
-
-    old_streak = u.get("daily_streak") or 0
-    if last_d > 0 and (now - last_d) > 172800:
-        new_streak = 1
-    else:
-        new_streak = (old_streak % 7) + 1
-
-    reward = new_streak * 50
-    if db_pool:
-        async with db_pool.acquire() as conn:
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow("SELECT last_daily, daily_streak FROM users WHERE user_id = $1 FOR UPDATE", req.user_id)
+            if not row:
+                return {"error": "Foydalanuvchi topilmadi"}
+            last_d = row["last_daily"] or 0
+            if now - last_d < 86400:
+                rem_h = max(1, int((86400 - (now - last_d)) // 3600))
+                return {"error": f"Keyingi kunlik bonusga {rem_h} soat bor!"}
+            old_streak = row["daily_streak"] or 0
+            new_streak = 1 if (last_d > 0 and (now - last_d) > 172800) else (old_streak % 7) + 1
+            reward = new_streak * 50
             await conn.execute(
-                "UPDATE users SET tokens = tokens + $1, last_daily = $2, daily_streak = $3 WHERE user_id = $4",
-                reward,
-                now,
-                new_streak,
-                req.user_id,
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1, last_daily = $2, daily_streak = $3 WHERE user_id = $4",
+                reward, now, new_streak, req.user_id,
             )
     return {"message": f"🔥 {new_streak}-kunlik seriya! +{reward} Token qoʻshildi!"}
 
@@ -1188,13 +1201,28 @@ async def api_promo(req: PromoReq):
     if not db_pool:
         return {"error": "DB ulanmagan"}
     code = req.code.strip().upper()
-    async with db_pool.acquire() as conn:
-        p = await conn.fetchrow("SELECT * FROM promo_codes WHERE code = $1", code)
-        if not p or p["uses_left"] <= 0:
-            return {"error": "Promokod yaroqsiz yoki tugagan"}
-        used = await conn.fetchrow("SELECT 1 FROM promo_uses WHERE user_id = $1 AND code = $2", req.user_id, code)
-        if used:
-            return {"error": "Siz bu promokoddan foydalangansiz"}
+    try:
+        async with db_pool.acquire() as conn:
+            async with conn.transaction():
+                p = await conn.fetchrow(
+                    "UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1 AND uses_left > 0 RETURNING reward",
+                    code,
+                )
+                if not p:
+                    return {"error": "Promokod yaroqsiz yoki tugagan"}
+                ins = await conn.fetchrow(
+                    "INSERT INTO promo_uses (user_id, code) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING code",
+                    req.user_id, code,
+                )
+                if not ins:
+                    raise ValueError("already_used")
+                await conn.execute(
+                    "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2",
+                    p["reward"], req.user_id,
+                )
+        return {"message": f"✅ +{p['reward']} Token qoʻshildi!"}
+    except ValueError:
+        return {"error": "Siz bu promokoddan foydalangansiz"}
         await conn.execute("INSERT INTO promo_uses (user_id, code) VALUES ($1, $2)", req.user_id, code)
         await conn.execute("UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1", code)
         await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", p["reward"], req.user_id)
