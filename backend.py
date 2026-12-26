@@ -1358,28 +1358,7 @@ async def api_exchange_coins(req: ExchangeCoinReq):
             pass
     return {"ok": True, "message": f"✅ {pkg['title']} uchun soʻrov yuborildi! Tez orada hisobingizga tushiriladi."}
 
-    if ADMIN_ID and BOT_TOKEN:
-        kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="✅ Coin tushirildi", callback_data=f"ok_coin:{req.user_id}:{pkg['coins']}"),
-            InlineKeyboardButton(text="❌ Qaytarish", callback_data=f"rej_coin:{req.user_id}:{req_tokens}"),
-        ]])
-        try:
-            await bot.send_message(
-                ADMIN_ID,
-                f"🪙 <b>Yangi eFootball Coin soʻrovi!</b>\n\n"
-                f"👤 User: {u.get('first_name', 'Manager')} (<code>{req.user_id}</code>)\n"
-                f"🎮 eFootball ID: <code>{ef_id}</code>\n"
-                f"💎 Paket: <b>{pkg['title']}</b>\n"
-                f"🔥 Yechildi: <b>{req_tokens:,} Token</b>",
-                parse_mode="HTML",
-                reply_markup=kb
-            )
-        except Exception:
-            pass
-
-    return {"ok": True, "message": f"✅ {pkg['title']} uchun soʻrov yuborildi! Tez orada hisobingizga tushiriladi."}
-
-
+   
 @dp.callback_query(F.data.startswith("ok_coin:"))
 async def approve_coin_exchange(call: CallbackQuery):
     if not is_admin(call.from_user.id):
