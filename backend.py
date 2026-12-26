@@ -2580,17 +2580,24 @@ function render() {
     </div>
   `).join("");
 
-  document.getElementById("shopGrid").innerHTML = (STATE.packages || []).map(pkg => `
-    <div class="c-card" style="cursor:default;">
-      <div style="font-size:10px;font-weight:800;color:var(--gold);margin-bottom:4px;letter-spacing:0.6px;">${pkg.tag}</div>
-      <div class="c-name" style="display:flex;align-items:center;gap:5px;">${COIN_SVG} ${pkg.tokens.toLocaleString()}</div>
-      <div class="c-desc">${pkg.price_uzs} · ${pkg.stars} Stars</div>
-      <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
-        <button class="btn-main" style="padding:7px;font-size:11px;" onclick="buyStars('${pkg.id}')">⭐ ${pkg.stars} Stars</button>
-        <button class="btn-green" style="padding:7px;font-size:11px;" onclick="buyCard('${pkg.id}')">Karta orqali</button>
-      </div>
+ const PACKAGES = [
+  { id: "pkg_1k",  tag: "START",   tokens: 1000,  price_uzs: "5 000 so'm",  stars: 30 },
+  { id: "pkg_2k",  tag: "POPULAR", tokens: 2000,  price_uzs: "10 000 so'm", stars: 55 },
+  { id: "pkg_5k",  tag: "BEST",    tokens: 5000,  price_uzs: "20 000 so'm", stars: 110 },
+  { id: "pkg_10k", tag: "VIP",     tokens: 10000, price_uzs: "40 000 so'm", stars: 210 }
+];
+const pkgs = (STATE.packages && STATE.packages.length) ? STATE.packages : PACKAGES;
+document.getElementById("shopGrid").innerHTML = pkgs.map(pkg => `
+  <div class="c-card" style="cursor:default;">
+    <div style="font-size:10px;font-weight:800;color:var(--gold);margin-bottom:4px;letter-spacing:0.6px;">${pkg.tag}</div>
+    <div class="c-name" style="display:flex;align-items:center;gap:5px;">${COIN_SVG} ${pkg.tokens.toLocaleString()}</div>
+    <div class="c-desc">${pkg.price_uzs} · ${pkg.stars} Stars</div>
+    <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
+      <button class="btn-main" style="padding:7px;font-size:11px;" onclick="buyStars('${pkg.id}')">⭐ ${pkg.stars} Stars</button>
+      <button class="btn-green" style="padding:7px;font-size:11px;" onclick="buyCard('${pkg.id}')">Karta orqali</button>
     </div>
-  `).join("");
+  </div>
+`).join("");
 }
 
 function cardHTML(p, sellable) {
