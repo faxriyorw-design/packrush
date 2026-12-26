@@ -2261,6 +2261,7 @@ def build_mini_app_html() -> str:
     </div>
   </div>
 
+
   <div id="bonus" class="sec">
     <div class="panel">
       <h3>7 kunlik seriya (Daily Streak)</h3>
@@ -2316,7 +2317,6 @@ def build_mini_app_html() -> str:
     </div>
     <div class="grid-cases" id="shopGrid"></div>
   </div>
-</div>
 <div id="top" class="sec">
     <div class="panel">
         <h3>🏆 Top-5 Referal Reyting</h3>
