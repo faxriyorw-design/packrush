@@ -738,7 +738,7 @@ async def cmd_post_ref_top(message: types.Message):
     lines.append("\n🎁 Token mukofotlar admin tomonidan beriladi.")
     await bot.send_message(MAIN_CHANNEL_ID, "\n".join(lines), parse_mode="HTML")
     await message.answer("✅ Top-5 post kanalga yuborildi.")
-    @dp.message(F.text == "/reset_ref_top")
+@dp.message(F.text == "/reset_ref_top")
 async def cmd_reset_ref_top(message: types.Message):
     if not is_admin(message.from_user.id):
         return
