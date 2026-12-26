@@ -738,6 +738,16 @@ async def cmd_post_ref_top(message: types.Message):
     lines.append("\n🎁 Token mukofotlar admin tomonidan beriladi.")
     await bot.send_message(MAIN_CHANNEL_ID, "\n".join(lines), parse_mode="HTML")
     await message.answer("✅ Top-5 post kanalga yuborildi.")
+    @dp.message(F.text == "/reset_ref_top")
+async def cmd_reset_ref_top(message: types.Message):
+    if not is_admin(message.from_user.id):
+        return
+    if not db_pool:
+        await message.answer("Baza ulanmagan.")
+        return
+    async with db_pool.acquire() as conn:
+        await conn.execute("UPDATE users SET ref_count = 0")
+    await message.answer("✅ Top-5 referal hisoblagichi (ref_count) 0 dan boshlandi.")
 @dp.callback_query(F.data == "adm:del_msg")
 async def adm_del_execute(call: CallbackQuery):
     if not is_admin(call.from_user.id):
