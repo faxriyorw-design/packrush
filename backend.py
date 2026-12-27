@@ -1438,7 +1438,7 @@ def build_mini_app_html() -> str:
     -webkit-font-smoothing: antialiased;
   }
 /* Splash Screen (SHOT style neon logo) */
-  #splashScreen {
+ #splashScreen {
     position: fixed;
     inset: 0;
     z-index: 9999;
@@ -1448,7 +1448,11 @@ def build_mini_app_html() -> str:
     align-items: center;
     justify-content: center;
     transition: opacity 0.45s ease, visibility 0.45s ease;
-  }
+    animation: autoHideSplash 0.4s ease 1.2s forwards;
+}
+@keyframes autoHideSplash {
+    to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
   #splashScreen.hide {
     opacity: 0;
     visibility: hidden;
