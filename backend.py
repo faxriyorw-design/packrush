@@ -2469,11 +2469,14 @@ setTimeout(() => {
 }, 1500);
 async function syncState() {
   if (!user || !user.id || user.id === 123456789) {
-    ...
+    const sp = document.getElementById("splashScreen");
+    if (sp) sp.classList.add("hide");
     return;
   }
   try {
-    const data = await api(`/api/state?user_id=${user.id}...`);
+    const fname = encodeURIComponent(user.first_name || "Manager");
+    const uname = encodeURIComponent(user.username || "");
+    const data = await api(`/api/state?user_id=${user.id}&first_name=${fname}&username=${uname}`);
     if (data && !data.error) {
       STATE = data;
     }
@@ -2622,7 +2625,7 @@ function cardHTML(p, sellable) {
   `;
 }
 
-function go Tab(t) {
+function goTab(t) {
   playTone(520, 0.05, "sine", 0.06);
   document.querySelectorAll(".b-tab").forEach(b => b.classList.toggle("active", b.dataset.t === t));
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
