@@ -1027,14 +1027,21 @@ async def root():
     return {"status": "ok", "app": "PackRush"}
 
 
+BOT_USERNAME_CACHE = None
+
 @app.get("/api/state")
 async def api_state(user_id: int, first_name: str = "Manager", username: str = ""):
+    global BOT_USERNAME_CACHE
     ONLINE_SESSIONS[user_id] = time.time()
-    await verify_user_sponsors(user_id)
+    asyncio.create_task(verify_user_sponsors(user_id))
     u = await get_or_create_user(user_id, username, first_name)
-    me = await bot.get_me() if BOT_TOKEN else None
-    bot_username = me.username if me else "packrush_bot"
-
+    if BOT_TOKEN and not BOT_USERNAME_CACHE:
+        try:
+            me = await asyncio.wait_for(bot.get_me(), timeout=3)
+            BOT_USERNAME_CACHE = me.username
+        except Exception:
+            BOT_USERNAME_CACHE = "packrush_bot"
+    bot_username = BOT_USERNAME_CACHE or "packrush_bot"
     now = int(time.time())
     last_d = u.get("last_daily") or 0
     streak = u.get("daily_streak") or 0
