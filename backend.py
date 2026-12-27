@@ -2459,15 +2459,17 @@ async function api(url, body = null) {
   const r = await fetch(url, opts);
   return r.json();
 }
-
-async function syncState() {if (!user || !user.id || user.id === 123456789) {
-    document.body.innerHTML = `<div style="display:flex;height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:#0a0b0e;font-family:sans-serif;">
-      <div><h2>⚠️ Telegram orqali kiring</h2><p style="color:#9ca3af;margin-top:8px;">Iltimos, oʻyinni faqat @packrush_bot ichidagi tugma orqali oching.</p></div>
-    </div>`;
+setTimeout(() => {
+  const sp = document.getElementById("splashScreen");
+  if (sp) sp.classList.add("hide");
+}, 1500);
+async function syncState() {
+  if (!user || !user.id || user.id === 123456789) {
+    ...
     return;
   }
   try {
-    const data = await api(`/api/state?user_id=${user.id}&first_name=${encodeURIComponent(user.first_name || "Manager")}&username=${encodeURIComponent(user.username || "")}`);
+    const data = await api(`/api/state?user_id=${user.id}...`);
     if (data && !data.error) {
       STATE = data;
     }
@@ -2479,7 +2481,6 @@ async function syncState() {if (!user || !user.id || user.id === 123456789) {
     if (sp) sp.classList.add("hide");
   }
 }
-
 function render() {
   const me = STATE.me || {};
   document.getElementById("balVal").textContent = (me.tokens || 0).toLocaleString();
