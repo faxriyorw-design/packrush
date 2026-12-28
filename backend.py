@@ -214,29 +214,29 @@ TOKEN_PACKAGES = [
 def calc_card_weight(card_value: int, case_price: int, cid: str = "") -> int:
     ratio = card_value / max(case_price, 1)
     if cid in ("c06", "c08", "c09", "c10"):
-        # ~7-8 ta ochishda o'rtacha 1 ta kuchli/top karta tushishi uchun
+        # Katta/Epic packlar: ~15–20 ta ochishda 1 ta kuchli karta
         if ratio >= 1.8:      # Eng zo'r afsonalar (Cruyff, Gullit, Figo, Kane)
-            return 4
+            return 1
         elif ratio >= 1.4:    # Yuqori reytingli kartalar
-            return 9
+            return 3
         elif ratio >= 1.05:   # Pack narxidan biroz baland
-            return 18
+            return 8
         elif ratio >= 0.75:   # O'rta kartalar
-            return 85
-        else:                 # Asosiy "filler" kartalar
-            return 260
+            return 60
+        else:                 # Asosiy arzon ("filler") kartalar
+            return 350
 
-    # Qolgan barcha packlar uchun
+    # Qolgan barcha oddiy packlar uchun
     if ratio >= 1.4:
-        return 25
+        return 3
     elif ratio >= 1.0:
-        return 55
+        return 10
     elif ratio >= 0.75:
-        return 110
+        return 45
     elif ratio >= 0.55:
-        return 180
+        return 160
     else:
-        return 220
+        return 340
 PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
