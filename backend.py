@@ -32,6 +32,8 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://packrush.onrender.com/app")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or "0")
+MAINTENANCE = True  # Ishni tugatgach False qilasiz
+MAINTENANCE_TEXT = "🛠 Botda vaqtinchalik texnik ishlar olib borilmoqda. Tez orada qaytamiz!"
 CARD_NUMBER = os.getenv("CARD_NUMBER", "9860 1201 6367 0934")
 CARD_OWNER = os.getenv("CARD_OWNER", "FAXRIYOR O'RMONOV")
 
@@ -516,6 +518,9 @@ async def admin_token_command(message: types.Message):
         pass
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message, command: CommandObject):
+    if MAINTENANCE and not is_admin(message.from_user.id):
+        await message.answer(MAINTENANCE_TEXT)
+        return
     ref_id = None
     args = (command.args or "").strip()
     if args.isdigit():
@@ -1282,6 +1287,8 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
 @app.post("/api/open")
 async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
     req.user_id = auth["id"]
+    if MAINTENANCE and not is_admin(req.user_id):
+        return {"error": MAINTENANCE_TEXT}
     try:
         case_obj = CASES.get(req.case_id)
         if not case_obj:
@@ -1363,6 +1370,8 @@ def penalty_keeper(zone: int) -> int:
 async def api_daily(req: DailyReq, auth: dict = Depends(auth_user)):
     """Kunlik bonus penalti orqali: gol - to'liq bonus, darvozabon ushlasa - yarmi. Seriya ikkalasida ham davom etadi."""
     req.user_id = auth["id"]
+    if MAINTENANCE and not is_admin(req.user_id):
+        return {"error": MAINTENANCE_TEXT}
     if not 0 <= req.zone < 15:
         return {"error": "Notoʻgʻri son"}
     if not db_pool:
@@ -1472,6 +1481,8 @@ BATTLE_LOSS_STREAK: dict[int, int] = {}
 @app.post("/api/battle")
 async def api_battle(req: BattleReq, auth: dict = Depends(auth_user)):
     req.user_id = auth["id"]
+    if MAINTENANCE and not is_admin(req.user_id):
+        return {"error": MAINTENANCE_TEXT}
     case_obj = CASES.get(req.case_id)
     if not case_obj:
         return {"error": "Keys topilmadi"}
