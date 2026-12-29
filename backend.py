@@ -518,7 +518,7 @@ async def admin_token_command(message: types.Message):
         pass
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message, command: CommandObject):
-   if MAINTENANCE:
+    if MAINTENANCE:
         await message.answer(MAINTENANCE_TEXT)
         return
     ref_id = None
