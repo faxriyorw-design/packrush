@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import os
 import random
+import re
 import time
 from contextlib import asynccontextmanager
 from html import escape as html_escape
@@ -10,7 +11,8 @@ from html import escape as html_escape
 import asyncpg
 import uvicorn
 from aiogram import Bot, Dispatcher, F, types
-from aiogram.filters import CommandObject, CommandStart
+from aiogram.exceptions import TelegramRetryAfter
+from aiogram.filters import CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -26,14 +28,13 @@ from aiogram.types import (
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://packrush.onrender.com/app")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or "0")
-MAINTENANCE = True  # Ishni tugatgach False qilasiz
-MAINTENANCE_TEXT = "🛠 Botda vaqtinchalik texnik ishlar olib borilmoqda. Tez orada qaytamiz!"
+MAIN_CHANNEL_ID = os.getenv("MAIN_CHANNEL_ID", "").strip()  # /post_ref_top uchun: @kanal yoki -100...
 CARD_NUMBER = os.getenv("CARD_NUMBER", "9860 1201 6367 0934")
 CARD_OWNER = os.getenv("CARD_OWNER", "FAXRIYOR O'RMONOV")
 
@@ -196,10 +197,10 @@ RAW_CASES = [
     ("c05", "National Teams Selection", "10 Sep '26 Pack", 550, "🌍", ["p56", "p55", "p54", "p53", "p52", "p51", "p50", "p49", "p48", "p47", "p46"]),
     ("c02", "FC Barcelona Selection", "Club Pack", 600, "🔵🔴", ["p22", "p21", "p20", "p19", "p18", "p17", "p16", "p15", "p14", "p13", "p12"]),
     ("c03", "Arsenal FC Selection", "Club Pack", 600, "🔴⚪", ["p33", "p32", "p31", "p30", "p29", "p28", "p27", "p26", "p25", "p24", "p23"]),
-    ("c07", "Top CB Big Time", "Defense Pack", 900, "🛡️", ["p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
+    ("c07", "Top CB Big Time", "Defense Pack", 1200, "🛡️", ["p77", "p76", "p75", "p74", "p73", "p72", "p71", "p70", "p69", "p68"]),
     ("c06", "World Player of the Year", "2026 Pack", 1000, "🏆", ["p66", "p65", "p64", "p63", "p62", "p61", "p60", "p59", "p58", "p57"]),
-("c09", "Epic Right Midfielders", "RMF Legends Pack", 1500, "⚡", ["p97", "p96", "p95", "p94", "p93", "p92", "p91", "p90", "p89", "p88"]),
-    ("c08", "Epic Strikers (CF)", "CF Legends Pack", 1600, "🔥", ["p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78"]),
+("c09", "Epic Right Midfielders", "RMF Legends Pack", 1600, "⚡", ["p97", "p96", "p95", "p94", "p93", "p92", "p91", "p90", "p89", "p88"]),
+    ("c08", "Epic Strikers (CF)", "CF Legends Pack", 1700, "🔥", ["p87", "p86", "p85", "p84", "p83", "p82", "p81", "p80", "p79", "p78"]),
 ("c10", "El Clasico Legends", "Barca vs Madrid Pack", 2000, "👑", ["p127", "p126", "p125", "p124", "p123", "p122", "p121", "p120", "p119", "p118", "p117", "p116", "p115", "p114", "p113", "p112", "p111", "p110", "p109", "p108", "p107", "p106", "p105", "p104", "p103", "p102", "p101", "p100", "p99", "p98"]),
 ]
 COIN_PACKAGES = [
@@ -246,6 +247,8 @@ PLAYER_MAP = {p["id"]: p for p in ALL_PLAYERS}
 CASES = {}
 # Tushish og'irliklari kartadan alohida turadi: CASES ilovaga yuboriladi, bu ro'yxat esa faqat serverda qoladi
 CASE_WEIGHTS: dict[str, list[int]] = {}
+# Bu packlar qimmatlashgan, lekin kartalarning tushish ehtimoli eski narx bo'yicha qoladi
+WEIGHT_PRICE = {"c07": 900, "c09": 1500, "c08": 1600}
 for cid, title, sub, price, emoji, pids in RAW_CASES:
     cards = []
     for pid in pids:
@@ -260,7 +263,23 @@ for cid, title, sub, price, emoji, pids in RAW_CASES:
         "emoji": emoji,
         "cards": cards,
     }
-    CASE_WEIGHTS[cid] = [calc_card_weight(c.get("value", 300), price, cid) for c in cards]
+    CASE_WEIGHTS[cid] = [calc_card_weight(c.get("value", 300), WEIGHT_PRICE.get(cid, price), cid) for c in cards]
+
+# Yangi yil sovg'asi: har kimga bir marta. CASES ichida emas, shuning uchun battle va kafolatga kirmaydi
+FREE_END = 1798743600  # 2027-yil 1-yanvar 00:00 (Toshkent): pack 2026-yil 31-dekabr 23:59:59 dan keyin yo'qoladi
+FREE_CASE = {
+    "id": "ny2027",
+    "title": "New Year Legends",
+    "sub": "2027 Gift Pack",
+    "price": 0,
+    "free": True,
+    "emoji": "🎁",
+    "cards": [],  # doim bo'sh: ichida kim borligi sir, ilovaga yuborilmaydi
+}
+# Har bir packning 1-o'rindagi (eng qimmat) kartasi, qimmatidan arzoniga qarab
+FREE_CARDS = sorted((max(reversed(c["cards"]), key=lambda p: p["value"]) for c in CASES.values()), key=lambda p: -p["value"])
+FREE_ODDS = [10, 10, 10, 10, 15, 15, 15, 5, 5, 5]  # shu tartibdagi kartalarning tushish foizi
+
 
 class AdminStates(StatesGroup):
     waiting_broadcast = State()
@@ -269,6 +288,33 @@ class AdminStates(StatesGroup):
     waiting_promo_uses = State()
     waiting_sponsor = State()
     waiting_receipt = State()
+
+
+MENU_TEXTS = {
+    "🏆 Top 30 foydalanuvchilar", "💰 Token berish / ayirish", "📊 Foydalanuvchilar soni",
+    "📢 Habar", "📢 Homiy kanal", "🎟 Promokod",
+}
+MENU_COMMANDS = {"/start", "/top30", "/token", "/post_ref_top", "/reset_ref_top"}
+
+
+@dp.message.outer_middleware()
+async def menu_cancels_stage(handler, event: types.Message, data: dict):
+    """Menyu tugmasi yoki buyruq boshlangan bosqichni bekor qiladi: tugma nomi umumiy xabar bo'lib ketmaydi."""
+    text = event.text or ""
+    if data.get("raw_state") and (text in MENU_TEXTS or text.split(" ", 1)[0] in MENU_COMMANDS):
+        await data["state"].clear()
+        data["raw_state"] = None
+    return await handler(event, data)
+
+
+async def call_telegram(make_call):
+    """Telegram 'sekinroq' desa, kutib qayta uradi: hech kim tashlab ketilmaydi."""
+    for _ in range(4):
+        try:
+            return await make_call()
+        except TelegramRetryAfter as e:
+            await asyncio.sleep(e.retry_after + 0.5)
+    return await make_call()
 
 
 async def init_db():
@@ -296,6 +342,24 @@ async def init_db():
             ALTER TABLE users ADD COLUMN IF NOT EXISTS last_daily BIGINT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_streak INT DEFAULT 0;
             ALTER TABLE users ADD COLUMN IF NOT EXISTS pity_count INT DEFAULT 0;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_pkg TEXT;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS new_kb BOOLEAN;
+            CREATE TABLE IF NOT EXISTS free_packs (
+                user_id BIGINT,
+                case_id TEXT,
+                player_id TEXT NOT NULL,
+                PRIMARY KEY (user_id, case_id)
+            );
+            CREATE TABLE IF NOT EXISTS pack_pity (
+                user_id BIGINT,
+                case_id TEXT,
+                cnt INT NOT NULL DEFAULT 0,
+                PRIMARY KEY (user_id, case_id)
+            );
+            CREATE TABLE IF NOT EXISTS bot_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
            
             CREATE TABLE IF NOT EXISTS user_players (
                 id SERIAL PRIMARY KEY,
@@ -397,14 +461,15 @@ async def get_or_create_user(user_id: int, username: str = "", first_name: str =
                     valid_ref,
                 )
                 if ref_row and BOT_TOKEN:
-                    inviter_label = f"@{username}" if username else (first_name or "Doʻstingiz")
+                    inviter_label = html_escape(f"@{username}" if username else (first_name or "Doʻstingiz"))
+                    ref_total = await conn.fetchval("SELECT COUNT(*) FROM users WHERE referred_by = $1", valid_ref)
                     try:
                         await bot.send_message(
                             valid_ref,
                             f"🎉 <b>Yangi referal!</b>\n\n"
                             f"👤 <b>{inviter_label}</b> sizning havolangiz orqali botga qoʻshildi!\n"
                             f"🪙 Mukofot: <b>+500 Token</b>\n"
-                            f"💳 Yangi balans: <b>{ref_row['tokens']:,} Token</b> (Jami takliflar: {ref_row['ref_count']} ta)",
+                            f"💳 Yangi balans: <b>{ref_row['tokens']:,} Token</b> (Jami takliflar: {ref_total} ta)",
                             parse_mode="HTML",
                         )
                     except Exception:
@@ -503,7 +568,7 @@ async def admin_token_command(message: types.Message):
         await conn.execute("UPDATE users SET tokens = $1 WHERE user_id = $2", new_bal, target_id)
     sign = f"+{delta:,}" if delta >= 0 else f"{delta:,}"
     await message.answer(
-        f"✅ <b>{row['first_name']}</b> (<code>{target_id}</code>)\n"
+        f"✅ <b>{html_escape(row['first_name'] or 'Manager')}</b> (<code>{target_id}</code>)\n"
         f"🔄 Oʻzgarish: <b>{sign} 🪙</b>\n"
         f"💳 Yangi balans: <b>{new_bal:,} 🪙</b>",
         parse_mode="HTML",
@@ -516,11 +581,18 @@ async def admin_token_command(message: types.Message):
             await bot.send_message(target_id, f"ℹ️ Admin tomonidan hisobingizdan <b>{abs(delta):,} 🪙</b> yechildi.\nYangi balans: <b>{new_bal:,} 🪙</b>", parse_mode="HTML")
     except Exception:
         pass
+def new_year_greeting(now: float) -> str:
+    """15-dekabrdan 14-yanvargacha (Toshkent vaqti) /start xabariga tabrik qo'shadi, keyin o'zi yo'qoladi."""
+    t = time.gmtime(now + 5 * 3600)
+    if t.tm_mon == 12 and t.tm_mday >= 15:
+        return "🎄 <b>Kirib kelayotgan Yangi yilingiz muborak!</b> ❄️\n\n"
+    if t.tm_mon == 1 and t.tm_mday <= 14:
+        return "🎉 <b>Yangi yilingiz muborak!</b> 🎄\n\n"
+    return ""
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message, command: CommandObject):
-    if MAINTENANCE:
-        await message.answer(MAINTENANCE_TEXT)
-        return
     ref_id = None
     args = (command.args or "").strip()
     if args.isdigit():
@@ -565,13 +637,16 @@ async def cmd_start(message: types.Message, command: CommandObject):
         [InlineKeyboardButton(text="⚽ PackRush o'yinini ochish", web_app=WebAppInfo(url=f"{WEBAPP_URL}?uid={message.from_user.id}"))]
     ])
     await message.answer(
-    f"⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {message.from_user.first_name}!\n\n"
+    f"{new_year_greeting(time.time())}⚽ <b>PackRush — eFootball</b> ga xush kelibsiz, {html_escape(message.from_user.first_name or 'Manager')}!\n\n"
     f"🪙 Balansingiz: <b>{u['tokens']} Token</b>\n"
     f"🎁 Keys Battle va afsonaviy kartalar sizni kutmoqda!",
     parse_mode="HTML",
     reply_markup=inline_kb,
 )
     await message.answer("👇 Quyidagi tugma orqali o'yinga kiring:", reply_markup=get_reply_kb(message.from_user.id))
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET new_kb = TRUE WHERE user_id = $1", message.from_user.id)
 
 
 @dp.message(F.text == "📊 Foydalanuvchilar soni")
@@ -603,7 +678,7 @@ async def admin_users_count(message: types.Message):
         "🕒 <b>Oxirgi 5 ta foydalanuvchi:</b>",
     ]
     for r in recent_rows:
-        u_label = f"@{r['username']}" if r["username"] else (r["first_name"] or "Manager")
+        u_label = html_escape(f"@{r['username']}" if r["username"] else (r["first_name"] or "Manager"))
         lines.append(f"• {u_label} (<code>{r['user_id']}</code>) — <b>{r['tokens']:,} 🪙</b>")
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=get_reply_kb(message.from_user.id))
 
@@ -611,18 +686,29 @@ async def admin_users_count(message: types.Message):
 async def user_paid_prompt(call: CallbackQuery, state: FSMContext):
     pid = call.data.split(":")[1]
     await state.update_data(pay_pkg=pid)
+    if db_pool:  # server qayta ishga tushsa ham qaysi paket ekani unutilmaydi
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET pay_pkg = $1 WHERE user_id = $2", pid, call.from_user.id)
     await state.set_state(AdminStates.waiting_receipt)
     await call.message.answer("📸 Toʻlov chekini (rasm yoki skrinshot) shu yerga yuboring:")
     await call.answer()
 
 
-@dp.message(AdminStates.waiting_receipt, F.photo)
+@dp.message(StateFilter(None, AdminStates.waiting_receipt), F.chat.type == "private", F.photo | F.document)
 async def user_send_receipt(message: types.Message, state: FSMContext):
-    data = await state.get_data()
-    pid = data.get("pay_pkg", "pkg1")
-    pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pid), TOKEN_PACKAGES[0])
-    await state.clear()
-    await message.answer("✅ Chekingiz adminga yuborildi! Tez orada tasdiqlanadi.")
+    pid = (await state.get_data()).get("pay_pkg")
+    if not pid and db_pool:
+        async with db_pool.acquire() as conn:
+            pid = await conn.fetchval("SELECT pay_pkg FROM users WHERE user_id = $1", message.from_user.id)
+    pkg = next((x for x in TOKEN_PACKAGES if x["id"] == pid), None)
+    if not pkg:
+        await message.answer("🧾 Bu toʻlov chekimi? Avval oʻyinda balans yonidagi <b>+</b> tugmasini bosib, paketning narxini tanlang, keyin chekni yuboring.", parse_mode="HTML")
+        return
+    doc = message.document
+    if doc and not (doc.mime_type or "").startswith("image/") and doc.mime_type != "application/pdf":
+        await message.answer("❌ Chekni rasm yoki PDF qilib yuboring.")
+        return
+    sent = False
     if ADMIN_ID:
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
@@ -632,17 +718,32 @@ async def user_send_receipt(message: types.Message, state: FSMContext):
                 ]
             ]
         )
-        await bot.send_photo(
-            ADMIN_ID,
-            photo=message.photo[-1].file_id,
-            caption=(
-                f"💳 <b>Yangi toʻlov cheki!</b>\n"
-                f"👤 User: {message.from_user.first_name} (<code>{message.from_user.id}</code>)\n"
-                f"🪙 Paket: <b>{pkg['tokens']} Token</b> ({pkg['price_uzs']})"
-            ),
-            parse_mode="HTML",
-            reply_markup=kb,
+        caption = (
+            f"💳 <b>Yangi toʻlov cheki!</b>\n"
+            f"👤 User: {html_escape(message.from_user.first_name or 'Manager')} (<code>{message.from_user.id}</code>)\n"
+            f"🪙 Paket: <b>{pkg['tokens']} Token</b> ({pkg['price_uzs']})"
         )
+        try:
+            if doc:
+                await call_telegram(lambda: bot.send_document(ADMIN_ID, document=doc.file_id, caption=caption, parse_mode="HTML", reply_markup=kb))
+            else:
+                await call_telegram(lambda: bot.send_photo(ADMIN_ID, photo=message.photo[-1].file_id, caption=caption, parse_mode="HTML", reply_markup=kb))
+            sent = True
+        except Exception as e:
+            print(f"Chek adminga yuborilmadi: {e}")
+    if not sent:  # paket eslab qolinadi, chekni qayta yuborsa bo'ladi
+        await message.answer("⚠️ Chekni hozir adminga yetkazib boʻlmadi. Birozdan keyin shu yerga qayta yuboring.")
+        return
+    await state.clear()
+    if db_pool:
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET pay_pkg = NULL WHERE user_id = $1", message.from_user.id)
+    await message.answer("✅ Chekingiz adminga yuborildi! Tez orada tasdiqlanadi.")
+
+
+@dp.message(AdminStates.waiting_receipt, ~(F.text.in_(MENU_TEXTS) | F.text.startswith("/")))
+async def user_receipt_wrong(message: types.Message):
+    await message.answer("📸 Toʻlov chekini rasm yoki PDF qilib yuboring.")
 
 
 async def run_admin_action(call: CallbackQuery, uid: int, tokens: int = 0, withdrawal_id: int | None = None, status: str = "") -> bool:
@@ -670,7 +771,7 @@ async def run_admin_action(call: CallbackQuery, uid: int, tokens: int = 0, withd
 async def finish_admin_action(call: CallbackQuery, note: str, uid: int, user_text: str, answer: str):
     msg = call.message
     try:
-        if getattr(msg, "photo", None):
+        if getattr(msg, "photo", None) or getattr(msg, "document", None):
             await msg.edit_caption(caption=f"{html_escape(msg.caption or '')}\n\n{note}", parse_mode="HTML")
         else:
             await msg.edit_text(f"{html_escape(msg.text or '')}\n\n{note}", parse_mode="HTML")
@@ -744,7 +845,19 @@ async def adm_send_prompt(call: CallbackQuery, state: FSMContext):
     if not is_admin(call.from_user.id):
         return
     await state.set_state(AdminStates.waiting_broadcast)
-    await call.message.answer("✍️ Barcha foydalanuvchilarga yuboriladigan habarni yozing (rasm, video yoki matn boʻlishi mumkin):")
+    await call.message.answer(
+        "✍️ Barcha foydalanuvchilarga yuboriladigan habarni yozing (rasm, video yoki matn boʻlishi mumkin):",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✖️ Bekor qilish", callback_data="adm:cancel")]]),
+    )
+    await call.answer()
+
+
+@dp.callback_query(F.data == "adm:cancel")
+async def adm_cancel(call: CallbackQuery, state: FSMContext):
+    if not is_admin(call.from_user.id):
+        return
+    await state.clear()
+    await call.message.answer("✖️ Bekor qilindi.")
     await call.answer()
 
 
@@ -764,7 +877,7 @@ async def adm_send_execute(message: types.Message, state: FSMContext):
     for u in users:
         uid = u["user_id"]
         try:
-            m = await message.copy_to(uid)
+            m = await call_telegram(lambda: message.copy_to(uid))
             records.append((b_id, uid, m.message_id))
             sent += 1
             await asyncio.sleep(0.04)
@@ -781,8 +894,11 @@ async def adm_send_execute(message: types.Message, state: FSMContext):
 async def cmd_post_ref_top(message: types.Message):
     if not is_admin(message.from_user.id):
         return
-    if not db_pool or not MAIN_CHANNEL_ID:
-        await message.answer("Baza yoki asosiy kanal sozlanmagan.")
+    if not db_pool:
+        await message.answer("Baza ulanmagan.")
+        return
+    if not MAIN_CHANNEL_ID:
+        await message.answer("⚠️ Asosiy kanal sozlanmagan. Render → Environment boʻlimiga MAIN_CHANNEL_ID qoʻshing (masalan: @kanalingiz) va botni oʻsha kanalga admin qiling.")
         return
     async with db_pool.acquire() as conn:
         rows = await conn.fetch("""
@@ -796,10 +912,14 @@ async def cmd_post_ref_top(message: types.Message):
     medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"]
     lines = ["🏆 <b>TOP-5 REFERAL REYTING</b>\n"]
     for i, r in enumerate(rows, start=1):
-        tag = f"@{r['username']}" if r["username"] else r["first_name"]
+        tag = html_escape(f"@{r['username']}" if r["username"] else r["first_name"])
         lines.append(f"{medals[i-1]} {tag} — <b>{r['ref_count']}</b> ref")
     lines.append("\n🎁 Token mukofotlar admin tomonidan beriladi.")
-    await bot.send_message(MAIN_CHANNEL_ID, "\n".join(lines), parse_mode="HTML")
+    try:
+        await bot.send_message(MAIN_CHANNEL_ID, "\n".join(lines), parse_mode="HTML")
+    except Exception as e:
+        await message.answer(f"❌ Kanalga yuborilmadi: {e}\nBot kanalda admin ekanini va MAIN_CHANNEL_ID toʻgʻriligini tekshiring.")
+        return
     await message.answer("✅ Top-5 post kanalga yuborildi.")
 @dp.message(F.text == "/reset_ref_top")
 async def cmd_reset_ref_top(message: types.Message):
@@ -812,9 +932,10 @@ async def cmd_reset_ref_top(message: types.Message):
         await conn.execute("UPDATE users SET ref_count = 0")
     await message.answer("✅ Top-5 referal hisoblagichi (ref_count) 0 dan boshlandi.")
 @dp.callback_query(F.data == "adm:del_msg")
-async def adm_del_execute(call: CallbackQuery):
+async def adm_del_execute(call: CallbackQuery, state: FSMContext):
     if not is_admin(call.from_user.id):
         return
+    await state.clear()
     if not db_pool:
         return
     async with db_pool.acquire() as conn:
@@ -828,7 +949,7 @@ async def adm_del_execute(call: CallbackQuery):
     deleted = 0
     for row in msgs:
         try:
-            await bot.delete_message(row["chat_id"], row["message_id"])
+            await call_telegram(lambda: bot.delete_message(row["chat_id"], row["message_id"]))
             deleted += 1
             await asyncio.sleep(0.03)
         except Exception:
@@ -877,6 +998,9 @@ async def adm_sp_save(message: types.Message, state: FSMContext):
     raw = (message.text or "").strip().replace("https://t.me/", "@")
     if not raw.startswith("@"):
         raw = "@" + raw
+    if not re.fullmatch(r"@[A-Za-z][A-Za-z0-9_]{3,31}", raw):
+        await message.answer("❌ Ochiq kanal usernameni yuboring, masalan: @homiykanal")
+        return
     await state.clear()
     if db_pool:
         async with db_pool.acquire() as conn:
@@ -1015,6 +1139,69 @@ def pick_card(case_obj: dict) -> dict:
     return random.choices(case_obj["cards"], weights=CASE_WEIGHTS[case_obj["id"]], k=1)[0]
 
 
+# Kafolat: bitta packdan ochilgan har 30 ta karta ichida shu packning eng qimmat 5 taligidan kamida bittasi tushadi
+PITY_EVERY = 30
+PITY_TOP = 5
+CASE_TOP = {
+    cid: sorted(range(len(c["cards"])), key=lambda i: -c["cards"][i]["value"])[:PITY_TOP]
+    for cid, c in CASES.items()
+}
+
+
+# ===== PACK OCHISH EHTIMOLLARI (battle bularga qaramaydi, unda CASE_WEIGHTS ishlaydi) =====
+PACK_HIGH = 0.01  # narxi pack narxidan qimmat kartalarning hammasiga birga
+PACK_NEAR = 0.84  # pack narxiga eng yaqin (undan qimmat bo'lmagan) kartaga
+PACK_LOW = 0.15   # qolgan arzon kartalarning hammasiga birga
+# Bu packlarda eng yaqin karta 84% tushsa, 10 talik ochib sotgan odam foydada qoladi. Shuning uchun "yaqin" karta undan keyingi arzonrog'i
+PACK_NEAR_VALUE = {"c04": 450, "c09": 1400, "c10": 1800}
+
+
+def pack_odds(case_obj: dict) -> tuple[list[float], list[float], set[str]]:
+    """(hamma kartaning ehtimoli, faqat qimmat bo'lmaganlarniki, qimmat kartalar id si) qaytadi."""
+    cards, weights, price = case_obj["cards"], CASE_WEIGHTS[case_obj["id"]], case_obj["price"]
+    high = [i for i, c in enumerate(cards) if c["value"] > price]
+    cheap = [i for i, c in enumerate(cards) if c["value"] <= price]
+    near_value = PACK_NEAR_VALUE.get(case_obj["id"]) or max((cards[i]["value"] for i in cheap), default=0)
+    near = [i for i in cheap if cards[i]["value"] == near_value]
+    low = [i for i in cheap if i not in near]
+    odds = [0.0] * len(cards)
+    for group, share in ((high, PACK_HIGH), (near, PACK_NEAR), (low, PACK_LOW)):
+        total = sum(weights[i] for i in group)
+        for i in group:
+            odds[i] = share * weights[i] / total
+    return odds, [0.0 if i in high else p for i, p in enumerate(odds)] if cheap else odds, {cards[i]["id"] for i in high}
+
+
+PACK_ODDS = {cid: pack_odds(c) for cid, c in CASES.items()}
+
+
+def pick_pack_card(case_obj: dict, cheap_only: bool = False) -> dict:
+    odds, cheap_odds, _ = PACK_ODDS[case_obj["id"]]
+    return random.choices(case_obj["cards"], weights=cheap_odds if cheap_only else odds, k=1)[0]
+
+
+def draw_cards(case_obj: dict, count: int, cnt: int) -> tuple[list[dict], int]:
+    """cnt - oxirgi kuchli kartadan beri shu packdan nechta oddiy karta ochilgani. Kartalar va yangi cnt qaytadi.
+    Bir ochishda pack narxidan qimmat karta ko'pi bilan bitta bo'ladi, kafolat bilan kelgani ham shunga kiradi."""
+    cards, weights, top = case_obj["cards"], CASE_WEIGHTS[case_obj["id"]], CASE_TOP[case_obj["id"]]
+    top_ids = {cards[i]["id"] for i in top}
+    high_ids = PACK_ODDS[case_obj["id"]][2]
+    pick_top = lambda: cards[random.choices(top, weights=[weights[i] for i in top], k=1)[0]]
+    won, had_high = [], False
+    for n in range(count):
+        if cnt >= PITY_EVERY - 1:
+            card = pick_top()
+        else:
+            card = pick_pack_card(case_obj, had_high)
+            # Kafolat shu ochishning o'zida kelishi kerak bo'lsa, yagona qimmat karta top 5 dan bo'ladi: ikkinchisi chiqmaydi
+            if card["id"] in high_ids and card["id"] not in top_ids and cnt + count - n >= PITY_EVERY:
+                card = pick_top()
+        had_high = had_high or card["id"] in high_ids
+        cnt = 0 if card["id"] in top_ids else cnt + 1
+        won.append(card)
+    return won, cnt
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if not ADMIN_ID:
@@ -1022,7 +1209,10 @@ async def lifespan(app: FastAPI):
     await init_db()
     await load_live_drops()
     polling_task = asyncio.create_task(dp.start_polling(bot)) if BOT_TOKEN else None
+    ref_task = asyncio.create_task(ref_week_loop()) if db_pool and BOT_TOKEN else None
     yield
+    if ref_task:
+        ref_task.cancel()
     if polling_task:
         polling_task.cancel()
     if db_pool:
@@ -1041,12 +1231,18 @@ LINK_TTL = 90 * 24 * 3600
 
 
 class AuthError(Exception):
-    pass
+    def __init__(self, renewed: bool = False):
+        self.renewed = renewed
 
 
 @app.exception_handler(AuthError)
 async def auth_error_handler(request: Request, exc: AuthError):
-    return JSONResponse(status_code=401, content={"error": "Kirish tasdiqlanmadi. Botga /start yuborib, oʻyinni qayta oching."})
+    text = (
+        "Oʻyin yangilandi! Bot sizga yangi tugma yubordi: ilovani yopib, shu tugmadan kiring."
+        if exc.renewed
+        else "Kirish tasdiqlanmadi. Botga /start yuborib, oʻyinni qayta oching."
+    )
+    return JSONResponse(status_code=401, content={"error": text})
 
 
 def sign_link(uid: int, exp: int) -> str:
@@ -1081,18 +1277,57 @@ def check_link(value: str) -> dict | None:
     return {"id": uid, "first_name": "", "username": ""}
 
 
+RENEWED: dict[int, float] = {}
+
+
+async def renew_old_button(value: str) -> bool:
+    """Imzosiz (eski) yoki muddati o'tgan tugma bilan kirilganda egasining chatiga yangi tugma yuboradi.
+
+    Kirishga ruxsat bermaydi. Imzosiz havolada har bir odamga faqat bir marta yuboriladi, begona ID bilan bezovta qilib bo'lmaydi.
+    """
+    parts = value.split(".")
+    if len(parts) != 3 or not (parts[0].isascii() and parts[0].isdigit() and len(parts[0]) < 16):
+        return False
+    uid, exp, sig = int(parts[0]), parts[1], parts[2]
+    if time.time() - RENEWED.get(uid, 0) < 3600:
+        return True
+    expired = bool(sig) and exp.isascii() and exp.isdigit() and hmac.compare_digest(sign_link(uid, int(exp)).encode(), sig.encode())
+    if not db_pool or (sig and not expired):
+        return False
+    async with db_pool.acquire() as conn:
+        found = await conn.fetchval(
+            "UPDATE users SET new_kb = TRUE WHERE user_id = $1 RETURNING user_id" if expired
+            else "UPDATE users SET new_kb = TRUE WHERE user_id = $1 AND new_kb IS NOT TRUE RETURNING user_id",
+            uid,
+        )
+    if not found:
+        return False
+    RENEWED[uid] = time.time()
+    try:
+        await bot.send_message(uid, "🔄 Oʻyin yangilandi! Endi pastdagi yangi tugma orqali kiring 👇", reply_markup=get_reply_kb(uid))
+        return True
+    except Exception:
+        RENEWED.pop(uid, None)
+        async with db_pool.acquire() as conn:
+            await conn.execute("UPDATE users SET new_kb = NULL WHERE user_id = $1", uid)
+        return False
+
+
 async def auth_user(request: Request) -> dict:
     if not BOT_TOKEN:
         raise AuthError()
-    user = check_init_data(request.headers.get("X-Init-Data", "")) or check_link(request.headers.get("X-Auth-Link", ""))
+    link = request.headers.get("X-Auth-Link", "")
+    user = check_init_data(request.headers.get("X-Init-Data", "")) or check_link(link)
     if not user:
-        raise AuthError()
+        raise AuthError(await renew_old_button(link))
     return user
 
 
 ONLINE_SESSIONS: dict[int, float] = {}
-LIVE_LIMIT = 10
+LIVE_LIMIT = 20
+LIVE_SCAN = 3000  # bot yonganda lentani tiklash uchun bazadan qaraladigan oxirgi kartalar soni
 LIVE_DROPS: list[dict] = []
+CARD_PRICE = {p["id"]: c["price"] for c in CASES.values() for p in c["cards"]}  # karta -> packining narxi
 
 # 10 talik ochish: 10 ta karta, 9 tasining narxi
 BULK_COUNT = 10
@@ -1100,39 +1335,37 @@ BULK_PAY = 9
 
 
 async def load_live_drops():
-    """Bot qayta ishga tushganda live lentani bazadagi oxirgi kartalar bilan to'ldiradi."""
+    """Bot qayta ishga tushganda live lentani bazadagi oxirgi ochishlardan tiklaydi."""
     if not db_pool:
         return
     try:
         async with db_pool.acquire() as conn:
             rows = await conn.fetch(
-                """
-                SELECT up.player_id, u.first_name
-                FROM user_players up
-                JOIN users u ON u.user_id = up.user_id
-                ORDER BY up.id DESC
-                LIMIT $1
-                """,
-                LIVE_LIMIT,
+                "SELECT user_id, player_id, created_at FROM user_players ORDER BY id DESC LIMIT $1", LIVE_SCAN
             )
     except Exception as e:
         print(f"Live lenta yuklanmadi: {e}")
         return
-    LIVE_DROPS[:] = [
-        {"user": (r["first_name"] or "Manager")[:12], "case": "", "player": PLAYER_MAP[r["player_id"]], "ts": 0}
-        for r in rows
-        if r["player_id"] in PLAYER_MAP
-    ]
+    # Bitta ochishda tushgan kartalar bazaga bir vaqtda yoziladi, shuning uchun vaqti ham bir xil
+    opens: dict[tuple, list[dict]] = {}
+    for r in rows:
+        if r["player_id"] in PLAYER_MAP:
+            opens.setdefault((r["user_id"], r["created_at"]), []).append(PLAYER_MAP[r["player_id"]])
+    best = [p for p in map(live_card, opens.values()) if p]
+    LIVE_DROPS[:] = [{"player": p, "ts": -i} for i, p in enumerate(best[:LIVE_LIMIT])]
 
 
-def record_drop(user_name: str, player: dict, case_title: str):
-    LIVE_DROPS.insert(0, {
-        "user": user_name[:12],
-        "case": case_title,
-        "player": player,
-        "ts": int(time.time()),
-    })
-    del LIVE_DROPS[LIVE_LIMIT:]
+def live_card(cards: list[dict]) -> dict | None:
+    """Bitta ochishdan lentaga chiqadigan karta: 10 talikda doim eng zo'ri, qolganida faqat pack narxidan qimmati."""
+    best = max(cards, key=lambda c: (c["value"], c["ovr"]))
+    return best if len(cards) >= BULK_COUNT or best["value"] > CARD_PRICE.get(best["id"], 0) else None
+
+
+def record_drop(cards: list[dict]):
+    best = live_card(cards) if cards else None
+    if best:
+        LIVE_DROPS.insert(0, {"player": best, "ts": time.time_ns() // 1_000_000})
+        del LIVE_DROPS[LIVE_LIMIT:]
 
 
 def get_online_count() -> int:
@@ -1154,7 +1387,7 @@ async def verify_user_sponsors(user_id: int) -> int:
         rows = await conn.fetch("""
             SELECT sc.channel, COALESCE(s.reward, 250) AS reward
             FROM sponsor_claims sc
-            LEFT JOIN sponsor_channels s ON sc.channel = s.channel
+            JOIN sponsor_channels s ON sc.channel = s.channel
             WHERE sc.user_id = $1 AND sc.taken IS NULL
         """, user_id)
     deducted_total = 0
@@ -1192,6 +1425,59 @@ async def verify_user_sponsors(user_id: int) -> int:
     return deducted_total
 
 
+def ref_week_end(now: float) -> int:
+    """Haftaning tugashi: yakshanbadan dushanbaga o'tar kechasi 00:00, Toshkent vaqti (UTC+5)."""
+    day = int(now + 5 * 3600) // 86400
+    monday = day - (day + 3) % 7 + 7
+    return monday * 86400 - 5 * 3600
+
+
+async def close_ref_week():
+    """Hafta tugagan bo'lsa: g'oliblarni saqlaydi, hisobni nollaydi va ro'yxatni adminga yuboradi."""
+    now = int(time.time())
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("INSERT INTO bot_meta (key, value) VALUES ('ref_week_end', $1) ON CONFLICT DO NOTHING", str(ref_week_end(now)))
+            end = await conn.fetchval("SELECT value FROM bot_meta WHERE key = 'ref_week_end' FOR UPDATE")
+            if now >= int(end):
+                rows = await conn.fetch(
+                    """
+                    SELECT user_id, COALESCE(first_name, 'Manager') AS first_name, username, ref_count
+                    FROM users
+                    WHERE COALESCE(ref_count, 0) > 0 AND user_id != $1
+                    ORDER BY ref_count DESC, user_id ASC
+                    LIMIT 5
+                    """,
+                    ADMIN_ID,
+                )
+                if rows:
+                    lines = ["🏆 <b>Haftalik TOP-5 referal yakunlandi!</b>\n"]
+                    for i, r in enumerate(rows, start=1):
+                        name = html_escape(f"@{r['username']}" if r["username"] else r["first_name"])
+                        lines.append(f"{i}. {name} (<code>{r['user_id']}</code>) — <b>{r['ref_count']}</b> ref")
+                    lines.append("\nReyting 0 dan boshlandi. Mukofot berish: <code>/token ID +500</code>")
+                    await conn.execute(
+                        "INSERT INTO bot_meta (key, value) VALUES ('ref_winners', $1) ON CONFLICT (key) DO UPDATE SET value = $1",
+                        "\n".join(lines),
+                    )
+                await conn.execute("UPDATE users SET ref_count = 0 WHERE ref_count <> 0")
+                await conn.execute("UPDATE bot_meta SET value = $1 WHERE key = 'ref_week_end'", str(ref_week_end(now)))
+        winners = await conn.fetchval("SELECT value FROM bot_meta WHERE key = 'ref_winners'")
+    if winners and ADMIN_ID:  # yuborilmasa bazada qoladi va keyingi daqiqada yana uriniladi
+        await bot.send_message(ADMIN_ID, winners, parse_mode="HTML")
+        async with db_pool.acquire() as conn:
+            await conn.execute("DELETE FROM bot_meta WHERE key = 'ref_winners'")
+
+
+async def ref_week_loop():
+    while True:
+        try:
+            await close_ref_week()
+        except Exception as e:
+            print(f"Haftalik reyting: {e}")
+        await asyncio.sleep(60)
+
+
 @app.get("/")
 async def root():
     return {"status": "ok", "app": "PackRush"}
@@ -1213,8 +1499,8 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
             me = await asyncio.wait_for(bot.get_me(), timeout=3)
             BOT_USERNAME_CACHE = me.username
         except Exception:
-            BOT_USERNAME_CACHE = "packrush_bot"
-    bot_username = BOT_USERNAME_CACHE or "packrush_bot"
+            pass  # keyingi so'rovda yana uriniladi, taxminiy nom ishlatilmaydi
+    bot_username = BOT_USERNAME_CACHE or ""
     now = int(time.time())
     last_d = u.get("last_daily") or 0
     streak = u.get("daily_streak") or 0
@@ -1226,6 +1512,8 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
     inv = []
     sponsors = []
     ref_total = 0
+    pity = {}
+    free_case = None
     if db_pool:
         async with db_pool.acquire() as conn:
             rows = await conn.fetch(
@@ -1246,6 +1534,12 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
                     "img": p_info.get("img", ""),
                 })
             ref_total = await conn.fetchval("SELECT COUNT(*) FROM users WHERE referred_by = $1", user_id) or 0
+            if now < FREE_END:
+                got = await conn.fetchval(
+                    "SELECT player_id FROM free_packs WHERE user_id = $1 AND case_id = $2", user_id, FREE_CASE["id"]
+                )
+                free_case = {**FREE_CASE, "player": PLAYER_MAP.get(got)}  # player - shu odamga tushgan karta, ochmagan bo'lsa None
+            pity = {r["case_id"]: r["cnt"] for r in await conn.fetch("SELECT case_id, cnt FROM pack_pity WHERE user_id = $1", user_id)}
             sp_rows = await conn.fetch("SELECT channel, reward FROM sponsor_channels")
             cl_rows = await conn.fetch("SELECT channel, taken FROM sponsor_claims WHERE user_id = $1", user_id)
             claimed_set = {x["channel"] for x in cl_rows if x["taken"] is None}
@@ -1262,8 +1556,11 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
         "live_drops": LIVE_DROPS,
         "bulk": {"count": BULK_COUNT, "pay": BULK_PAY},
         "bot_username": bot_username,
+        "ref_end": ref_week_end(now),
+        "pity_every": PITY_EVERY,
         "sponsors": sponsors,
         "cases": list(CASES.values()),
+        "free_case": free_case,
         "players": ALL_PLAYERS,
         "packages": TOKEN_PACKAGES,
         "coin_packages": COIN_PACKAGES,
@@ -1280,16 +1577,45 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
             "can_daily": (now - last_d) >= 86400,
             "daily_in": max(0, 86400 - (now - last_d)),
             "inventory": inv,
+            "pity": pity,
         },
     }
+
+
+async def open_free_pack(user_id: int) -> dict:
+    """Yangi yil packi: bepul, har odamga bir marta. Karta FREE_ODDS foizlari bilan tushadi."""
+    if time.time() >= FREE_END:
+        return {"error": "Yangi yil sovgʻasi tugagan"}
+    if not db_pool:
+        return {"error": "DB ulanmagan"}
+    won = random.choices(FREE_CARDS, weights=FREE_ODDS, k=1)[0]
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            # Birinchi so'rovgina qator qo'sha oladi: ikki marta bosilsa ham karta bitta
+            first = await conn.fetchval(
+                "INSERT INTO free_packs (user_id, case_id, player_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING user_id",
+                user_id, FREE_CASE["id"], won["id"],
+            )
+            if not first:
+                return {"error": "Siz bu sovgʻani allaqachon olgansiz"}
+            await conn.execute(
+                """
+                INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                """,
+                user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"],
+            )
+    record_drop([won])
+    return {"player": won, "players": [won], "pity": 0}
 
 
 @app.post("/api/open")
 async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
     req.user_id = auth["id"]
-    if MAINTENANCE and not is_admin(req.user_id):
-        return {"error": MAINTENANCE_TEXT}
     try:
+        if req.case_id == FREE_CASE["id"]:
+            await get_or_create_user(req.user_id)
+            return await open_free_pack(req.user_id)
         case_obj = CASES.get(req.case_id)
         if not case_obj:
             return {"error": "Keys topilmadi"}
@@ -1299,8 +1625,9 @@ async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
         deducted = await verify_user_sponsors(req.user_id)
         if deducted > 0:
             return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
-        won_cards = [pick_card(case_obj) for _ in range(req.count)]
-        u = await get_or_create_user(req.user_id)
+        await get_or_create_user(req.user_id)
+        if not db_pool:
+            won_cards, pity = draw_cards(case_obj, req.count, 0)
         if db_pool:
             async with db_pool.acquire() as conn:
                 async with conn.transaction():
@@ -1311,6 +1638,15 @@ async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
                     )
                     if not updated:
                         return {"error": "Token yetarli emas!"}
+                    # Yuqoridagi UPDATE foydalanuvchi qatorini band qiladi: ikki so'rov hisobni buzolmaydi
+                    pity = await conn.fetchval(
+                        "SELECT cnt FROM pack_pity WHERE user_id = $1 AND case_id = $2", req.user_id, req.case_id
+                    ) or 0
+                    won_cards, pity = draw_cards(case_obj, req.count, pity)
+                    await conn.execute(
+                        "INSERT INTO pack_pity (user_id, case_id, cnt) VALUES ($1, $2, $3) ON CONFLICT (user_id, case_id) DO UPDATE SET cnt = $3",
+                        req.user_id, req.case_id, pity,
+                    )
                     for won in won_cards:
                         await conn.execute(
                             """
@@ -1319,9 +1655,8 @@ async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
                             """,
                             req.user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"],
                         )
-        for won in won_cards:
-            record_drop(u.get("first_name") or "Manager", won, case_obj["title"])
-        return {"player": won_cards[0], "players": won_cards}
+        record_drop(won_cards)
+        return {"player": won_cards[0], "players": won_cards, "pity": pity}
     except Exception as e:
         return {"error": f"Server xatosi: {str(e)}"}
 
@@ -1353,6 +1688,27 @@ async def api_sell(req: SellReq, auth: dict = Depends(auth_user)):
     return {"ok": True}
 
 
+@app.post("/api/sell_all")
+async def api_sell_all(auth: dict = Depends(auth_user)):
+    """Odamning hamma faol kartalarini bitta amalda sotadi. Ikki marta bosilsa, ikkinchisida sotiladigan karta qolmaydi."""
+    if not db_pool:
+        return {"error": "DB ulanmagan"}
+    async with db_pool.acquire() as conn:
+        async with conn.transaction():
+            rows = await conn.fetch(
+                "UPDATE user_players SET status = 'sold' WHERE user_id = $1 AND status = 'active' RETURNING value",
+                auth["id"],
+            )
+            if not rows:
+                return {"error": "Sotiladigan karta yoʻq"}
+            total = sum(r["value"] or 0 for r in rows)
+            await conn.execute(
+                "UPDATE users SET tokens = COALESCE(tokens, 0) + $1 WHERE user_id = $2",
+                total, auth["id"],
+            )
+    return {"message": f"✅ {len(rows)} ta karta sotildi: +{total} Token"}
+
+
 PENALTY_SAVE_CHANCE = 0.31
 
 
@@ -1370,8 +1726,6 @@ def penalty_keeper(zone: int) -> int:
 async def api_daily(req: DailyReq, auth: dict = Depends(auth_user)):
     """Kunlik bonus penalti orqali: gol - to'liq bonus, darvozabon ushlasa - yarmi. Seriya ikkalasida ham davom etadi."""
     req.user_id = auth["id"]
-    if MAINTENANCE and not is_admin(req.user_id):
-        return {"error": MAINTENANCE_TEXT}
     if not 0 <= req.zone < 15:
         return {"error": "Notoʻgʻri son"}
     if not db_pool:
@@ -1476,24 +1830,31 @@ async def api_promo(req: PromoReq, auth: dict = Depends(auth_user)):
         await conn.execute("UPDATE promo_codes SET uses_left = uses_left - 1 WHERE code = $1", code)
         await conn.execute("UPDATE users SET tokens = tokens + $1 WHERE user_id = $2", p["reward"], req.user_id)
     return {"message": f"✅ +{p['reward']} Token qoʻshildi!"}
-BATTLE_LOSS_STREAK: dict[int, int] = {}
+# Battle'da bot shuncha ehtimol bilan yutadi, qolganida odam yutadi. Durang bo'lmaydi
+BATTLE_BOT_WIN = 0.65
+
+
+def battle_cards(case_obj: dict, won: bool) -> tuple[dict, dict]:
+    """Narxi har xil ikkita karta tanlaydi: qimmatrog'i yutgan tomonga tushadi. (odamniki, botniki) qaytadi."""
+    for _ in range(200):
+        a, b = pick_card(case_obj), pick_card(case_obj)
+        if a["value"] != b["value"]:
+            break
+    high, low = (a, b) if a["value"] > b["value"] else (b, a)
+    return (high, low) if won else (low, high)
+
 
 @app.post("/api/battle")
 async def api_battle(req: BattleReq, auth: dict = Depends(auth_user)):
+    """Qimmatroq karta kimga tushsa, ikkala kartani ham o'sha oladi."""
     req.user_id = auth["id"]
-    if MAINTENANCE and not is_admin(req.user_id):
-        return {"error": MAINTENANCE_TEXT}
     case_obj = CASES.get(req.case_id)
     if not case_obj:
         return {"error": "Keys topilmadi"}
-    u = await get_or_create_user(req.user_id)
-    user_p = pick_card(case_obj)
-    bot_p = pick_card(case_obj)
-    streak = BATTLE_LOSS_STREAK.get(req.user_id, 0)
-    win_chance = 0.35 if streak >= 7 else 0.18
-    won = random.random() < win_chance
-    BATTLE_LOSS_STREAK[req.user_id] = 0 if won else streak + 1
-    prize_card = bot_p if won else user_p
+    await get_or_create_user(req.user_id)
+    won = random.random() >= BATTLE_BOT_WIN
+    user_p, bot_p = battle_cards(case_obj, won)
+    prizes = [user_p, bot_p] if won else []
     if db_pool:
         async with db_pool.acquire() as conn:
             async with conn.transaction():
@@ -1503,16 +1864,18 @@ async def api_battle(req: BattleReq, auth: dict = Depends(auth_user)):
                 )
                 if not updated:
                     return {"error": "Token yetarli emas!"}
-                await conn.execute(
-                    """
-                    INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
-                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                    """,
-                    req.user_id, prize_card["id"], prize_card["name"], prize_card["ovr"],
-                    prize_card["pos"], prize_card["rarity"], prize_card["value"], prize_card["color"],
-                )
-    record_drop(u.get("first_name") or "Manager", prize_card, case_obj["title"])
+                for p in prizes:
+                    await conn.execute(
+                        """
+                        INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                        """,
+                        req.user_id, p["id"], p["name"], p["ovr"], p["pos"], p["rarity"], p["value"], p["color"],
+                    )
+    record_drop(prizes)
     return {"user_player": user_p, "bot_player": bot_p, "won": won}
+
+
 @app.post("/api/invoice")
 async def api_invoice(req: InvoiceReq, auth: dict = Depends(auth_user)):
     req.user_id = auth["id"]
@@ -1521,15 +1884,57 @@ async def api_invoice(req: InvoiceReq, auth: dict = Depends(auth_user)):
         return {"error": "Paket topilmadi"}
     if not BOT_TOKEN:
         return {"error": "BOT_TOKEN sozlanmagan"}
-    link = await bot.create_invoice_link(
-        title=f"{pkg['tokens']} PackRush Token",
-        description=f"PackRush eFootball hisobini {pkg['tokens']} tokenga toʻldirish",
-        payload=f"tokens:{req.user_id}:{pkg['tokens']}",
-        provider_token="",
-        currency="XTR",
-        prices=[types.LabeledPrice(label=f"{pkg['tokens']} Token", amount=pkg["stars"])],
-    )
+    try:
+        link = await bot.create_invoice_link(
+            title=f"{pkg['tokens']} PackRush Token",
+            description=f"PackRush eFootball hisobini {pkg['tokens']} tokenga toʻldirish",
+            payload=f"tokens:{req.user_id}:{pkg['tokens']}",
+            provider_token="",
+            currency="XTR",
+            prices=[types.LabeledPrice(label=f"{pkg['tokens']} Token", amount=pkg["stars"])],
+        )
+    except Exception as e:
+        print(f"Stars havolasi ochilmadi: {e}")
+        return {"error": "Toʻlov oynasi ochilmadi. Birozdan keyin qayta urinib koʻring."}
     return {"invoice_link": link}
+# Profil rasmlari xotirada: {user_id: (qachongacha, rasm yoki None)}. Har ochilishda Telegram'dan qayta so'ralmaydi
+AVATARS: dict[int, tuple[float, bytes | None]] = {}
+AVATAR_LIMIT = 300
+
+
+async def load_avatar(user_id: int) -> bytes | None:
+    """Odamning Telegram'dagi hozirgi profil rasmi. Rasm yo'q yoki maxfiylik sozlamasi bilan yopilgan bo'lsa None."""
+    photos = await bot.get_user_profile_photos(user_id, limit=1, request_timeout=10)
+    if not photos.photos:
+        return None
+    sizes = sorted(photos.photos[0], key=lambda p: p.width)
+    size = next((p for p in sizes if p.width >= 200), sizes[-1])
+    file = await bot.get_file(size.file_id, request_timeout=10)
+    data = await bot.download_file(file.file_path, timeout=10)
+    return data.read() if data else None
+
+
+@app.get("/api/avatar")
+async def api_avatar(auth: dict = Depends(auth_user)):
+    """Faqat o'z rasmini beradi. Pastki tugmadan kirganda Telegram rasmni ilovaga o'zi bermaydi."""
+    now = time.time()
+    until, image = AVATARS.get(auth["id"], (0, None))
+    if until < now:
+        try:
+            image = await load_avatar(auth["id"])
+            keep = 3600
+        except Exception as e:
+            print(f"Profil rasmini olishda xato: {type(e).__name__}")
+            keep = 60  # eski rasm bo'lsa u turadi, bir daqiqadan keyin qayta uriniladi
+        AVATARS.pop(auth["id"], None)
+        while len(AVATARS) >= AVATAR_LIMIT:
+            AVATARS.pop(next(iter(AVATARS)))
+        AVATARS[auth["id"]] = (now + keep, image)
+    if not image:
+        return Response(status_code=204)
+    return Response(content=image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/my_refs")
 async def api_my_refs(auth: dict = Depends(auth_user)):
     """Foydalanuvchining o'zi taklif qilgan odamlar (oxirgi 50 ta)."""
@@ -1696,7 +2101,7 @@ def build_mini_app_html() -> str:
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* ===== ASOSIY RANGLAR ===== */
-@property --glow { syntax: "<color>"; inherits: true; initial-value: #2b3a55; }
+@property --glow { syntax: "<color>"; inherits: false; initial-value: #2b3a55; }
 :root {
   --bg: #0a0b0e;
   --raise: #14161b;
@@ -1707,6 +2112,7 @@ def build_mini_app_html() -> str:
   --ok: #4fd68a;
   --bad: #ff6b6b;
   --w: clamp(158px, 49vw, 206px);
+  --naqsh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 736 1308' preserveAspectRatio='xMidYMid slice' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath stroke-width='8.5' d='M2 50q21-6 38-8q16-2 32-2q15 0 28 2q12 2 27 8q15 6 25 13q11 6 22 15q11 9 21 20q11 11 21 24q10 13 20 30q11 17 18 29q6 12 11 25q5 13 7 23q3 10 7 39q4 30 7 41q2 11 6 21q4 9 8 15q4 6 9 10q5 5 11 8q5 3 13 5q8 2 19 2q12 0 42-6q30-5 48-4q17 0 28 4q10 3 16 7q7 4 13 10q6 6 9 12q4 6 6 15q3 10 3 20q0 9-5 26q-4 17-10 29q-7 12-18 26q-10 15-22 26q-11 12-24 22q-13 10-28 18q-14 9-22 14q-7 6-12 12q-5 6-5 11q-1 4 3 9q4 6 10 9q5 3 32 10q27 6 40 13q13 6 22 14q10 8 18 21q9 13 13 32q5 18 5 32q0 15-4 36q-3 20-16 60q-13 40-13 52q0 12 5 23q4 12 11 21q7 9 20 20q13 12 61 44q47 31 63 44q16 12 29 27q13 14 16 18q2 4 3 12q2 8-13 51q-14 44-18 50q-3 7-11 13q-7 6-33 14q-26 8-40 15q-13 6-23 13q-10 7-40 41M2 557q24 4 42 11q18 8 37 20q20 12 43 31q24 18 31 22q7 4 17 6q10 2 17 0q7-3 12-7q6-5 13-18q8-13 18-46q11-32 14-50q4-18 4-28q0-10-3-24q-3-15-19-60q-16-45-18-64q-2-19-2-48q-1-28-3-43q-2-15-4-23q-2-8-7-20q-6-13-12-22q-6-9-15-19q-9-10-20-18q-11-9-19-12q-8-4-18-5q-9 0-17 4q-8 4-11 9q-4 4-9 13q-5 9-8 22q-3 12-5 56q-1 43-5 60q-3 16-7 23q-4 7-9 11q-5 5-13 7q-8 3-23 3M2 953q21 8 30 10q10 2 18 1q8 0 14-3q7-2 13-8q6-5 11-12q5-7 19-35q13-28 23-42q10-15 20-22q10-8 19-12q8-4 16-6q7-2 18-4q11-1 27 0q16 0 26 2q11 2 21 6q10 3 20 9q10 5 17 12q8 6 11 9q3 4 8 16q6 11 5 17q-1 6-4 13q-3 6-12 14q-8 9-19 16q-11 7-57 33q-46 26-70 37q-24 11-41 21q-17 10-25 19q-9 8-22 30q-14 21-22 30q-8 9-18 16q-9 6-46 22M190 0q9 2 16 9q7 7 33 38q25 32 34 41q9 10 17 15q7 6 16 9q10 3 16 2q6-1 11-4q5-2 11-8q6-5 11-16q5-10 5-18q0-8-4-15q-3-8-12-16q-8-9-27-21q-18-11-34-16M422 0q81 5 91 6q10 2 19 5q8 2 15 6q7 3 13 9q6 5 10 12q4 7 6 18q3 10 3 18q0 9-3 21q-3 12-7 18q-3 7-7 9q-3 3-7 4q-4 1-7 0q-4 0-30-9q-26-9-36-9q-11 0-20 3q-10 2-16 6q-7 3-13 8q-6 5-14 16q-8 11-9 16q-2 5-2 13q0 9 4 16q3 8 10 13q6 6 12 8q6 3 12 4q6 1 16 0q10-1 18-4q8-2 23-11q15-9 30-24q16-14 21-18q6-3 10-3q3 0 34 17q30 16 48 22q19 6 36 8q17 2 25 0q8-1 26-8M660 1303q0-15 2-25q1-11 4-17q3-6 7-8q4-3 11-3q8 0 17 4q10 4 20 13q11 8 14 16M733 234q-36 8-69 12q-33 5-43 8q-10 2-17 5q-6 3-12 7q-6 4-10 9q-5 5-7 11q-3 6-3 16q0 10 8 36q7 26 12 48q4 21 4 36q0 16-8 55q-7 39-8 51q0 12 0 22q1 11 6 24q5 14 12 25q6 11 14 19q7 9 16 15q9 7 16 9q8 2 15 1q7-1 17-4q9-3 32-15q24-12 25-14'/%3E%3Cpath stroke-width='3.6' d='M0 105q9-17 16-23q7-7 15-11q8-5 19-8q11-3 27-3q16-1 24 0q8 2 19 6q10 3 19 8q9 5 21 14q12 8 23 19q11 11 24 28q13 17 20 30q7 13 17 36q10 23 16 65q6 42 9 56q3 15 9 28q6 14 14 24q8 10 14 14q7 5 12 8q5 2 14 3q9 2 20 1q11-1 45-8q34-8 49-8q15 1 21 3q6 2 11 6q5 3 9 12q5 8 6 19q1 10 0 18q-1 8-3 15q-2 7-8 17q-5 10-14 19q-8 10-22 20q-13 10-31 19q-18 10-33 16q-16 7-28 15q-13 9-21 19q-8 10-13 19q-4 9-4 15q-1 6 0 10q1 5 6 12q4 8 8 12q4 4 11 7q6 4 16 6q10 3 43 7q32 5 43 9q11 3 17 7q6 3 12 9q7 6 11 14q5 8 7 17q3 9 4 19q1 10 0 23q-1 12-4 23q-2 11-8 25q-6 13-10 20q-5 8-11 14q-6 7-14 12q-7 5-11 6q-4 1-11 1q-7 0-11-1q-5-1-15-7q-10-5-36-25q-27-19-49-31q-22-12-40-17q-18-5-50-10q-31-4-43-8q-12-3-19-6q-6-4-12-8q-7-5-11-10q-5-5-27-36q-21-32-35-46q-13-14-21-20q-9-6-16-10q-8-4-15-6q-7-3-25-6M0 217q24-82 29-92q4-10 11-18q6-9 15-14q9-6 17-8q9-2 21-1q12 0 25 4q13 4 27 13q14 9 26 21q12 11 23 26q12 15 19 28q8 14 12 26q5 11 8 24q4 14 7 33q3 19 6 45q2 26 6 41q3 15 10 32q8 17 17 31q10 13 21 22q12 10 20 13q8 4 15 5q7 1 17-1q10-1 30-11q21-9 30-11q8-2 17-1q9 0 14 4q5 3 6 8q2 4 1 11q0 7-3 12q-2 5-8 11q-5 6-17 13q-12 7-40 15q-27 9-38 17q-11 7-19 16q-9 8-17 19q-7 11-14 24q-7 13-10 24q-4 11-6 24q-1 12 1 21q1 9 4 15q3 7 7 12q4 6 10 10q5 4 11 7q5 3 14 5q8 2 38 4q30 1 41 2q11 2 18 4q7 2 14 6q8 4 14 10q6 6 9 13q4 6 6 15q2 8 2 18q0 10-1 16q-1 6-4 13q-3 8-7 13q-3 5-8 9q-5 5-12 8q-7 4-13 5q-5 1-14 0q-10-1-20-5q-9-4-46-27q-37-23-52-30q-14-7-25-10q-11-3-35-8q-25-4-37-9q-12-4-19-9q-8-4-16-11q-9-7-34-36q-26-28-43-43q-17-16-31-23q-14-8-49-17M0 402q31 2 41-1q10-3 20-10q10-7 19-19q9-12 13-21q4-9 5-19q2-9-2-48q-4-38-4-46q0-7 2-17q1-10 5-17q3-7 8-11q5-5 11-7q6-2 11-1q5 1 11 5q7 3 13 9q6 6 10 12q4 6 7 15q4 8 6 22q3 14 3 28q0 13-1 30q-2 16-1 33q1 17 4 28q2 11 15 49q14 37 16 54q3 17 2 30q0 12-5 30q-4 19-12 32q-8 13-13 17q-4 4-10 7q-6 3-12 3q-7 0-14-2q-8-2-34-19q-26-18-42-26q-17-9-33-14q-16-5-38-8M0 639q19 5 26 9q8 3 15 8q7 4 17 14q11 10 18 20q7 10 11 17q4 7 13 34q10 27 14 33q4 6 10 10q5 5 16 8q10 3 34 4q23 0 46 2q23 2 40 6q16 3 24 6q9 3 23 10q14 7 25 16q12 8 22 19q11 11 17 21q6 10 6 15q0 5-3 11q-3 7-5 11q-2 4-6 7q-4 4-12 9q-7 6-36 21q-29 15-54 31q-25 15-44 29q-19 14-35 29q-17 14-25 25q-9 11-14 21q-6 10-9 20q-4 10-7 24q-3 14-7 20q-4 6-7 7q-2 2-13 4q-10 3-99 8M0 660q25 9 31 12q6 4 11 10q6 5 12 16q7 11 9 23q3 12 3 19q0 7-1 12q-1 4-4 9q-3 6-7 9q-3 4-15 10q-11 7-38 14M0 768q15-8 20-13q6-5 9-10q3-4 4-9q2-5 1-12q0-8-4-15q-3-7-9-13q-5-6-20-14M0 923q26 0 33-2q7-2 13-6q5-3 13-13q8-9 12-24q5-14 4-24q0-9-2-12q-1-4-5-8q-3-4-18-7q-16-3-49-2M0 974q22 14 29 21q7 6 13 17q7 11 8 16q1 4 1 12q0 7-2 14q-1 8-7 20q-5 11-14 22q-9 10-26 22M0 1009q9 16 10 23q2 6 1 18q0 11-2 17q-2 6-9 17M0 1219q29 11 61 30q32 19 40 22q8 3 19 5q12 3 33 4q21 1 38-1q17-2 31-6q15-3 32-11q17-7 24-14q8-6 11-10q3-5 4-9q1-4 1-12q-1-8-4-15q-3-8-7-13q-3-6-9-13q-6-7-22-22q-16-16-23-26q-7-11-8-25q-2-14 1-25q3-12 9-22q5-10 13-19q8-10 17-17q8-8 20-15q12-8 23-13q11-5 35-12q24-8 29-9q4-1 16-1q12 1 26 5q15 4 26 10q12 5 36 22q25 17 52 41q27 23 34 34q8 10 13 23q5 13 6 21q1 8 1 14q-1 6-6 19q-4 13-10 21q-6 8-38 41q-32 33-40 45q-7 11-20 40M0 1251q12 7 19 14q8 7 14 15q6 8 14 27M1 14q20 4 46 4q26 0 45 3q18 2 32 7q14 5 24 10q9 5 20 13q12 8 21 16q9 7 26 26q17 19 42 53q24 34 29 44q4 11 6 23q3 12 7 21q3 8 5 24q1 16 4 28q2 11 8 22q5 11 13 18q7 7 16 10q9 3 21 3q12 0 36-5q25-4 42-4q17 0 28 3q11 3 20 8q9 5 17 13q8 7 13 14q4 6 8 14q4 8 6 17q2 9 2 22q1 13 0 22q-2 9-7 23q-4 14-27 58q-22 44-24 56q-3 13 0 24q3 10 24 38q21 28 28 46q7 18 8 24q1 7 0 24q0 17-8 64q-7 47-8 62q0 16 2 25q1 9 4 17q2 7 11 19q8 12 16 18q8 6 17 11q10 6 19 9q9 4 21 7q13 3 24 4q11 2 20 2q9 0 16-2q6-1 12-5q6-4 8-11q3-6 2-16q0-11-3-26q-3-15-1-34q1-19 6-38q5-19 37-103M1 285q10-8 13-14q4-6 7-17q3-11 10-50q7-39 12-50q4-12 10-20q5-8 15-15q9-8 18-11q10-3 22-2q11 1 25 9q15 7 30 22q16 15 24 27q8 11 17 29q10 17 15 38q5 21 7 59q3 37 6 53q2 16 8 33q5 16 23 51q18 35 21 47q4 13 4 24q0 10-2 18q-1 7-18 55q-17 48-20 81q-3 33-5 37q-1 4-6 9q-4 5-11 6q-6 2-16 2q-10 0-24-5q-13-5-25-14q-13-9-37-33q-25-24-45-38q-19-14-32-20q-13-7-46-13M1 1190q40 6 51 10q11 4 42 19q32 15 46 18q15 4 36 4q22 0 30-2q9-2 14-5q5-2 9-6q4-3 6-7q2-4 1-13q0-10-5-18q-4-8-21-28q-18-19-22-26q-4-7-5-13q-2-6-3-13q0-8 2-16q1-8 8-21q6-13 15-25q9-12 20-22q10-11 32-26q21-15 39-24q17-9 51-22q34-14 43-16q10-3 18-4q7 0 16 3q8 2 17 7q9 5 31 23q21 18 66 50q44 33 50 39q5 5 12 14q7 10 14 23q8 13 10 20q2 7 2 14q0 7-2 17q-2 11-6 21q-4 11-8 17q-4 6-13 15q-8 9-32 27q-24 18-34 27q-10 9-20 22q-11 13-22 33M61 0q36 2 51 5q15 3 26 7q10 4 26 13q16 9 27 19q12 9 23 21q12 11 53 61q41 49 49 56q8 7 14 9q6 3 10 3q3 0 5-2q3-2 11-18q7-16 14-26q6-11 13-20q7-9 22-25q15-16 19-23q5-6 7-12q3-6 3-10q0-5-1-8q-2-3-7-9q-6-6-15-12q-9-6-55-29M185 1307q73-17 88-23q15-5 29-14q14-8 22-17q8-9 11-18q3-9 3-16q-1-7-3-13q-2-6-11-18q-8-11-34-36q-26-24-32-35q-6-10-8-20q-2-10 0-19q1-9 5-17q3-8 9-16q6-9 12-15q6-6 22-16q15-10 26-14q10-4 20-6q10-2 22-2q13 0 24 3q12 2 20 5q8 3 24 12q16 9 32 22q16 12 32 27q16 15 24 26q7 10 12 21q5 11 5 23q1 12-3 24q-5 12-12 22q-7 10-24 27q-16 17-26 30q-10 13-18 28q-8 16-17 45M290 1307q64-21 72-22q8-2 13-1q5 0 9 2q5 2 7 6q3 4 5 14M545 1307q14-11 25-15q10-4 20-1q10 3 13 5q4 2 11 11M602 0q12 42 16 76q4 35 7 46q3 11 8 20q5 9 14 17q9 8 19 12q10 4 16 5q5 1 17 1q12 0 36-5M638 1q0 21 4 55q4 35 6 42q1 8 6 20q5 13 13 22q8 9 18 13q9 5 23 5q13 1 26-3M679 0q-7 20-7 32q-1 13 2 29q2 16 6 27q3 12 8 18q4 7 12 13q8 6 12 7q4 1 23-1M719 3q-6 8-9 17q-4 8-4 19q0 11 2 17q2 6 6 11q4 5 8 7q4 2 12 2M733 641q-13 9-20 18q-8 8-15 19q-7 12-22 40q-14 28-23 40q-10 13-15 17q-6 4-11 4q-5 1-8-1q-4-1-7-5q-3-4-5-13q-3-10-5-32q-1-22-4-36q-2-14-9-31q-6-17-18-39q-12-22-16-34q-4-13-4-28q0-16 2-26q2-11 12-45q10-34 11-45q2-11 2-24q0-13-2-23q-1-10-5-21q-3-12-15-38q-12-25-16-37q-4-12-2-21q1-9 5-15q3-7 9-12q5-5 14-9q8-5 20-8q11-3 20-4q10-1 48-2q37 0 80-10M734 249q-72 17-87 23q-15 7-20 10q-6 4-10 9q-4 4-7 10q-3 5-4 11q-2 6-2 13q0 7 8 47q7 39 8 55q0 16-3 53q-3 37-2 44q1 8 4 16q3 9 9 17q5 8 10 13q5 6 16 9q10 4 25 5q15 2 28 0q13-1 27-5M734 267q-52 17-65 24q-13 7-18 13q-6 5-9 9q-2 4-6 15q-3 12-2 20q0 8 8 46q8 38 10 64q3 26 7 40q5 14 9 20q4 6 14 12q10 7 22 9q12 3 30 2M734 285q-28 10-42 19q-13 8-18 14q-5 5-7 10q-3 5-4 16q-2 10 6 33q8 24 15 36q6 13 11 19q4 6 8 10q4 4 8 5q3 2 8 2q5 0 16-10M735 205q-19 5-31 7q-12 1-30 0q-18 0-46-4q-29-5-46-4q-16 1-24 4q-8 2-17 7q-9 4-37 22q-27 18-32 20q-6 3-13 4q-7 2-15 1q-8 0-18-4q-10-3-21-10q-12-7-25-16q-14-10-22-13q-8-3-10-1q-2 1-4 4q-2 4-4 16q-2 12-2 19q1 7 4 15q2 8 6 13q3 5 9 9q6 5 13 6q7 2 14 2q8-1 34-8q26-8 34-6q8 1 17 6q9 4 21 13q13 9 22 17q9 9 17 20q9 11 14 22q6 10 10 26q4 15 4 30q0 15-4 30q-3 16-17 52q-14 36-17 55q-3 19-2 27q1 7 4 16q2 8 16 34q14 26 19 42q5 17 6 26q1 8 1 32q0 23-3 59q-2 36 1 51q2 16 7 26q5 9 14 15q9 6 18 6q9 1 17-3q9-3 16-10q7-7 18-24q11-18 21-38q11-19 18-35q8-16 18-42q10-26 27-60M735 1097l0 15M80 458q-2 5-2 11q0 6 6 15q5 9 12 16q7 7 17 13q10 6 15 7q6 2 16 1q9 0 14-4q5-3 9-9q4-7 6-16q2-10 1-20q0-9-2-16q-1-6-8-19q-7-14-15-20q-8-6-12-7q-4-1-7 0q-3 0-14 7q-12 7-20 16q-8 8-11 14q-4 6-5 11zM137 918q-4 15-4 26q0 12 6 19q5 7 11 9q6 2 15 2q9 0 19-3q11-2 26-8q14-6 34-16q19-10 32-19q14-8 20-14q6-6 8-10q3-4 4-8q1-4 0-11q0-7-3-12q-2-5-7-10q-5-6-16-12q-10-6-21-8q-11-3-22-3q-11 0-21 2q-11 2-23 7q-12 5-19 11q-8 5-13 11q-6 6-14 20q-8 13-12 27zM203 898q-3 7-1 11q1 5 4 6q2 2 9 2q7 1 13-1q6-1 11-4q5-2 10-7q6-5 7-9q2-4 1-8q0-4-2-6q-2-3-6-4q-4-2-9-2q-6 0-11 2q-5 1-10 4q-5 2-9 6q-4 3-7 10zM283 1066q-2 5-2 12q0 7 2 12q1 6 8 17q7 11 17 20q10 9 35 28q24 19 41 29q17 10 23 11q6 2 11 2q6 0 14-2q9-2 14-5q5-2 15-10q10-8 17-19q7-10 9-17q2-7 2-16q0-9-2-16q-2-6-9-18q-7-12-18-23q-10-11-19-18q-8-7-19-14q-11-7-23-13q-12-6-20-7q-8-2-13-2q-6 0-23 4q-17 3-26 8q-9 5-16 11q-7 5-12 13q-5 8-6 13zM337 737q-4 6-3 11q0 4 8 13q7 9 19 18q12 9 19 11q6 3 10 4q5 1 14 1q8 0 12-1q4-1 9-5q5-4 8-11q3-6 3-12q1-6-1-13q-3-7-9-13q-6-7-12-10q-7-3-22-5q-16-2-26-1q-9 1-17 4q-8 3-12 9zM337 1071q-2 4-2 9q0 5 2 8q2 4 6 8q4 4 11 8q7 5 14 7q8 2 14 2q5 0 10-2q4-1 7-5q3-3 3-8q1-6-1-11q-2-5-8-11q-6-6-14-10q-7-4-13-5q-7-2-12-1q-5 0-10 4q-5 3-7 7z'/%3E%3C/svg%3E");
   --body: 'Onest', -apple-system, 'Segoe UI', Roboto, sans-serif;
   --head: 'Unbounded', 'Onest', -apple-system, 'Segoe UI', sans-serif;
 }
@@ -1719,7 +2125,6 @@ body {
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  transition: --glow 0.6s ease;
 }
 body.locked { overflow: hidden; }
 button, select, input { font-family: inherit; color: inherit; }
@@ -1728,7 +2133,7 @@ button { cursor: pointer; border: 0; background: none; }
 .amb {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(90% 46% at 50% 30%, var(--glow), transparent 72%);
-  opacity: 0.5; transition: opacity 0.5s ease;
+  opacity: 0.5; transition: opacity 0.5s ease, --glow 0.6s ease;
 }
 .amb.dim { opacity: 0.16; }
 .coin { display: inline-block; width: 13px; height: 13px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b8, var(--token) 45%, #b97a08); vertical-align: -1px; }
@@ -1756,16 +2161,14 @@ button { cursor: pointer; border: 0; background: none; }
 .bal { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 5px 0 11px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); font-size: 13.5px; font-weight: 700; }
 .bal i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #0a0b0e; font: 600 16px/1 var(--body); }
 
-/* ===== LIVE: oxirgi 10 ta tushgan karta ===== */
-.live { display: flex; gap: 14px; padding: 6px 14px 10px; overflow-x: auto; scrollbar-width: none; min-height: 60px; align-items: center; }
+/* ===== LIVE: so'nggi eng zo'r 20 ta karta, faqat rasmi ===== */
+.live { display: flex; gap: 8px; padding: 6px 14px 10px; overflow-x: auto; scrollbar-width: none; min-height: 78px; align-items: center; }
 .live::-webkit-scrollbar { display: none; }
-.lv { flex: none; display: flex; align-items: center; gap: 8px; }
-.lv .pc { width: 31px; }
+.lv { flex: none; }
+.lv .pc { width: 44px; }
 .lv .pc-tag, .lv .foil { display: none; }
 .lv .pc-face { border-radius: 4px; }
-.lv .pc-ini { font-size: 10px; }
-.lv b { display: block; max-width: 88px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lv small { display: block; max-width: 88px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv .pc-ini { font-size: 13px; }
 .live.fresh .lv:first-child { animation: dropIn 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 @keyframes dropIn { from { opacity: 0; transform: perspective(400px) rotateY(-90deg) translateX(-20px); } }
 .live p { font-size: 12.5px; color: var(--muted); }
@@ -1786,21 +2189,35 @@ button { cursor: pointer; border: 0; background: none; }
 .foil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.34) 50%, transparent 62%); background-size: 260% 100%; background-position: var(--mx, 120%) 0; transition: background-position 0.2s; mix-blend-mode: screen; }
 .shine .pc-face { box-shadow: 0 0 0 1px var(--c), 0 0 46px color-mix(in srgb, var(--c) 65%, transparent); }
 
-/* ===== 3D PAK ===== */
-.pack { --a: #3a7bff; --b: #1a2b6d; position: relative; width: var(--w); aspect-ratio: 10 / 14.4; transform-style: preserve-3d; }
+/* ===== 3D PAK: folga paket. O'lchovlar --w ga nisbatan: balandligi 1.36, qalinligi 0.13 ===== */
+.pack { --a: #3a7bff; --b: #1a2b6d; --metal: 0.1; position: relative; width: var(--w); aspect-ratio: 10 / 13.6; transform-style: preserve-3d; }
 .pack-in { position: absolute; inset: 0; transform-style: preserve-3d; }
-.pk-f, .pk-b, .pk-s { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.pk-f, .pk-b { inset: 0; border-radius: 5px; overflow: hidden; background: linear-gradient(158deg, color-mix(in srgb, var(--a) 80%, #fff), var(--a) 32%, var(--b) 88%); }
-.pk-f { transform: translateZ(9px); }
-.pk-b { transform: rotateY(180deg) translateZ(9px); }
-.pk-s { top: 1.5%; bottom: 1.5%; left: 50%; width: 18px; margin-left: -9px; background: linear-gradient(var(--a), var(--b)); filter: brightness(0.6); }
-.pk-s.l { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2 - 1px)); }
-.pk-s.r { transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 1px)); }
-.pk-f::before, .pk-f::after { content: ""; position: absolute; left: 0; right: 0; height: 6.5%; z-index: 2; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.34) 0 2px, rgba(0, 0, 0, 0.2) 2px 5px); }
-.pk-f::before { top: 0; } .pk-f::after { bottom: 0; }
-.pk-art { position: absolute; left: 15%; top: 11%; width: 70%; transform: rotate(-4deg); }
+/* Hamma qatlam umumiy rangning o'z joyini ko'rsatadi: --y yuqoridan masofa */
+.pk-f, .pk-b, .pk-l, .pk-c { position: absolute; background: linear-gradient(168deg, color-mix(in srgb, var(--a) 74%, #fff), var(--a) 34%, color-mix(in srgb, var(--a) 45%, var(--b)) 66%, var(--b) 94%) 0 calc(var(--w) * var(--y) * -1) / 100% calc(var(--w) * 1.36); }
+/* Tanasi: payvanddan sal tor, chetlarida yorug' burma, pasti soyada */
+.pk-f, .pk-b { --y: 0.088; top: calc(var(--w) * 0.088); bottom: calc(var(--w) * 0.088); left: calc(var(--w) * 0.026); right: calc(var(--w) * 0.026); border-radius: calc(var(--w) * 0.03) / calc(var(--w) * 0.045); overflow: hidden; transform: translateZ(calc(var(--w) * 0.065)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pk-b { transform: rotateY(180deg) translateZ(calc(var(--w) * 0.065)); }
+.pk-f::after, .pk-b::after { content: ""; position: absolute; inset: 0; background: radial-gradient(62% 5% at 34% 3.5%, rgba(255, 255, 255, 0.42), transparent), radial-gradient(75% 34% at 58% 14%, rgba(255, 255, 255, 0.24), transparent), radial-gradient(85% 7% at 56% 96.5%, rgba(0, 0, 0, 0.6), transparent), linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.06) 2.4%, rgba(255, 255, 255, 0.38) 4.6%, rgba(255, 255, 255, 0.08) 7%, transparent 13%, rgba(255, 255, 255, 0.07) 48%, transparent 62%, transparent 90%, rgba(0, 0, 0, 0.16) 93.4%, rgba(255, 255, 255, 0.34) 95.2%, rgba(0, 0, 0, 0.5) 97.6%, rgba(0, 0, 0, 0.24)), linear-gradient(transparent 68%, rgba(0, 0, 0, 0.3) 94%, rgba(0, 0, 0, 0.12)); }
+/* Metall: kumushrang aks, aynan 10% kuch bilan */
+.pk-f::before, .pk-b::before, .pk-c::before { content: ""; position: absolute; inset: 0 -45%; opacity: var(--metal); background: linear-gradient(106deg, #1a212b, #e6edf5 10%, #4a5462 19%, #10151d 28%, #6f7a88 34%, #fff 38%, #fff 41%, #66717f 45%, #0c1118 57%, #56606d 64%, #fff 68%, #fff 70%, #515b68 75%, #141a23 85%, #dbe3ec 94%, #28303b); }
+.sway .pk-f::before, .sway .pk-c::before { animation: metal 5.5s ease-in-out infinite; }
+@keyframes metal { 0%, 100% { transform: translateX(-20%); } 50% { transform: translateX(20%); } }
+/* Naqsh chiziqlari: aynan 10% ko'rinishda */
+/* Yangi yil packining naqshi: archa, bant, konfet, yulduzlar */
+.xmas { --naqsh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 581 1032' preserveAspectRatio='xMidYMid slice' fill='%23fff'%3E%3Cdefs%3E%3Cg id='t'%3E%3Cpath fill-rule='evenodd' d='M0 -44L6 -36L9 -30L7 -30L6 -26L4 -28L11 -24L15 -18L12 -18L11 -14L8 -16L16 -11L22 -5L18 -6L16 -1L11 -4L21 3L29 9L23 8L21 13L14 10L26 17L36 23L29 22L26 27L18 24L31 31L43 37L34 36L31 41L22 38L27 40L24 44L16 41L11 45L5 42L-5 41L-11 44L-16 41L-25 44L-28 40L-22 38L-31 42L-35 36L-43 38L-31 31L-17 24L-25 27L-30 22L-36 24L-27 17L-14 10L-21 12L-24 8L-29 9L-21 3L-11 -4L-15 -1L-18 -5L-22 -4L-15 -11L-7 -17L-11 -14L-13 -19L-16 -18L-10 -24L-4 -29L-6 -26L-7 -31L-8 -29L-7 -36ZM-2 -26a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-7 -14a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM4 -12a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-12 -1a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM0 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM11 2a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-19 13a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-5 13a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM7 15a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM19 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-28 28a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-13 28a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM1 29a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM15 29a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM28 31a2 2 0 1 0 4 0a2 2 0 1 0-4 0ZM-5 -36a2 2 0 1 0 4 0a2 2 0 1 0-4 0Z'/%3E%3Cpath d='M-4 47H4V57H-4Z'/%3E%3Cpath d='M0.0 -9.0L2.2 -3.1L8.6 -2.8L3.6 1.2L5.3 7.3L0.0 3.8L-5.3 7.3L-3.6 1.2L-8.6 -2.8L-2.2 -3.1Z' transform='translate(0 -49)'/%3E%3C/g%3E%3Cpath id='b' fill-rule='evenodd' d='M-4-26C-14-37-34-38-39-31C-43-25-38-14-34-13C-26-15-12-18-4-20Z M-9-25C-18-31-30-32-33-28C-33-24-27-22-9-23Z M4-26C14-38 34-42 39-35C43-29 39-18 35-17C26-18 12-19 4-20Z M9-26C18-33 30-36 33-32C33-28 27-25 9-24Z M-5-28Q0-31 5-28L6-19Q0-16-6-19Z M-5-17C-10-4-16 16-27 32L-18 30L-13 38C-8 20-3 2 0-16Z M3-17C10-4 22 10 41 20L32 24L33 34C16 22 4 6 0-16Z'/%3E%3Cg id='c' fill='none' stroke='%23fff'%3E%3Cpath stroke-width='9.5' stroke-linecap='round' stroke-opacity='.45' d='M0 40L0-18A13 13 0 0 1 26-18'/%3E%3Cpath stroke-width='9.5' stroke-dasharray='7 7' d='M0 40L0-18A13 13 0 0 1 26-18'/%3E%3C/g%3E%3Cpath id='s' d='M0.0 -12.0L3.0 -4.1L11.4 -3.7L4.8 1.6L7.1 9.7L0.0 5.0L-7.1 9.7L-4.8 1.6L-11.4 -3.7L-3.0 -4.1Z'/%3E%3Cpath id='x' d='M0-20Q1.5-3 17 0Q1.5 3 0 20Q-1.5 3-17 0Q-1.5-3 0-20Z'/%3E%3C/defs%3E%3Cuse href='%23t' transform='translate(108 123)scale(0.98)'/%3E%3Cuse href='%23t' transform='translate(538 257)scale(0.86)'/%3E%3Cuse href='%23t' transform='translate(241 416)scale(1.02)'/%3E%3Cuse href='%23t' transform='translate(117 662)scale(1.02)'/%3E%3Cuse href='%23t' transform='translate(226 909)scale(1.2)'/%3E%3Cuse href='%23b' transform='translate(206 53)rotate(0)scale(0.98)'/%3E%3Cuse href='%23b' transform='translate(483 117)rotate(8)scale(1)'/%3E%3Cuse href='%23b' transform='translate(83 333)rotate(-8)scale(0.98)'/%3E%3Cuse href='%23b' transform='translate(423 381)rotate(0)scale(0.95)'/%3E%3Cuse href='%23b' transform='translate(297 581)rotate(-4)scale(1)'/%3E%3Cuse href='%23b' transform='translate(482 731)rotate(6)scale(1.15)'/%3E%3Cuse href='%23b' transform='translate(481 943)rotate(-8)scale(1.2)'/%3E%3Cuse href='%23c' transform='translate(83 541)rotate(12)scale(1.05 1.05)'/%3E%3Cuse href='%23c' transform='translate(531 536)rotate(-22)scale(-0.92 0.92)'/%3E%3Cuse href='%23c' transform='translate(289 203)rotate(-22)scale(-0.95 0.95)'/%3E%3Cuse href='%23c' transform='translate(265 788)rotate(-18)scale(-1 1)'/%3E%3Cuse href='%23c' transform='translate(61 839)rotate(17)scale(1.02 1.02)'/%3E%3Cuse href='%23s' transform='translate(47 40)scale(1)'/%3E%3Cuse href='%23s' transform='translate(381 185)scale(1)'/%3E%3Cuse href='%23s' transform='translate(327 325)scale(1.12)'/%3E%3Cuse href='%23s' transform='translate(517 415)scale(1.02)'/%3E%3Cuse href='%23s' transform='translate(157 477)scale(1.05)'/%3E%3Cuse href='%23s' transform='translate(359 479)scale(1.15)'/%3E%3Cuse href='%23s' transform='translate(207 617)scale(0.85)'/%3E%3Cuse href='%23s' transform='translate(402 654)scale(1)'/%3E%3Cuse href='%23s' transform='translate(530 637)scale(1.1)'/%3E%3Cuse href='%23s' transform='translate(41 752)scale(0.98)'/%3E%3Cuse href='%23s' transform='translate(359 808)scale(0.98)'/%3E%3Cuse href='%23s' transform='translate(555 833)scale(1.12)'/%3E%3Cuse href='%23s' transform='translate(119 925)scale(0.98)'/%3E%3Cuse href='%23s' transform='translate(95 1020)scale(1.08)'/%3E%3Cuse href='%23s' transform='translate(352 1006)scale(1.2)'/%3E%3Cuse href='%23s' transform='translate(561 987)scale(0.55)'/%3E%3Cuse href='%23s' transform='translate(368 11)scale(1.25)'/%3E%3Cuse href='%23x' transform='translate(552 43)'/%3E%3Cuse href='%23x' transform='translate(353 119)'/%3E%3Cuse href='%23x' transform='translate(34 209)'/%3E%3Cuse href='%23x' transform='translate(203 262)'/%3E%3Cuse href='%23x' transform='translate(412 261)'/%3E%3Cuse href='%23x' transform='translate(44 465)'/%3E%3Cuse href='%23x' transform='translate(429 517)scale(0.72)'/%3E%3Cuse href='%23x' transform='translate(18 698)scale(0.9)'/%3E%3Cuse href='%23x' transform='translate(325 703)'/%3E%3Cuse href='%23x' transform='translate(160 789)'/%3E%3Cuse href='%23x' transform='translate(409 878)scale(1.05)'/%3E%3Cuse href='%23x' transform='translate(51 957)'/%3E%3Cpath stroke='%23fff' stroke-width='8' stroke-linecap='round' d='M132 3h.01M465 24h.01M306 44h.01M414 62h.01M27 110h.01M282 117h.01M558 149h.01M205 154h.01M154 200h.01M460 202h.01M103 252h.01M356 255h.01M28 281h.01M267 289h.01M456 319h.01M186 343h.01M558 349h.01M21 381h.01M328 395h.01M120 414h.01M460 464h.01M558 461h.01M273 505h.01M203 540h.01M19 551h.01M157 578h.01M386 578h.01M471 573h.01M450 622h.01M36 636h.01M251 667h.01M214 714h.01M561 722h.01M100 745h.01M387 747h.01M455 825h.01M16 858h.01M326 872h.01M160 874h.01M558 909h.01M357 935h.01M414 980h.01M152 989h.01M246 1005h.01M21 1007h.01M508 1030h.01'/%3E%3C/svg%3E"); }
+.pk-n { position: absolute; inset: 0; opacity: 0.1; background: var(--naqsh) 50% 50% / cover no-repeat; }
+/* Qalinligi: tana shaklidagi qatlamlar, chetga borgan sari torayadi */
+.pk-l { --y: 0.09; top: calc(var(--w) * (0.09 + var(--x))); bottom: calc(var(--w) * (0.09 + var(--x))); left: calc(var(--w) * (0.018 + var(--x))); right: calc(var(--w) * (0.018 + var(--x))); border-radius: calc(var(--w) * 0.035) / calc(var(--w) * 0.05); transform: translateZ(calc(var(--w) * var(--z))); box-shadow: inset 0 0 0 calc(var(--w) * 0.05) rgba(8, 12, 20, var(--d)); }
+/* Payvand: uchlari arra tishli, rombli naqsh bosilgan, tanaga torayib o'tadi */
+.pk-c { --y: 0; inset: 0; clip-path: polygon(0% 1.42%, 2.632% 0.02%, 5.263% 1.36%, 7.895% 0.02%, 10.53% 1.33%, 13.16% 0.02%, 15.79% 1.39%, 18.42% 0.02%, 21.05% 1.42%, 23.68% 0.02%, 26.32% 1.36%, 28.95% 0.02%, 31.58% 1.33%, 34.21% 0.02%, 36.84% 1.39%, 39.47% 0.02%, 42.11% 1.42%, 44.74% 0.02%, 47.37% 1.36%, 50% 0.02%, 52.63% 1.33%, 55.26% 0.02%, 57.89% 1.39%, 60.53% 0.02%, 63.16% 1.42%, 65.79% 0.02%, 68.42% 1.36%, 71.05% 0.02%, 73.68% 1.33%, 76.32% 0.02%, 78.95% 1.39%, 81.58% 0.02%, 84.21% 1.42%, 86.84% 0.02%, 89.47% 1.36%, 92.11% 0.02%, 94.74% 1.33%, 97.37% 0.02%, 100% 1.42%, 100% 6.5%, 99.5% 7.4%, 98.6% 8.5%, 97.9% 9.8%, 97.6% 11.5%, 97.6% 88.5%, 97.9% 90.2%, 98.6% 91.5%, 99.5% 92.6%, 100% 93.5%, 100% 98.58%, 97.37% 99.98%, 94.74% 98.64%, 92.11% 99.98%, 89.47% 98.67%, 86.84% 99.98%, 84.21% 98.61%, 81.58% 99.98%, 78.95% 98.58%, 76.32% 99.98%, 73.68% 98.64%, 71.05% 99.98%, 68.42% 98.67%, 65.79% 99.98%, 63.16% 98.61%, 60.53% 99.98%, 57.89% 98.58%, 55.26% 99.98%, 52.63% 98.64%, 50% 99.98%, 47.37% 98.67%, 44.74% 99.98%, 42.11% 98.61%, 39.47% 99.98%, 36.84% 98.58%, 34.21% 99.98%, 31.58% 98.64%, 28.95% 99.98%, 26.32% 98.67%, 23.68% 99.98%, 21.05% 98.61%, 18.42% 99.98%, 15.79% 98.58%, 13.16% 99.98%, 10.53% 98.64%, 7.895% 99.98%, 5.263% 98.67%, 2.632% 99.98%, 0% 98.58%, 0% 93.5%, 0.5% 92.6%, 1.4% 91.5%, 2.1% 90.2%, 2.4% 88.5%, 2.4% 11.5%, 2.1% 9.8%, 1.4% 8.5%, 0.5% 7.4%, 0% 6.5%); }
+.pk-c::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 5.5%, rgba(0, 0, 0, 0.5) 5.6% 5.85%, rgba(255, 255, 255, 0.25) 5.95% 6.05%, rgba(0, 0, 0, 0.5) 6.15% 6.4%, rgba(255, 255, 255, 0.22) 6.5% 6.6%, rgba(0, 0, 0, 0.3) 6.8%, rgba(0, 0, 0, 0.3) 93.2%, rgba(255, 255, 255, 0.16) 93.4% 93.5%, rgba(0, 0, 0, 0.55) 93.6% 93.85%, rgba(255, 255, 255, 0.16) 93.95% 94.05%, rgba(0, 0, 0, 0.55) 94.15% 94.4%, rgba(0, 0, 0, 0.2) 94.5%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 22'%3E%3Cpath fill='%23000' fill-opacity='.42' d='M4 7L12 2L15 5L8 10ZM22 18L30 13L33 16L26 21Z'/%3E%3Cpath fill='%23fff' fill-opacity='.2' d='M4 8L8 11L15 6V8L8 13ZM22 19L26 22L33 17V19L27 22Z'/%3E%3C/svg%3E") 0 0 / calc(var(--w) * 0.036) calc(var(--w) * 0.022), linear-gradient(rgba(255, 255, 255, 0.2) 6%, transparent 7%); }
+.pk-art { --e: calc(var(--w) * 0.035); --m: linear-gradient(90deg, transparent, #000 var(--e), #000 calc(100% - var(--e)), transparent), linear-gradient(transparent, #000 var(--e), #000 calc(100% - var(--e)), transparent); position: absolute; z-index: 1; left: 18%; top: 8%; width: 64%; border-radius: calc(var(--w) * 0.06); overflow: hidden; -webkit-mask: var(--m); -webkit-mask-composite: source-in; mask: var(--m); mask-composite: intersect; }
 .pk-art .pc-tag { display: none; }
-.pk-t { position: absolute; left: 7%; right: 7%; bottom: 9%; text-align: center; font: 700 calc(var(--w) * 0.05) / 1 var(--head); opacity: 0.85; }
+.pk-q { display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, #ffe08a, #d79a26 34%, #14522f 72%, #08281a); }
+.pk-q b { font: 700 calc(var(--w) * 0.4) / 1 var(--head); color: #fff; text-shadow: 0 0.04em 0.14em rgba(60, 30, 0, 0.55); } .mini .pk-q { border-radius: 4px; } .mini .pk-q b { font-size: 17px; }
+.secret { margin-top: 26px; text-align: center; } .secret p { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.pk-t { position: absolute; z-index: 1; left: 7%; right: 7%; bottom: 8%; text-align: center; font: 700 calc(var(--w) * 0.05) / 1 var(--head); opacity: 0.9; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.pk-f .foil { z-index: 2; }
 .sway { animation: sway 5.5s ease-in-out infinite; }
 @keyframes sway { 0%, 100% { transform: rotateY(-13deg) rotateX(3deg); } 50% { transform: rotateY(13deg) rotateX(-2deg) translateY(-5px); } }
 
@@ -1831,8 +2248,12 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 .row + .row { border-top: 1px solid var(--line); }
 .row .g { flex: 1; min-width: 0; }
 .row b { display: block; font-size: 14px; font-weight: 600; } .row small { font-size: 12.5px; color: var(--muted); }
+.free.done { background: rgba(255, 255, 255, 0.12); color: var(--muted); }
+.free { padding: 5px 10px; border-radius: 99px; background: #1f8a4c; color: #fff; font: 700 12px var(--head); }
 .row .pr { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; }
-.mini { flex: none; width: 34px; height: 48px; border-radius: 4px; padding: 6px 5px; background: linear-gradient(150deg, var(--a), var(--b)); transform: perspective(200px) rotateY(-16deg); box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.45); }
+.mini { position: relative; flex: none; width: 34px; height: 47px; border-radius: 3px; padding: 7px 5px; background: linear-gradient(105deg, rgba(255, 255, 255, 0.1), rgba(20, 26, 36, 0.1) 28%, rgba(255, 255, 255, 0.1) 48%, rgba(20, 26, 36, 0.1) 74%, rgba(255, 255, 255, 0.1)), linear-gradient(150deg, var(--a), var(--b)); transform: perspective(200px) rotateY(-16deg); box-shadow: inset 1px 2px 4px rgba(255, 255, 255, 0.3), inset -2px -3px 5px rgba(0, 0, 0, 0.45), 2px 1px 0 -0.5px var(--b), 3px 1px 1px -0.5px color-mix(in srgb, var(--b) 60%, #000), 6px 6px 10px rgba(0, 0, 0, 0.5); }
+.mini::before, .mini::after { content: ""; position: absolute; left: -1px; right: -1px; height: 4px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px), linear-gradient(90deg, color-mix(in srgb, var(--a) 70%, #fff), var(--a)); } .mini::before { top: 0; } .mini::after { bottom: 0; filter: brightness(0.6); }
+.mini .pc-face { border-radius: 4px; }
 .mini .pc-tag, .mini .foil { display: none; } .mini .pc-ini { font-size: 8px; }
 
 /* ===== KARTALAR TO'RI ===== */
@@ -1842,6 +2263,7 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 .cell .vl { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; color: var(--muted); }
 .sell { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 34px; margin-top: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.09); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .sell .coin { width: 11px; height: 11px; }
+#sellAll { padding-top: 8px; } #sellAll .blk { margin: 0; } #sellAll p { margin-top: 0; text-align: center; } #sellAll .coin { vertical-align: -2px; }
 .empty { grid-column: 1 / -1; padding: 60px 20px; text-align: center; color: var(--muted); font-size: 14px; }
 
 /* ===== BLOKLAR ===== */
@@ -1863,14 +2285,15 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 .duel .who { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .duel .nm { margin-top: 9px; min-height: 34px; font-size: 12.5px; font-weight: 600; line-height: 1.35; }
 .duel .nm small { display: block; color: var(--muted); font-weight: 500; }
+.duel .lost .pc { opacity: 0.38; filter: grayscale(0.8); }
 .verdict { text-align: center; min-height: 24px; margin-bottom: 12px; font-size: 15px; font-weight: 700; }
 .rank { width: 24px; text-align: center; font: 700 14px var(--head); color: var(--muted); } .row:first-child .rank { color: var(--token); }
 .timer { margin-top: 12px; font-size: 13px; color: var(--muted); } .timer b { color: #fff; }
 
 /* ===== PROFIL ===== */
 .prof { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 16px 0 8px; }
-.ava { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; background: linear-gradient(145deg, #3a4152, #171a21); font: 700 24px var(--head); box-shadow: 0 0 0 2px #0a0b0e, 0 0 0 4px var(--rim, #8ea2bd); }
-.ava img { width: 100%; height: 100%; object-fit: cover; }
+.ava { position: relative; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; background: linear-gradient(145deg, #3a4152, #171a21); font: 700 24px var(--head); box-shadow: 0 0 0 2px #0a0b0e, 0 0 0 4px var(--rim, #8ea2bd); }
+.ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .prof .who { min-width: 0; } .prof .who b { display: block; font: 700 18px/1.3 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prof .who small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
 .prof .best { width: 50px; margin-right: 6px; transform: perspective(300px) rotateY(-20deg) rotateZ(4deg); filter: drop-shadow(6px 8px 10px rgba(0, 0, 0, 0.5)); } .prof .best .pc-tag { display: none; }
@@ -1880,13 +2303,15 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 .sub-tab.dot::after { top: 8px; right: -9px; } .b-tab.dot::after { top: 8px; left: calc(50% + 11px); }
 
 /* ===== KUNLIK PENALTI ===== */
-.pen { position: relative; flex: none; width: 100%; height: clamp(300px, 56vh, 440px); margin-top: 16px; overflow: hidden; border-radius: 20px; background: #070b12; box-shadow: 0 0 0 1px var(--line), 0 18px 40px rgba(0, 0, 0, 0.5); }
+.pen { position: relative; flex: none; width: 100%; aspect-ratio: 1 / 0.85; margin-top: 16px; overflow: hidden; border-radius: 20px; background: #070b12; box-shadow: 0 0 0 1px var(--line), 0 18px 40px rgba(0, 0, 0, 0.5); }
 .pen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pen.plain .aims { position: absolute; inset: 12% 6% 34%; display: grid; grid-template: repeat(3, 1fr) / repeat(5, 1fr); } .pen.plain .aim { position: static; }
-.aim { position: absolute; border: 1px solid rgba(255, 255, 255, 0.65); background: rgba(255, 255, 255, 0.22); transition: background 0.12s; }
-.aim:nth-child(even) { background: rgba(255, 255, 255, 0.36); }
-.aim:active, .aim.pick { background: rgba(255, 201, 64, 0.72); }
-.pen.shot .aims { display: none; }
+.pen.plain .aims { position: absolute; inset: 28% 6% auto; aspect-ratio: 34 / 13; display: grid; grid-template: repeat(3, 1fr) / repeat(5, 1fr); } .pen.plain .aim { position: static; }
+/* Kataklarning o'zi 3D sahnada chiziladi, bu yerda faqat bosiladigan joy. WebGL bo'lmasa (.plain) shu tugmalar o'zi bo'yaladi */
+.aim { position: absolute; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.aim:focus-visible { outline: 2px solid #fff; outline-offset: -5px; border-radius: 9px; }
+.pen.plain .aim { margin: 2px; border: 2px solid #22ff11; border-radius: 9px; background: rgba(0, 138, 226, 0.55); }
+.pen.plain .aim.pick { background: rgba(10, 160, 24, 0.9); }
+.pen.shot:not(.plain) .aims { display: none; }
 #resActs .act.main:first-child { background: #fff; color: #0a0b0e; } .pen-out { min-height: 74px; margin-top: 16px; } .pen-out p { font-size: 14px; line-height: 1.5; color: var(--muted); } .pen-out p b { color: #fff; }
 .pen-out strong { display: block; font: 700 24px/1.3 var(--head); } .pen-out .win { color: var(--ok); }
 .pen-out span.num { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 17px; font-weight: 700; color: var(--token); }
@@ -1899,9 +2324,10 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 .st-body { min-height: 100%; max-width: 460px; margin: 0 auto; padding: 46px 16px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .st-body h1 { margin-top: 30px; font: 700 20px/1.25 var(--head); text-wrap: balance; }
 .st-pack { touch-action: pan-y; perspective: 900px; }
-.st-pack .pack { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.2s ease-out; }
+.st-pack .pack { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1); }
 .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; margin-top: 18px; }
 .act { min-height: 66px; padding: 8px 6px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); transition: transform 0.12s; }
+.acts.one { grid-template-columns: 1fr; }
 .act:active { transform: scale(0.97); }
 .act.main { background: #fff; color: #0a0b0e; }
 .act:disabled { opacity: 0.5; }
@@ -1930,6 +2356,24 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 #flash.go { animation: flash 0.8s ease-out; }
 @keyframes flash { 12% { opacity: 0.92; } 100% { opacity: 0; transform: scale(1.25); } }
 
+/* ===== 8 TALIK KAFOLAT ===== */
+.top5 .nm::before { content: "★ "; color: var(--token); }
+
+/* ===== YANGI YIL (faqat body.ny bo'lganda ko'rinadi) ===== */
+#snow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+body.locked #snow { z-index: 101; }
+#snow, .garland, .hat, .pk-cap, .ny-line { display: none; }
+.ny #snow, .ny .garland, .ny .hat, .ny .pk-cap, .ny .ny-line { display: block; }
+.logo { position: relative; }
+.hat { position: absolute; left: -7px; top: -10px; width: 20px; transform: rotate(-14deg); }
+.garland { position: absolute; left: 0; top: 100%; width: 100%; height: 26px; pointer-events: none; overflow: visible; }
+.garland g { animation: bulb 2.4s ease-in-out infinite; }
+@keyframes bulb { 0%, 100% { opacity: 1; } 50% { opacity: 0.32; } }
+.ny .live { padding-top: 22px; min-height: 94px; }
+.pk-cap { position: absolute; left: -1.2%; top: -2.647%; width: 102.4%; height: 10%; transform: translateZ(calc(var(--w) * 0.014)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pk-cap.bk { transform: rotateY(180deg) translateZ(calc(var(--w) * 0.014)); }
+.ny-line { margin: 10px auto -6px; padding: 2px 10px; font-size: 13px; color: var(--muted); } .ny-line b { color: #fff; }
+
 /* ===== PASTKI MENYU VA XABAR ===== */
 /* Shisha (glass) sirtlar */
 .bal, .act, .btn.ghost, .st, .inp, .sell, .st-x, .blk, .stats { border: 1px solid rgba(255, 255, 255, 0.11); background: linear-gradient(160deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.045) 55%, rgba(255, 255, 255, 0.08)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
@@ -1957,10 +2401,12 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 </head>
 <body>
 <div class="amb" id="amb"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
 <div id="splashScreen"><div class="sp-card"></div><div class="sp-t">PACK RUSH</div></div>
 
 <div class="topbar">
-  <div class="logo">PACK RUSH<span class="online num" id="onlineNum">1</span></div>
+  <svg class="garland" id="garland" aria-hidden="true"></svg>
+  <div class="logo"><svg class="hat" viewBox="0 0 24 20" aria-hidden="true"><path fill="#e5383b" d="M3 15C5 6 12 1 19 5C21.5 6.500 22.500 9 21.500 12C19.500 9 17.500 8 16.500 9L19 15Z"/><rect fill="#fff" x="1.500" y="13.600" width="19" height="4.800" rx="2.400"/><circle fill="#fff" cx="21.300" cy="12.300" r="2.500"/></svg>PACK RUSH<span class="online num" id="onlineNum">1</span></div>
   <div class="tools">
     <div class="lang-switch" id="langSwitch">
       <button type="button" class="lang-cur" aria-label="Til"><span id="langCur">UZ</span><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -1984,6 +2430,7 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
   </div>
 
   <div id="cases" class="sec active">
+    <button type="button" class="ny-line num" id="nyLine" onclick="nyFire()"></button>
     <div class="rail" id="rail"></div>
     <div class="hero" id="hero"></div>
     <h2 data-i18n="all_packs">Barcha keyslar</h2>
@@ -2050,7 +2497,7 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
     </div>
   </div>
 
-  <div id="my" class="sec"><div class="grid" id="myGrid"></div></div>
+  <div id="my" class="sec"><div id="sellAll"></div><div class="grid" id="myGrid"></div></div>
   <div id="all" class="sec"><div class="grid" id="allGrid"></div></div>
 
   <div id="shop" class="sec">
@@ -2119,8 +2566,27 @@ const user = tgUser?.id
   ? tgUser
   : (rawUid > 0 ? { id: rawUid, first_name: "Manager", username: "" } : null);
 
+/* Profil rasmi: Telegram bersa o'sha, bermasa yoki ochilmasa bot orqali olinadi. Rasm yo'q bo'lsa ism harfi turadi */
+let avatar = user?.photo_url || "";
+let avatarAsked = false;
+async function loadAvatar() {
+  if (avatarAsked) return;
+  avatarAsked = true;
+  try {
+    const r = await fetch("/api/avatar", { headers: AUTH });
+    if (r.status !== 200) return;
+    avatar = URL.createObjectURL(await r.blob());
+    render();
+  } catch (e) {}
+}
+function avatarFail(img) {
+  img.remove();
+  avatar = "";
+  loadAvatar();
+}
+
 const COIN = `<span class="coin"></span>`;
-let STATE = { cases: [], players: [], packages: [], coin_packages: [], sponsors: [], live_drops: [], online: 1, bot_username: "packrush_bot", bulk: { count: 10, pay: 9 }, me: { tokens: 0, ref_count: 0, daily_streak: 0, next_day: 1, next_daily_reward: 50, inventory: [] } };
+let STATE = { cases: [], players: [], packages: [], coin_packages: [], sponsors: [], live_drops: [], online: 1, bot_username: "", bulk: { count: 10, pay: 9 }, me: { tokens: 0, ref_count: 0, daily_streak: 0, next_day: 1, next_daily_reward: 50, inventory: [] } };
 let activeCase = null;
 let busy = false;
 let heroIdx = -1;
@@ -2133,6 +2599,8 @@ const I18N = {
   uz: {
     bulk_btn: "{n} ta ochish", bulk_hint: "{n} ta ochsangiz, {p} tasiga toʻlaysiz",
     all_packs: "Barcha keyslar", inside: "Keys ichida", live_empty: "Hali hech kim karta tushirmadi",
+   
+    ny_left: "{y}-yilgacha:", ny_happy: "Yangi {y}-yilingiz muborak!", free: "TEKIN", free_btn: "Tekin ochish", free_hint: "Har kimga 1 marta, 31-dekabr 23:59 gacha", free_done: "Ochilgan", free_got: "Sizga {n} tushdi", free_who: "Ichida kim bor?", free_secret: "Bu sir 🤫 Faqat ochgan odam biladi.",
     again: "Yana ochish", close: "Yopish", total: "Jami qiymati",
     nav_cases: "Keyslar", nav_battle: "Battle", nav_bonus: "Bonuslar", nav_team: "Jamoam", nav_profile: "Profil", nav_refs: "Referallarim",
     prof_cards: "Kartalar", prof_value: "Jamoa qiymati", prof_refs: "Referallar", prof_days: "Botda {n} kun",
@@ -2144,10 +2612,10 @@ const I18N = {
     pen_goal: "GOL!", pen_save: "Darvozabon ushladi!", pen_spot: "{n}-nuqta",
     streak_title: "7 kunlik seriya (Daily Streak)",
     battle_title: "Keys Battle (1v1)",
-    battle_desc: "Bot bilan bir xil keys oching! Gʻolib tasodifiy aniqlanadi. Yutsangiz, oʻz kartangiz oʻrniga <b>botning kartasini</b> olasiz, yutqazsangiz, oʻz kartangiz sizda qoladi.",
+    battle_desc: "Bot bilan bir xil keys oching! Kimga qimmatroq karta tushsa, <b>ikkala kartani ham</b> oʻsha oladi. Yutqazsangiz, oʻz kartangiz ham botga ketadi.",
     battle_btn: "Jangni boshlash",
     battle_you: "Siz", battle_bot: "Bot",
-    battle_win: "GʻALABA! Botning kartasi sizniki!", battle_lose: "Yutqazdingiz! Oʻz kartangiz sizda qoldi.",
+    battle_win: "GʻALABA! Ikkala karta ham sizniki!", battle_lose: "Yutqazdingiz! Ikkala karta botga ketdi.",
     sponsor_title: "Homiy kanal: {c}",
     sponsor_desc: "Kanalga obuna boʻling va <b>+{r} Token</b> oling!",
     sponsor_done: "Bonus olingan", sponsor_sub: "1. Obuna boʻlish", sponsor_check: "2. Tekshirish (+{r})",
@@ -2167,7 +2635,7 @@ const I18N = {
     shop_desc: "Telegram Stars orqali avtomatik yoki Uzcard/Humo karta orqali toʻlang.",
     card_btn: "Karta orqali", open_in_tg: "Telegram ichidan oching",
     empty_inv: "Hozircha oʻyinchilar yoʻq. Keys oching!",
-    sell_btn: "Sotish", open_btn: "Ochish", won_label: "Tabriklaymiz! Sizga tushdi:",
+    sell_btn: "Sotish", sell_all: "Barchasini sotish", sell_ask: "{n} ta kartangizning hammasi {sum} ga sotiladi. Buni qaytarib boʻlmaydi.", cancel: "Bekor qilish", open_btn: "Ochish", won_label: "Tabriklaymiz! Sizga tushdi:",
     top_title: "🏆 Top-5 Referal Reyting", top_empty: "Hozircha referal qilganlar yoʻq.", top_ref: "ref",
     top_end: "Turnir yakunlandi!", top_left: "Tugashiga:", days_short: "kun",
     loading: "Yuklanmoqda...", load_error: "Yuklashda xato.", error: "Xatolik yuz berdi",
@@ -2175,6 +2643,8 @@ const I18N = {
   ru: {
     bulk_btn: "Открыть {n}", bulk_hint: "Откройте {n}, заплатите за {p}",
     all_packs: "Все кейсы", inside: "Внутри кейса", live_empty: "Пока никто не открыл карту",
+   
+    ny_left: "До {y} года:", ny_happy: "С Новым {y} годом!", free: "БЕСПЛАТНО", free_btn: "Открыть бесплатно", free_hint: "1 раз каждому, до 31 декабря 23:59", free_done: "Открыт", free_got: "Вам выпал: {n}", free_who: "Кто внутри?", free_secret: "Это секрет 🤫 Узнает только тот, кто откроет.",
     again: "Открыть ещё", close: "Закрыть", total: "Общая ценность",
     nav_cases: "Кейсы", nav_battle: "Баттл", nav_bonus: "Бонусы", nav_team: "Команда", nav_profile: "Профиль", nav_refs: "Мои рефералы",
     prof_cards: "Карты", prof_value: "Ценность", prof_refs: "Рефералы", prof_days: "Дней в боте: {n}",
@@ -2186,10 +2656,10 @@ const I18N = {
     pen_goal: "ГОЛ!", pen_save: "Вратарь отбил!", pen_spot: "Точка {n}",
     streak_title: "Серия 7 дней",
     battle_title: "Баттл кейсов (1v1)",
-    battle_desc: "Откройте один и тот же кейс с ботом! Победитель определяется случайно. При победе вы получаете <b>карту бота</b> вместо своей, при проигрыше ваша карта остаётся у вас.",
+    battle_desc: "Откройте один и тот же кейс с ботом! Кому выпадет карта дороже, тот забирает <b>обе карты</b>. При проигрыше ваша карта тоже уходит боту.",
     battle_btn: "Начать бой",
     battle_you: "Вы", battle_bot: "Бот",
-    battle_win: "ПОБЕДА! Карта бота ваша!", battle_lose: "Вы проиграли! Ваша карта остаётся у вас.",
+    battle_win: "ПОБЕДА! Обе карты ваши!", battle_lose: "Вы проиграли! Обе карты забрал бот.",
     sponsor_title: "Канал спонсора: {c}",
     sponsor_desc: "Подпишитесь на канал и получите <b>+{r} токенов</b>!",
     sponsor_done: "Бонус получен", sponsor_sub: "1. Подписаться", sponsor_check: "2. Проверить (+{r})",
@@ -2209,7 +2679,7 @@ const I18N = {
     shop_desc: "Оплатите автоматически через Telegram Stars или картой Uzcard/Humo.",
     card_btn: "Картой", open_in_tg: "Откройте внутри Telegram",
     empty_inv: "Пока нет игроков. Откройте кейс!",
-    sell_btn: "Продать", open_btn: "Открыть", won_label: "Поздравляем! Вам выпал:",
+    sell_btn: "Продать", sell_all: "Продать все", sell_ask: "Все ваши карты ({n}) будут проданы за {sum}. Отменить это нельзя.", cancel: "Отмена", open_btn: "Открыть", won_label: "Поздравляем! Вам выпал:",
     top_title: "🏆 Топ-5 рефералов", top_empty: "Пока никто не пригласил друзей.", top_ref: "реф.",
     top_end: "Турнир завершён!", top_left: "До конца:", days_short: "дн.",
     loading: "Загрузка...", load_error: "Ошибка загрузки.", error: "Произошла ошибка",
@@ -2217,6 +2687,8 @@ const I18N = {
   en: {
     bulk_btn: "Open {n}", bulk_hint: "Open {n}, pay for {p}",
     all_packs: "All cases", inside: "Inside the case", live_empty: "No cards opened yet",
+   
+    ny_left: "Until {y}:", ny_happy: "Happy New Year {y}!", free: "FREE", free_btn: "Open for free", free_hint: "Once per player, until Dec 31, 23:59", free_done: "Opened", free_got: "You got {n}", free_who: "Who is inside?", free_secret: "It is a secret 🤫 Only those who open it will know.",
     again: "Open again", close: "Close", total: "Total value",
     nav_cases: "Cases", nav_battle: "Battle", nav_bonus: "Bonuses", nav_team: "My Team", nav_profile: "Profile", nav_refs: "My referrals",
     prof_cards: "Cards", prof_value: "Team value", prof_refs: "Referrals", prof_days: "Days in the bot: {n}",
@@ -2228,10 +2700,10 @@ const I18N = {
     pen_goal: "GOAL!", pen_save: "Saved by the keeper!", pen_spot: "Spot {n}",
     streak_title: "7-Day Streak",
     battle_title: "Case Battle (1v1)",
-    battle_desc: "Open the same case as the bot! The winner is chosen at random. If you win, you get <b>the bot's card</b> instead of yours; if you lose, you keep your own card.",
+    battle_desc: "Open the same case as the bot! Whoever gets the more expensive card takes <b>both cards</b>. If you lose, your card goes to the bot too.",
     battle_btn: "Start Battle",
     battle_you: "You", battle_bot: "Bot",
-    battle_win: "VICTORY! The bot's card is yours!", battle_lose: "You lost! You keep your own card.",
+    battle_win: "VICTORY! Both cards are yours!", battle_lose: "You lost! The bot took both cards.",
     sponsor_title: "Sponsor channel: {c}",
     sponsor_desc: "Subscribe to the channel and get <b>+{r} Tokens</b>!",
     sponsor_done: "Bonus claimed", sponsor_sub: "1. Subscribe", sponsor_check: "2. Check (+{r})",
@@ -2251,7 +2723,7 @@ const I18N = {
     shop_desc: "Pay automatically with Telegram Stars or by Uzcard/Humo card.",
     card_btn: "By card", open_in_tg: "Open this inside Telegram",
     empty_inv: "No players yet. Open a case!",
-    sell_btn: "Sell", open_btn: "Open", won_label: "Congratulations! You got:",
+    sell_btn: "Sell", sell_all: "Sell all", sell_ask: "All your cards ({n}) will be sold for {sum}. This cannot be undone.", cancel: "Cancel", open_btn: "Open", won_label: "Congratulations! You got:",
     top_title: "🏆 Top-5 Referral Ranking", top_empty: "No referrals yet.", top_ref: "refs",
     top_end: "Tournament finished!", top_left: "Ends in:", days_short: "d",
     loading: "Loading...", load_error: "Failed to load.", error: "Something went wrong",
@@ -2260,10 +2732,16 @@ const I18N = {
 
 /* Server xabarlari: [o'zbekcha matn, ruscha, inglizcha]. * — o'zgaruvchan qism, tarjimada {0}, {1} */
 const SERVER_MSG = [
+  ["✅ * ta karta sotildi: +* Token", "✅ Продано карт: {0}. +{1} токенов", "✅ Cards sold: {0}. +{1} Tokens"],
+  ["Sotiladigan karta yoʻq", "Нет карт для продажи", "There are no cards to sell"],
+  ["Oʻyin yangilandi! Bot sizga yangi tugma yubordi: ilovani yopib, shu tugmadan kiring.", "Игра обновлена! Бот отправил вам новую кнопку: закройте приложение и войдите через неё.", "The game was updated! The bot sent you a new button: close the app and enter with it."],
+  ["Toʻlov oynasi ochilmadi. Birozdan keyin qayta urinib koʻring.", "Не удалось открыть оплату. Попробуйте чуть позже.", "Could not open the payment. Please try again a little later."],
   ["Kirish tasdiqlanmadi. Botga /start yuborib, oʻyinni qayta oching.", "Вход не подтверждён. Отправьте боту /start и откройте игру заново.", "Sign-in could not be verified. Send /start to the bot and reopen the game."],
   ["Coin almashtirish vaqtincha ishlamayapti", "Обмен на монеты временно недоступен", "Coin exchange is temporarily unavailable"],
   ["Notoʻgʻri son", "Неверное количество", "Invalid count"],
   ["Keys topilmadi", "Кейс не найден", "Case not found"],
+  ["Yangi yil sovgʻasi tugagan", "Новогодний подарок закончился", "The New Year gift is over"],
+  ["Siz bu sovgʻani allaqachon olgansiz", "Вы уже получили этот подарок", "You have already claimed this gift"],
   ["⚠️ Homiy kanaldan chiqib ketganingiz uchun -* Token yechildi!", "⚠️ Вы вышли из канала спонсора, списано {0} токенов!", "⚠️ You left the sponsor channel, {0} Tokens were deducted!"],
   ["Token yetarli emas!", "Недостаточно токенов!", "Not enough Tokens!"],
   ["Token yetarli emas! Kerak: * Token.", "Недостаточно токенов! Нужно: {0}.", "Not enough Tokens! Required: {0}."],
@@ -2401,8 +2879,10 @@ const PACK_COLORS = {
   c01: ["#2f8dff", "#0c2a6b"], c02: ["#2456d6", "#8f1238"], c03: ["#e8303a", "#5d0a14"],
   c04: ["#17b892", "#06463f"], c05: ["#6a78ff", "#1d1c63"], c06: ["#f0b429", "#7a3f06"],
   c07: ["#8fa3bf", "#26344a"], c08: ["#ff5a30", "#6b1206"], c09: ["#a04dff", "#33106b"],
-  c10: ["#d8b25a", "#4a1237"],
+  c10: ["#d8b25a", "#4a1237"], ny2027: ["#2fa562", "#0a3a22"],
 };
+/* Karuseldagi packlar: tekin sovg'a bor bo'lsa, ochilishda o'rtada turadi */
+const packs = () => { const l = [...(STATE.cases || [])]; if (STATE.free_case) l.splice(3, 0, STATE.free_case); return l; };
 const packColor = (id) => PACK_COLORS[id] || ["#5d7090", "#1d2636"];
 const shortName = (n) => String(n || "").split("(")[0].trim();
 function cardHTML(p, cls = "") {
@@ -2411,14 +2891,69 @@ function cardHTML(p, cls = "") {
     <div class="pc-face"><span class="pc-ini">${esc(ini)}</span>${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span class="pc-tag num">${p.ovr}<small>${esc(p.pos)}</small></span><span class="foil"></span></div>
     <div class="pc-back">PR</div></div></div>`;
 }
+/* Pack qalinligi yumaloq qatlamlardan: [chuqurlik, torayish, soya]. Ochilish oynasidagi katta packda qatlam ko'proq */
+const PACK_LAYERS = [[-0.04, 0.004, 0.5], [-0.018, 0, 0.5], [0.018, 0, 0.42], [0.04, 0.004, 0.28], [0.055, 0.007, 0.14]];
+const PACK_LAYERS_BIG = [[-0.058, 0.007, 0.3], [-0.047, 0.004, 0.4], [-0.035, 0.002, 0.48], [-0.022, 0, 0.52], [-0.01, 0, 0.54], [0.01, 0, 0.48], [0.022, 0, 0.4], [0.035, 0.002, 0.3], [0.047, 0.004, 0.2], [0.058, 0.007, 0.1]];
+/* Pack ustidagi qor. Har bir pack o'z seed'idan (pack id) alohida qor oladi: seed bir xil bo'lsa qor ham doim bir xil.
+   Birlik: pack eni 1000. Yuqorisi pack tishlarini takrorlaydi, pasti payvand (0..88) ichida tugaydi. "bk" - orqa tomoni */
+function seedRandom(seed) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return () => {
+    h = (h + 0x6D2B79F5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const SNOW_CAPS = {};
+function snowPath(seed) {
+  if (SNOW_CAPS[seed]) return SNOW_CAPS[seed];
+  const rnd = seedRandom("qor-" + seed);
+  const R = (a, b) => a + rnd() * (b - a);
+  const TEETH = 19;
+  const heaps = Array.from({ length: 2 + Math.floor(R(0, 3)) }, () => [R(40, 960), R(70, 190), R(6, 13)]);
+  const heap = (x) => Math.min(13, heaps.reduce((s, [c, wd, hg]) => s + hg * Math.exp(-(((x - c) / wd) ** 2)), 0));
+  const p = [[-7, 34], [-9, 6]];
+  for (let i = 0; i <= TEETH * 2; i++) {
+    const x = (i * 500) / TEETH;
+    p.push([x, (i % 2 ? -16 : 9) - heap(x) + R(-1.5, 1.5)]);
+  }
+  p.push([1009, 6], [1007, 34], [1005, R(46, 66)], [R(976, 990), R(48, 92)], [R(948, 962), R(36, 48)]);
+  const often = R(0.3, 0.9), thick = R(0.7, 1.5), big = R(0.75, 1.7);  // shu packning qori: tomchi soni, qalinligi, yirikligi
+  let x = 945;
+  while (x > 130) {
+    x -= R(28, 80);
+    p.push([x, R(25, 40) * thick]);
+    if (rnd() < often && x > 150) {
+      const half = R(16, 27) * big;
+      const long = R(56, 98);
+      p.push([x - half * 0.7, R(36, 48)], [x - half * 1.6, long], [x - half * 2.4, long * R(0.7, 0.95)], [x - half * 3.3, R(34, 46)]);
+      x -= half * 3.3;
+    }
+  }
+  p.push([R(46, 60), R(34, 48)], [R(12, 26), R(48, 92)], [-5, R(44, 64)]);
+  p.forEach((a) => { a[1] = Math.min(a[1], 86); });
+  const f = (a, b) => `${Math.round(a)} ${Math.round(b)}`;
+  const mid = (a, b) => f((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  return (SNOW_CAPS[seed] = "M" + mid(p[p.length - 1], p[0]) + p.map((a, i) => `Q${f(a[0], a[1])} ${mid(a, p[(i + 1) % p.length])}`).join("") + "Z");
+}
+function snowCap(seed, side) {
+  const d = snowPath(seed + side);
+  return `<svg class="pk-cap ${side}" viewBox="-12 -36 1024 136" preserveAspectRatio="none" aria-hidden="true"><path fill="#0a1020" fill-opacity="0.3" transform="translate(0 7)" d="${d}"/><path fill="url(#snowG)" d="${d}"/></svg>`;
+}
+/* Pack ustidagi rasm: eng zo'r karta. Tekin packda sirli "?", ochilgach esa odamga tushgan karta */
+const packArt = (c) => c.free && !c.player ? '<div class="pc pk-q"><b>?</b></div>' : cardHTML(c.player || c.cards[c.cards.length - 1]);
 function packHTML(c, motion = "") {
   const [a, b] = packColor(c.id);
-  return `<div class="pack" style="--a:${a};--b:${b}"><div class="pack-in ${motion}">
-    <div class="pk-b"></div><div class="pk-s l"></div><div class="pk-s r"></div>
-    <div class="pk-f"><div class="pk-art">${cardHTML(c.cards[c.cards.length - 1])}</div><div class="pk-t">PACK RUSH</div><span class="foil"></span></div>
+  const folds = '<i class="pk-n"></i>';
+  return `<div class="pack ${c.free ? "xmas" : ""}" style="--a:${a};--b:${b}"><div class="pack-in ${motion}">
+    ${motion ? `<i class="pk-b">${folds}</i>` : ""}<i class="pk-c"></i>${(motion ? PACK_LAYERS_BIG : PACK_LAYERS).map(([z, x, d]) => `<i class="pk-l" style="--z:${z};--x:${x};--d:${d}"></i>`).join("")}
+    <div class="pk-f">${folds}<div class="pk-art">${packArt(c)}</div><div class="pk-t">PACK RUSH</div><span class="foil"></span></div>
+    ${snowCap(c.id, "")}${motion ? snowCap(c.id, "bk") : ""}
   </div></div>`;
 }
-const cellHTML = (p, extra) => `<div class="cell">${cardHTML(p)}<div class="nm">${esc(shortName(p.name))}</div>${extra || `<div class="vl num">${COIN}${fmt(p.value)}</div>`}</div>`;
+const cellHTML = (p, extra, cls = "") => `<div class="cell ${cls}">${cardHTML(p)}<div class="nm">${esc(shortName(p.name))}</div>${extra || `<div class="vl num">${COIN}${fmt(p.value)}</div>`}</div>`;
 
 /* Barmoq yoki sichqoncha bilan qiyshaytirish */
 let tilted = null;
@@ -2438,20 +2973,30 @@ document.addEventListener("pointermove", (e) => {
   el.style.setProperty("--mx", 50 - x * 130 + "%");
 });
 
+/* Fon rangi faqat fon qatlamlariga beriladi: butun sahifa qayta hisoblanmaydi */
+function setGlow(color) {
+  ["amb", "stage"].forEach((id) => $(id).style.setProperty("--glow", color));
+}
+
 /* ===== 3D KARUSEL ===== */
 function layoutRail() {
   const rail = $("rail");
   if (!rail.clientWidth) return;
-  const mid = rail.scrollLeft + rail.clientWidth / 2;
+  /* Avval hamma o'lcham o'qiladi, keyin yoziladi */
+  const view = rail.clientWidth;
+  const mid = rail.scrollLeft + view / 2;
+  const step = rail.firstElementChild?.offsetWidth;
+  const start = rail.firstElementChild?.offsetLeft;
   let best = 0;
   let bestDist = 1e9;
   [...rail.children].forEach((slot, i) => {
-    const d = (slot.offsetLeft + slot.offsetWidth / 2 - mid) / slot.offsetWidth;
+    const d = (start + step * (i + 0.5) - mid) / step;
     const c = Math.max(-2, Math.min(2, d));
     const dist = Math.abs(d);
     slot.firstElementChild.style.transform = `perspective(900px) translateX(${c * -16}%) translateZ(${Math.abs(c) * -130}px) rotateY(${c * -40}deg)`;
     slot.style.zIndex = 20 - Math.round(dist * 2);
-    slot.style.opacity = dist > 2.4 ? 0 : 1;
+    /* Ekrandan butunlay chiqib ketgan pack chizilmaydi: surish silliq bo'ladi */
+    slot.style.visibility = (dist - 0.16 * Math.abs(c) - 0.6) * step > view / 2 ? "hidden" : "";
     slot.querySelector(".pack-in").classList.toggle("sway", dist < 0.3);
     if (dist < bestDist) { bestDist = dist; best = i; }
   });
@@ -2459,21 +3004,21 @@ function layoutRail() {
 }
 function setHero(i) {
   heroIdx = i;
-  const c = STATE.cases[i];
+  const c = packs()[i];
   if (!c) return;
-  document.body.style.setProperty("--glow", packColor(c.id)[0]);
+  setGlow(packColor(c.id)[0]);
   renderHero();
 }
 function renderHero() {
-  const c = STATE.cases[heroIdx];
+  const c = packs()[heroIdx];
   if (!c) return;
   const bulk = STATE.bulk || { count: 10, pay: 9 };
   setHTML("hero", `<h1>${esc(c.title)}</h1><p>${esc(c.sub)}</p>
-    <button class="btn num" onclick="openCase('${c.id}')">${tr("open_btn")} ${COIN} ${fmt(c.price)}</button>
-    <div class="hint">${tr("bulk_hint", { n: bulk.count, p: bulk.pay })}</div>`);
+    <button class="btn num" ${c.player ? "disabled" : ""} onclick="openCase('${c.id}')">${c.player ? `✓ ${tr("free_done")}` : c.free ? `🎁 ${tr("free_btn")}` : `${tr("open_btn")} ${COIN} ${fmt(c.price)}`}</button>
+    <div class="hint">${c.player ? tr("free_got", { n: esc(shortName(c.player.name)) }) : c.free ? tr("free_hint") : tr("bulk_hint", { n: bulk.count, p: bulk.pay })}</div>`);
 }
 function tapPack(i) {
-  if (i === heroIdx) return openCase(STATE.cases[i].id);
+  if (i === heroIdx) return openCase(packs()[i].id);
   const rail = $("rail");
   const slot = rail.children[i];
   rail.scrollTo({ left: slot.offsetLeft + slot.offsetWidth / 2 - rail.clientWidth / 2, behavior: "smooth" });
@@ -2496,11 +3041,11 @@ async function syncState() {
     const uname = encodeURIComponent(user.username || "");
     const data = await api(`/api/state?user_id=${user.id}&first_name=${fname}&username=${uname}`);
     if (data?.error) {
-      if (!STATE.cases.length) setHTML("hero", `<p style="padding:60px 10px;">${esc(trServer(data.error))}</p>`);
+      if (!STATE.cases.length) setHTML("hero", `<p style="padding:60px 10px 18px;">${esc(trServer(data.error))}</p><button class="btn" onclick="tg?.close()">${tr("close")}</button>`);
       else toast(trServer(data.error));
       return;
     }
-    if (data?.me) STATE = data;
+    if (data?.me) STATE = { ...data, bot_username: data.bot_username || STATE.bot_username };
     render();
   } catch (e) {
     console.error("Sync error:", e);
@@ -2513,16 +3058,16 @@ function render() {
   const cases = STATE.cases || [];
   $("balVal").textContent = fmt(me.tokens);
   $("onlineNum").textContent = STATE.online || 1;
-  $("refLinkInp").value = `https://t.me/${STATE.bot_username}?start=${user.id}`;
+  $("refLinkInp").value = STATE.bot_username ? `https://t.me/${STATE.bot_username}?start=${user.id}` : tr("loading");
   const nextDay = me.next_day || 1;
   const nextRew = me.next_daily_reward || 50;
   $("dailyBtn").disabled = !me.can_daily;
   $("dailyBtn").textContent = me.can_daily ? tr("daily_btn", { d: nextDay, r: nextRew }) : tr("pen_wait", { h: Math.max(1, Math.ceil((me.daily_in || 0) / 3600)) });
 
-  const drops = (STATE.live_drops || []).slice(0, 10);
+  const drops = (STATE.live_drops || []).slice(0, 20);
   const hadDrops = !!$("live")._h;
   const changed = setHTML("live", drops.length
-    ? drops.map((d) => `<div class="lv">${cardHTML(d.player)}<div><b>${esc(shortName(d.player.name))}</b><small>${esc(d.user)}</small></div></div>`).join("")
+    ? drops.map((d) => `<div class="lv" data-k="${d.ts}" role="img" aria-label="${esc(d.player.name)}">${cardHTML(d.player)}</div>`).join("")
     : `<p>${tr("live_empty")}</p>`);
   if (changed) {
     $("live").classList.remove("fresh");
@@ -2530,7 +3075,7 @@ function render() {
   }
 
   const first = !$("rail")._h;
-  if (setHTML("rail", cases.map((c, i) => `<div class="slot" role="button" tabindex="0" aria-label="${esc(c.title)}" onclick="tapPack(${i})" onkeydown="if(event.key==='Enter')tapPack(${i})">${packHTML(c)}</div>`).join("")) && cases.length) {
+  if (setHTML("rail", packs().map((c, i) => `<div class="slot" role="button" tabindex="0" aria-label="${esc(c.title)}" onclick="tapPack(${i})" onkeydown="if(event.key==='Enter')tapPack(${i})">${packHTML(c)}</div>`).join("")) && cases.length) {
     if (first) {
       const slot = $("rail").children[Math.min(3, cases.length - 1)];
       $("rail").scrollLeft = slot.offsetLeft + slot.offsetWidth / 2 - $("rail").clientWidth / 2;
@@ -2539,17 +3084,19 @@ function render() {
     layoutRail();
   }
   renderHero();
-  setHTML("packList", cases.map((c) => {
+  setHTML("packList", (STATE.free_case ? [STATE.free_case, ...cases] : cases).map((c) => {
     const [a, b] = packColor(c.id);
-    return `<button class="row" onclick="openCase('${c.id}')"><span class="mini" style="--a:${a};--b:${b}">${cardHTML(c.cards[c.cards.length - 1])}</span><span class="g"><b>${esc(c.title)}</b><small>${esc(c.sub)}</small></span><span class="pr num">${COIN}${fmt(c.price)}</span></button>`;
+    return `<button class="row" onclick="openCase('${c.id}')"><span class="mini" style="--a:${a};--b:${b}">${packArt(c)}</span><span class="g"><b>${esc(c.title)}</b><small>${esc(c.sub)}</small></span><span class="pr num">${c.free ? `<i class="free ${c.player ? "done" : ""}">${tr(c.player ? "free_done" : "free")}</i>` : COIN + fmt(c.price)}</span></button>`;
   }).join(""));
 
   const picked = $("battleSelect").value;
   if (setHTML("battleSelect", cases.map((c) => `<option value="${c.id}">${esc(c.title)} — ${fmt(c.price)} ${tr("token")}</option>`).join("")) && picked) $("battleSelect").value = picked;
 
   let st = "";
+  /* 7 kun tugab, yangi bonus ochilgach, hisob yana 1-kundan ko'rsatiladi */
+  const passed = me.can_daily && nextDay === 1 ? 0 : me.daily_streak || 0;
   for (let d = 1; d <= 7; d++) {
-    const cls = d <= (me.daily_streak || 0) ? "done" : (d === nextDay ? "curr" : "");
+    const cls = d <= passed ? "done" : (d === nextDay ? "curr" : "");
     st += `<div class="st num ${cls}">${tr("day", { d })}<b>+${d * 50}</b></div>`;
   }
   setHTML("streakGrid", st);
@@ -2562,19 +3109,22 @@ function render() {
     </div>`).join(""));
 
   const inv = me.inventory || [];
+  renderSellAll();
   setHTML("myGrid", inv.length
     ? inv.map((p) => cellHTML(p, `<button class="sell num" onclick="sellCard(${p.inv_id})">${tr("sell_btn")} ${COIN}${fmt(p.value)}</button>`)).join("")
     : `<p class="empty">${tr("empty_inv")}</p>`);
   setHTML("allGrid", (STATE.players || []).map((p) => cellHTML(p)).join(""));
 
   const days = me.days_passed || 0;
-  const best = inv.reduce((a, p) => (!a || p.value > a.value ? p : a), null);
+  /* Ism yonidagi karta: hozir qo'ldagi kartalarning eng zo'ri */
+  const best = inv.reduce((a, p) => (!a || p.value > a.value || (p.value === a.value && p.ovr > a.ovr) ? p : a), null);
   const name = me.first_name || user.first_name || "Manager";
   const letter = esc(([...name][0] || "M").toUpperCase());
-  setHTML("profCard", `<div class="ava"${best ? ` style="--rim:${RAR_COLOR[rarClass(best.rarity)]}"` : ""}>${user.photo_url ? `<img src="${esc(user.photo_url)}" alt="" onerror="this.remove()">` : letter}</div>
+  setHTML("profCard", `<div class="ava"${best ? ` style="--rim:${RAR_COLOR[rarClass(best.rarity)]}"` : ""}>${letter}${avatar ? `<img src="${esc(avatar)}" alt="" onerror="avatarFail(this)">` : ""}</div>
     <div class="who"><b>${esc(name)}</b><small class="num">ID ${user.id}</small><small>${tr("prof_days", { n: days })}</small></div>
     ${best ? `<div class="best">${cardHTML(best)}</div>` : "<i></i>"}
     <div class="stats num"><div><b>${inv.length}</b><small>${tr("prof_cards")}</small></div><div><b>${COIN}${fmt(inv.reduce((n, p) => n + p.value, 0))}</b><small>${tr("prof_value")}</small></div><div><b>${me.ref_total || 0}</b><small>${tr("prof_refs")}</small></div></div>`);
+  if (!avatar) loadAvatar();
   $("refTotal").textContent = me.ref_total || 0;
   $("profTab").classList.toggle("dot", !!me.can_daily);
   $("bonusTab").classList.toggle("dot", !!me.can_daily);
@@ -2591,6 +3141,7 @@ function render() {
 
 const PROFILE_TABS = ["my", "refs", "bonus"];
 function goTab(t) {
+  askSellAll(false);
   const inProfile = PROFILE_TABS.includes(t);
   playTone(520, 0.05, "sine", 0.05);
   document.querySelectorAll(".b-tab").forEach((b) => b.classList.toggle("active", b.dataset.t === (t === "battle" ? "cases" : inProfile ? "profile" : t)));
@@ -2611,21 +3162,22 @@ function goTab(t) {
 
 /* ===== PAK OCHISH ===== */
 function openCase(cid) {
-  activeCase = STATE.cases.find((x) => x.id === cid);
+  activeCase = packs().find((x) => x.id === cid);
   if (!activeCase || busy) return;
   playTone(620, 0.06, "triangle", 0.07);
   const c = activeCase;
   const bulk = STATE.bulk || { count: 10, pay: 9 };
-  document.body.style.setProperty("--glow", packColor(c.id)[0]);
+  const top = new Set([...c.cards].sort((a, b) => b.value - a.value).slice(0, 5).map((p) => p.id));
+  setGlow(packColor(c.id)[0]);
   document.body.classList.add("locked");
   $("stBody").innerHTML = `
     <div class="st-pack" data-tilt>${packHTML(c, "sway")}</div>
     <h1>${esc(c.title)}</h1>
-    <div class="acts">
+    <div class="acts ${c.free ? "one" : ""}">${c.free ? `<button class="act main" ${c.player ? "disabled" : ""} onclick="openPack(1)"><b>${c.player ? `✓ ${tr("free_done")}` : `🎁 ${tr("free_btn")}`}</b><span>${c.player ? tr("free_got", { n: esc(shortName(c.player.name)) }) : tr("free_hint")}</span></button>` : `
       <button class="act" onclick="openPack(1)"><b>${tr("open_btn")}</b><span class="num">${COIN}${fmt(c.price)}</span></button>
-      <button class="act main" onclick="openPack(${bulk.count})"><b>${tr("bulk_btn", { n: bulk.count })}</b><span class="num">${COIN}${fmt(c.price * bulk.pay)} <s>${fmt(c.price * bulk.count)}</s></span></button>
+      <button class="act main" onclick="openPack(${bulk.count})"><b>${tr("bulk_btn", { n: bulk.count })}</b><span class="num">${COIN}${fmt(c.price * bulk.pay)} <s>${fmt(c.price * bulk.count)}</s></span></button>`}
     </div>
-    <div class="inside"><h2>${tr("inside")}</h2><div class="grid">${[...c.cards].reverse().map((p) => cellHTML(p)).join("")}</div></div>`;
+    ${c.free ? (c.player ? "" : `<div class="secret"><h2>${tr("free_who")}</h2><p>${tr("free_secret")}</p></div>`) : `<div class="inside"><h2>${tr("inside")}</h2><div class="grid">${[...c.cards].reverse().map((p) => cellHTML(p, "", top.has(p.id) ? "top5" : "")).join("")}</div></div>`}`;
   $("stage").classList.add("open");
   $("stage").scrollTop = 0;
 }
@@ -2633,11 +3185,11 @@ function closeStage() {
   if (busy) return;
   $("stage").classList.remove("open");
   document.body.classList.remove("locked");
-  const c = STATE.cases[heroIdx];
-  if (c) document.body.style.setProperty("--glow", packColor(c.id)[0]);
+  const c = packs()[heroIdx];
+  if (c) setGlow(packColor(c.id)[0]);
 }
 async function openPack(count) {
-  if (!activeCase || busy) return;
+  if (!activeCase || busy || activeCase.player) return;
   busy = true;
   document.querySelectorAll(".act").forEach((b) => { b.disabled = true; });
   $("stage").scrollTo({ top: 0, behavior: "smooth" });
@@ -2681,7 +3233,7 @@ async function reveal(cards, best) {
     ${many ? `<div class="nine">${rest.map((p) => `<div class="cell">${cardHTML(p, "down flip")}<div class="late"><div class="nm">${esc(shortName(p.name))}</div><div class="vl num">${COIN}${fmt(p.value)}</div></div></div>`).join("")}</div>
     <div class="total late num" id="totalTxt">${tr("total")}: <b>${fmt(total)}</b></div>` : ""}
   </div>
-  <div class="acts late" id="resActs"><button class="act" onclick="closeStage()"><b>${tr("close")}</b></button><button class="act main" onclick="openCase(activeCase.id)"><b>${tr("again")}</b></button></div>`;
+  <div class="acts late ${activeCase.free ? "one" : ""}" id="resActs"><button class="act ${activeCase.free ? "main" : ""}" onclick="closeStage()"><b>${tr("close")}</b></button>${activeCase.free ? "" : `<button class="act main" onclick="openCase(activeCase.id)"><b>${tr("again")}</b></button>`}</div>`;
   $("stage").scrollTop = 0;
   await wait(450);
   for (const cell of document.querySelectorAll("#stBody .nine .cell")) {
@@ -2706,7 +3258,8 @@ async function reveal(cards, best) {
 
 /* ===== KUNLIK PENALTI: 3D stadion (WebGL). Natijani server hal qiladi, bu yerda faqat animatsiya =====
    O'lchovlar: x - yon, y - balandlik, z - chuqurlik. To'p z=0 da, darvoza z=11 da. */
-const GOAL = { w: 7, h: 4.2, z: 11 };
+const GOAL = { w: 4.2 * 34 / 13, h: 4.2, z: 11 };  /* og'zi aynan 34:13 */
+const CAM_BACK = 7.5;  /* kamera to'pdan shuncha orqada */
 const BALL_R = 0.32;
 const HIT_AT = 0.6;
 const spotPos = (i) => ({ x: ((i % 5) - 2) * GOAL.w / 5, y: GOAL.h * (2.5 - Math.floor(i / 5)) / 3 });
@@ -2883,7 +3436,7 @@ void main(){
     c = light(alb, n, v, l1, vec3(3.3, 3.2, 2.95), rough, f0, wrap) * s1 + light(alb, n, v, l2, vec3(2.2, 2.3, 2.45), rough, f0, wrap) * s2 + light(alb, n, v, l3, vec3(1.9, 2.0, 2.2), rough, f0, wrap);
     c += alb * mix(vec3(0.05, 0.085, 0.045), vec3(0.13, 0.16, 0.22), n.y * 0.5 + 0.5) * ao * (0.55 + 0.45 * min(s1, s2));
     float rim = pow(1.0 - max(dot(n, v), 0.0), 4.0); c += rim * (sheen * alb + f0 * 1.6 * vec3(0.5, 0.6, 0.8)) * ao;
-    c *= 1.0 - 0.6 * smoothstep(3.0, 15.0, length((vW.xz - vec2(0.0, 7.0)) * vec2(1.3, 0.8)));
+    c *= 1.0 - 0.6 * smoothstep(3.0, 15.0, length((vW.xz - vec2(0.0, 7.0)) * vec2(0.83, 0.8)));
   }
   c = mix(c * uK.rgb, vec3(0.0016, 0.0028, 0.0058), smoothstep(24.0, 62.0, dist) * (uL > 0.5 ? 0.35 : 1.0));
   vec2 q = gl_FragCoord.xy / uR - 0.5; c *= 1.0 - 0.75 * dot(q, q);
@@ -2894,7 +3447,7 @@ function penScene(cv) {
   const gl = cv.getContext("webgl", { antialias: true, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cam = { x: 0, y: 2.2, z: -9 };
+  const cam = { x: 0, y: 2.2, z: -CAM_BACK };
   let w = 0, h = 0, f = 0, hy = 0, shot = null, run = 0, quality = Math.min(2.5, Math.max(2, window.devicePixelRatio || 1)), depthPass = null;
 
   const NAMES = ["aP", "aN", "aC", "aT"];
@@ -2921,7 +3474,7 @@ function penScene(cv) {
   const SM = 1024;
   const suns = [[-0.6, 0.75, -0.55], [0.7, 0.7, -0.35]].map((dir) => {
     const D = V3.norm(dir).map((v) => -v), X = V3.norm(V3.cross([0, 1, 0], D)), Y = V3.cross(D, X), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (const x of [-4.4, 4.4]) for (const y of [0, 4.6]) for (const z of [-0.8, 13]) [X, Y, D].forEach((a, i) => { const d = V3.dot(a, [x, y, z]); lo[i] = Math.min(lo[i], d); hi[i] = Math.max(hi[i], d); });
+    for (const x of [-GOAL.w / 2 - 0.9, GOAL.w / 2 + 0.9]) for (const y of [0, 4.6]) for (const z of [-0.8, 13]) [X, Y, D].forEach((a, i) => { const d = V3.dot(a, [x, y, z]); lo[i] = Math.min(lo[i], d); hi[i] = Math.max(hi[i], d); });
     lo[2] -= 1;
     const k = [0, 1, 2].map((i) => 2 / (hi[i] - lo[i])), o = [0, 1, 2].map((i) => -(hi[i] + lo[i]) / (hi[i] - lo[i]));
     const M = [X[0] * k[0], Y[0] * k[1], D[0] * k[2], 0, X[1] * k[0], Y[1] * k[1], D[1] * k[2], 0, X[2] * k[0], Y[2] * k[1], D[2] * k[2], 0, ...o, 1];
@@ -2951,7 +3504,25 @@ function penScene(cv) {
   }
   let seed = 5;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /* Katak: burchagi yumaloq, yorqin yashil hoshiya, ichi shaffof. Chetlari toza chiqishi uchun shaffoflik rangga oldindan ko'paytiriladi */
+  const CELL = { w: GOAL.w / 5 - 0.05, h: GOAL.h / 3 - 0.05 };
+  const cell = (top, bottom) => {
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    const t = texture(512, 256, (c) => {
+      /* chizish birligi - santimetr: hoshiya va burchaklar cho'zilib ketmaydi */
+      const X = CELL.w * 100, Y = CELL.h * 100, d = 5; c.scale(512 / X, 256 / Y);
+      const box = (r) => { c.beginPath(); c.moveTo(d + r, d); c.arcTo(X - d, d, X - d, Y - d, r); c.arcTo(X - d, Y - d, d, Y - d, r); c.arcTo(d, Y - d, d, d, r); c.arcTo(d, d, X - d, d, r); c.closePath(); };
+      const g = c.createLinearGradient(0, 0, 0, Y); g.addColorStop(0, top); g.addColorStop(1, bottom);
+      box(17); c.fillStyle = g; c.fill();
+      box(17); c.lineWidth = 7.5; c.strokeStyle = "#22ff11"; c.stroke();
+    });
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    return t;
+  };
+  let pick = -1;
   const tex = {
+    cell: cell("rgba(0,146,238,0.6)", "rgba(0,120,205,0.6)"),
+    cellOn: cell("rgba(14,176,30,0.92)", "rgba(6,138,20,0.92)"),
     white: texture(2, 2, (c) => { c.fillStyle = "#fff"; c.fillRect(0, 0, 2, 2); }),
     grass: texture(256, 256, (c) => {
       c.fillStyle = "#4f7f35"; c.fillRect(0, 0, 256, 128); c.fillStyle = "#3b682a"; c.fillRect(0, 128, 256, 128);
@@ -2995,9 +3566,9 @@ function penScene(cv) {
   const field = mesh(shape().quad(...plane(0, -40, 40, -9, 18, [1, 1, 1]), [-10, 0, 10, 6]));
   const blades = mesh((() => {
     const n = 17000, data = new Float32Array(n * 33), index = new Uint16Array(n * 3);
-    const onLine = (x, z) => Math.abs(z - 11) < 0.07 || Math.abs(z - 5.205) < 0.06 || (Math.abs(Math.abs(x) - 5.545) < 0.06 && z > 5.2) || x * x + z * z < 0.027;
+    const onLine = (x, z) => Math.abs(z - 11) < 0.07 || Math.abs(z - 5.205) < 0.06 || (Math.abs(Math.abs(x) - 7.545) < 0.06 && z > 5.2) || x * x + z * z < 0.027;
     for (let i = 0; i < n; i++) {
-      const z = -1.4 + 12.6 * rnd() ** 1.15, x = (rnd() * 2 - 1) * ((z + 9) * 0.21 + 0.9), a = rnd() * 6.28, bw = 0.008 + rnd() * 0.007, tall = 0.026 + rnd() * 0.034;
+      const z = -1.4 + 12.6 * rnd() ** 1.15, x = (rnd() * 2 - 1) * ((z + CAM_BACK) * 0.353 + 1), a = rnd() * 6.28, bw = 0.008 + rnd() * 0.007, tall = 0.026 + rnd() * 0.034;
       const g = onLine(x, z) ? [0.86, 0.88, 0.84] : ((z + 9) / 4.5) % 1 >= 0.5 ? [0.33 + rnd() * 0.05, 0.52 + rnd() * 0.05, 0.22] : [0.23 + rnd() * 0.04, 0.4 + rnd() * 0.04, 0.16];
       const nr = V3.norm([Math.sin(a) * 0.2, 1, Math.cos(a) * 0.2 - 0.05]), dx = Math.cos(a) * bw, dz = Math.sin(a) * bw * 0.6;
       [[x - dx, 0, z - dz, 0], [x + dx, 0, z + dz, 0], [x + (rnd() - 0.5) * 0.06, tall, z + (rnd() - 0.5) * 0.05, 1]].forEach(([px, py, pz, k], j) => data.set([px, py, pz, ...nr, ...g, k, 0], i * 33 + j * 11));
@@ -3006,7 +3577,7 @@ function penScene(cv) {
     return { data, index };
   })());
   const marks = shape(), chalk = [0.86, 0.9, 0.86], W = GOAL.w / 2;
-  for (const [x0, x1, z0, z1] of [[-30, 30, 10.94, 11.06], [-5.6, -5.49, 5.2, 11], [5.49, 5.6, 5.2, 11], [-5.6, 5.6, 5.15, 5.26]]) marks.quad(...plane(0.012, x0, x1, z0, z1, chalk));
+  for (const [x0, x1, z0, z1] of [[-30, 30, 10.94, 11.06], [-7.6, -7.49, 5.2, 11], [7.49, 7.6, 5.2, 11], [-7.6, 7.6, 5.15, 5.26]]) marks.quad(...plane(0.012, x0, x1, z0, z1, chalk));
   const spotDot = shape().loft([[0.012, 0.001, 0.001, chalk], [0.013, 0.17, 0.17, chalk]], 20);
   const lines = mesh(marks), spot = mesh(spotDot);
   /* tribuna: markaz va ikkita burilgan qanot */
@@ -3027,7 +3598,7 @@ function penScene(cv) {
   const card = mesh(shape().quad([-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0]));
   const orb = mesh(shape().globe(1, 24, 36));
   const parts = {}; for (const [k, s] of Object.entries(bodyParts())) parts[k] = mesh(s);
-  const lamps = []; for (const cx of [-5.4, 0, 5.4]) for (let i = -2; i <= 2; i++) for (const y of [8.45, 8.8]) lamps.push([cx + i * 0.42, y, 23.1]);
+  const lamps = []; for (const cx of [-7.6, 0, 7.6]) for (let i = -2; i <= 2; i++) for (const y of [8.45, 8.8]) lamps.push([cx + i * 0.42, y, 23.1]);
   const phones = Array.from({ length: 46 }, () => { const up = rnd() > 0.6, k = rnd(); return { p: [(rnd() - 0.5) * 17, up ? 5.4 + k * 2.5 : 1.3 + k * 2.9, up ? 24.6 + k * 4.4 : 17.9 + k * 5.6], s: rnd() * 9, v: 0.5 + rnd() }; });
 
   /* --- Chizish --- */
@@ -3056,7 +3627,7 @@ function penScene(cv) {
       for (const i of [0, 1, 2, 2, 1, 3]) d.push(p[i][0], p[i][1], p[i][2], 0, 0, -1, 1, 1, 1, 0.5, 0.5);
     };
     if (!(still && netStill)) {
-    const nx = 28, ny = 16;
+    const nx = 42, ny = 16;
     for (let i = 0; i <= nx; i++) for (let j = 0; j < ny; j++) seg(q(-W + GOAL.w * i / nx, GOAL.h * j / ny), q(-W + GOAL.w * i / nx, GOAL.h * (j + 1) / ny));
     for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) seg(q(-W + GOAL.w * i / nx, GOAL.h * j / ny), q(-W + GOAL.w * (i + 1) / nx, GOAL.h * j / ny));
     for (let i = 0; i <= nx; i++) { const x = -W + GOAL.w * i / nx; seg([x, GOAL.h, GOAL.z], q(x, GOAL.h)); }
@@ -3147,8 +3718,10 @@ function penScene(cv) {
   function size() {
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * quality); cv.height = Math.round(h * quality);
-    f = 2.4 * w; hy = h - 0.587 * w - 22;
-    const s = f / (GOAL.z + 9), cw = GOAL.w / 5 * s, ch = GOAL.h / 3 * s;
+    /* darvoza ekran enining 84 foizini egallaydi, to'p pastdan 22px yuqorida turadi */
+    const far = GOAL.z + CAM_BACK;
+    f = 0.84 * w * far / GOAL.w; hy = h - 2.2 * f / CAM_BACK - 22;
+    const s = f / far, cw = GOAL.w / 5 * s, ch = GOAL.h / 3 * s;
     document.querySelectorAll(".aim").forEach((b, i) => { b.style.cssText = `left:${w / 2 + (i % 5 - 2.5) * cw}px;top:${hy - (GOAL.h - cam.y) * s + Math.floor(i / 5) * ch}px;width:${cw}px;height:${ch}px`; });
   }
   function draw(now) {
@@ -3156,7 +3729,7 @@ function penScene(cv) {
     if (!w) return;
     const t = shot ? (now - shot.t0) / 1000 : -1, since = t - HIT_AT, e = shot && !calm ? smooth(t / 0.8) : 0;
     const shake = shot && since > 0 && !calm ? Math.exp(-since * 7) * Math.sin(since * 60) * 0.05 : 0;
-    cam.x = shot ? shot.to.x * 0.24 * e : 0; cam.y = 2.2 + shake; cam.z = -9 + 2 * e;
+    cam.x = shot ? shot.to.x * 0.24 * e : 0; cam.y = 2.2 + shake; cam.z = -CAM_BACK + 1.7 * e;
     const n = 1, fr = 110, px = 2 * f / w, py = 2 * f / h, sk = 1 - 2 * hy / h, a = (fr + n) / (fr - n), b = -2 * fr * n / (fr - n);
     const view = matMul([px, 0, 0, 0, 0, py, 0, 0, 0, sk, a, 1, 0, 0, b, 0], matOf([1, 0, 0], [0, 1, 0], [0, 0, 1], [-cam.x, -cam.y, -cam.z]));
     const pose = keeperPose(now, t), bm = ballMat(t);
@@ -3180,6 +3753,10 @@ function penScene(cv) {
     put(field, ID4, { tex: tex.grass, kind: 2 }); put(lines, ID4, { surf: [0.8, 0.03] }); put(spot, ID4, { surf: [0.8, 0.03] });
     if (quality > 1.3) put(blades, ID4, { kind: 3 });
     drawNet(since);
+    /* 15 ta katak darvoza og'zida: darvozabon va to'p doim ularning oldida ko'rinadi */
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    for (let i = 0; i < 15; i++) { const p = spotPos(i); put(card, matOf([CELL.w, 0, 0], [0, CELL.h, 0], [0, 0, 1], [p.x, p.y, GOAL.z]), { tex: i === pick ? tex.cellOn : tex.cell, light: 2 }); }
+    gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     frame.forEach((M) => put(post, M, { surf: [0.3, 0.05] }));
     pose.forEach(([m, M, x]) => put(m, M, x || { kind: 1 }));
     const skin = { tex: tex.ball, surf: [0.36, 0.045] };
@@ -3188,16 +3765,17 @@ function penScene(cv) {
     /* projektorlar va telefon chaqnashlari */
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
     lamps.forEach((p) => glowAt(p, 0.95, 1));
-    for (const x of [-5.4, 0, 5.4]) glowAt([x, 8.6, 22.9], 8, 0.42);
+    for (const x of [-7.6, 0, 7.6]) glowAt([x, 8.6, 22.9], 8, 0.42);
     const cheer = shot && shot.goal && since > 0 ? Math.exp(-since * 0.9) : 0;
     phones.forEach((q) => { const k = calm ? 0.4 : Math.max(0, Math.sin(now / 1000 * q.v * (1 + cheer * 5) + q.s)) ** 14; if (k > 0.03) glowAt(q.p, 0.5 + cheer * 0.5, k * (0.5 + cheer * 0.5)); });
     gl.depthMask(true);
   }
   return {
     cv, draw,
+    pick(zone) { pick = zone; },
     shoot(zone, keeper, goal) { shot = { to: spotPos(zone), keeper, goal, t0: performance.now() }; },
     start() {
-      shot = null; w = 0;
+      shot = null; pick = -1; w = 0;
       const me = ++run;
       let last = 0, sum = 0, n = -8;
       const loop = (now) => {
@@ -3219,7 +3797,7 @@ function openPenalty() {
   if (busy || !me.can_daily) return;
   const r = me.next_daily_reward || 50;
   playTone(620, 0.06, "triangle", 0.07);
-  document.body.style.setProperty("--glow", "#1c3350");
+  setGlow("#1c3350");
   document.body.classList.add("locked");
   $("stBody").innerHTML = `<h1 style="margin-top:6px;">${tr("pen_title")}</h1>
     <div class="pen" id="pen"><div class="aims">${Array.from({ length: 15 }, (_, i) => `<button class="aim" aria-label="${tr("pen_spot", { n: i + 1 })}" onclick="kick(${i})"></button>`).join("")}</div></div>
@@ -3243,6 +3821,7 @@ async function kick(zone) {
   if (busy) return;
   busy = true;
   document.querySelectorAll(".aim").forEach((b, i) => { b.disabled = true; b.classList.toggle("pick", i === zone); });
+  if (penView) penView.pick(zone);
   let res;
   try {
     res = await api("/api/daily", { zone });
@@ -3262,6 +3841,7 @@ async function kick(zone) {
   await wait(HIT_AT * 1000);
   if (res.goal) {
     flash("#ffffff");
+    if (document.body.classList.contains("ny")) nyFire(4);
     playWinSound();
     haptic("heavy");
   } else {
@@ -3278,10 +3858,12 @@ async function kick(zone) {
 
 /* ===== BATTLE ===== */
 function renderBattle(hidden) {
-  const side = (who, p) => `<div><div class="who">${who}</div>${cardHTML(p || { name: "", rarity: "", ovr: "", pos: "" }, p && !hidden ? "flip" : "down flip")}<div class="nm">${p && !hidden ? `${esc(shortName(p.name))}<small class="num">${fmt(p.value)} ${tr("token")}</small>` : ""}</div></div>`;
   const b = lastBattle;
-  $("battleOut").innerHTML = `<div class="duel">${side(tr("battle_you"), b?.user_player)}<div class="vs">VS</div>${side(tr("battle_bot"), b?.bot_player)}</div>
-    <div class="verdict" style="color:var(${b?.won ? "--ok" : "--bad"})">${b && !hidden ? tr(b.won ? "battle_win" : "battle_lose") : ""}</div>`;
+  const over = b && !hidden;
+  const side = (who, p, lost) => `<div class="${over && lost ? "lost" : ""}"><div class="who">${who}</div>${cardHTML(p || { name: "", rarity: "", ovr: "", pos: "" }, p && !hidden ? "flip" : "down flip")}<div class="nm">${p && !hidden ? `${esc(shortName(p.name))}<small class="num">${fmt(p.value)} ${tr("token")}</small>` : ""}</div></div>`;
+  const total = b ? b.user_player.value + b.bot_player.value : 0;
+  $("battleOut").innerHTML = `<div class="duel">${side(tr("battle_you"), b?.user_player, b && !b.won)}<div class="vs">VS</div>${side(tr("battle_bot"), b?.bot_player, b?.won)}</div>
+    <div class="verdict num" style="color:var(${b?.won ? "--ok" : "--bad"})">${over ? tr(b.won ? "battle_win" : "battle_lose") : ""}${over && b.won ? `<div style="margin-top:4px;color:var(--token)">${COIN} ${fmt(total)}</div>` : ""}</div>`;
 }
 async function startBattle() {
   if (busy) return;
@@ -3325,6 +3907,27 @@ async function act(url, body) {
 }
 const checkSponsor = (channel) => act("/api/sponsor_check", { channel });
 const sellCard = (inv_id) => act("/api/sell", { inv_id });
+/* Barchasini sotish: birinchi bosishda faqat so'raydi, sotish alohida tugma bilan tasdiqlanadi */
+let sellAsk = 0;
+function renderSellAll() {
+  const inv = STATE.me?.inventory || [], sum = `${COIN} <b>${fmt(inv.reduce((n, p) => n + p.value, 0))}</b>`;
+  if (!inv.length) sellAsk = 0;
+  setHTML("sellAll", !inv.length ? "" : sellAsk
+    ? `<div class="blk"><p class="num">${tr("sell_ask", { n: inv.length, sum })}</p><div class="two"><button class="btn" onclick="sellAll()">${tr("sell_btn")}</button><button class="btn ghost" onclick="askSellAll(false)">${tr("cancel")}</button></div></div>`
+    : `<button class="btn ghost wide num" onclick="askSellAll(true)">${tr("sell_all")} ${sum}</button>`);
+}
+function askSellAll(on) {
+  sellAsk = on ? Date.now() : 0;
+  renderSellAll();
+}
+async function sellAll() {
+  /* Tez ikki marta bosilganda bexosdan sotilib ketmasin */
+  if (!sellAsk || Date.now() - sellAsk < 500) return;
+  sellAsk = 0;
+  $("sellAll").querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  await act("/api/sell_all", {});
+  renderSellAll();
+}
 function applyPromo() {
   const code = $("promoInp").value.trim();
   if (code) act("/api/promo", { code });
@@ -3335,6 +3938,7 @@ function exchangeCoin(package_id) {
   act("/api/exchange-coins", { package_id, efootball_id });
 }
 function copyRef() {
+  if (!STATE.bot_username) return toast(tr("loading"));
   $("refLinkInp").select();
   navigator.clipboard?.writeText($("refLinkInp").value);
   playTone(650, 0.06);
@@ -3345,17 +3949,24 @@ function openLink(url) {
   else window.open(url, "_blank");
 }
 function shareRef() {
+  if (!STATE.bot_username) return toast(tr("loading"));
   openLink(`https://t.me/share/url?url=${encodeURIComponent($("refLinkInp").value)}&text=${encodeURIComponent(tr("share_text"))}`);
 }
 function openSponsor(ch) {
   openLink(`https://t.me/${ch.replace("@", "")}`);
 }
 async function buyStars(package_id) {
-  const res = await api("/api/invoice", { user_id: user.id, package_id });
+  let res;
+  try {
+    res = await api("/api/invoice", { user_id: user.id, package_id });
+  } catch (e) {
+    return toast(tr("error"));
+  }
   if (res.invoice_link && tg) tg.openInvoice(res.invoice_link, () => syncState());
   else toast(trServer(res.error) || tr("open_in_tg"));
 }
 function buyCard(pid) {
+  if (!STATE.bot_username) return toast(tr("loading"));
   openLink(`https://t.me/${STATE.bot_username}?start=pay_${pid}`);
   if (tg) tg.close();
 }
@@ -3383,22 +3994,96 @@ async function loadMyRefs() {
     note(tr("load_error"));
   }
 }
-function getRefEndTime() {
-  const now = new Date();
-  const end = new Date(now);
-  const daysToSunday = (7 - now.getDay()) % 7;
-  end.setDate(now.getDate() + (daysToSunday === 0 ? 7 : daysToSunday));
-  end.setHours(23, 59, 59, 0);
-  return end.getTime();
-}
-const REF_END_MS = getRefEndTime();
+/* Hafta tugashini server aytadi (yakshanba 24:00, Toshkent), hisob ham o'sha paytda nollanadi */
 function updateRefTimer() {
-  const diff = REF_END_MS - Date.now();
+  if (!STATE.ref_end) return;
+  const diff = STATE.ref_end * 1000 - Date.now();
   if (diff <= 0) { $("refTopTimer").innerHTML = `<b>${tr("top_end")}</b>`; return; }
   const p = (n) => String(Math.floor(n)).padStart(2, "0");
   $("refTopTimer").innerHTML = `${tr("top_left")} <b>${Math.floor(diff / 86400000)} ${tr("days_short")} ${p((diff % 86400000) / 3600000)}:${p((diff % 3600000) / 60000)}:${p((diff % 60000) / 1000)}</b>`;
 }
 setInterval(updateRefTimer, 1000);
+
+/* ===== YANGI YIL: 15-dekabrdan 14-yanvargacha o'zi yonadi va o'zi o'chadi (Toshkent vaqti) ===== */
+const NY_COLORS = ["#ffc940", "#ff5a4f", "#4fd68a", "#45b8ff"];
+let nySparks = [];
+let nyLeft = 0;
+function nyInfo(ms = Date.now()) {
+  const t = new Date(ms + 18000000), m = t.getUTCMonth(), d = t.getUTCDate(), year = t.getUTCFullYear() + (m === 11 ? 1 : 0);
+  return { on: (m === 11 && d >= 15) || (m === 0 && d <= 14), year, left: Math.max(0, Math.ceil((Date.UTC(year, 0, 1) - 18000000 - ms) / 1000)) };
+}
+function nyLine() {
+  const { on, year, left } = nyInfo();
+  document.body.classList.toggle("ny", on);
+  if (!on) return;
+  const p = (n) => String(Math.floor(n)).padStart(2, "0"), days = Math.floor(left / 86400);
+  setHTML("nyLine", left
+    ? `🎄 ${tr("ny_left", { y: year })} <b>${days ? `${days} ${tr("days_short")} ` : ""}${p((left % 86400) / 3600)}:${p((left % 3600) / 60)}:${p(left % 60)}</b>`
+    : `🎉 <b>${tr("ny_happy", { y: year })}</b>`);
+  if (nyLeft && !left) { nyFire(9); playWinSound(); haptic("heavy"); }
+  nyLeft = left;
+}
+/* Mushakbozlik: yangi yil kirganda, golda va hisoblagich bosilganda */
+function nyFire(n = 3) {
+  for (let k = 0; k < n; k++) setTimeout(() => {
+    const x = innerWidth * (0.15 + Math.random() * 0.7), y = innerHeight * (0.16 + Math.random() * 0.34), c = NY_COLORS[k % 4];
+    for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, v = 70 + Math.random() * 130; nySparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, c }); }
+  }, k * 280);
+}
+function nyGarland() {
+  const W = document.documentElement.clientWidth, n = Math.max(4, Math.round(W / 62)), s = W / n;
+  let wire = "M0 1", bulbs = "";
+  for (let i = 0; i < n; i++) {
+    wire += `Q${(i + 0.5) * s} 22 ${(i + 1) * s} 1`;
+    [0.2, 0.5, 0.8].forEach((t, k) => {
+      const x = (i + t) * s, y = 5 + 42 * t * (1 - t), c = NY_COLORS[(i * 3 + k) % 4];
+      bulbs += `<g style="animation-delay:-${((i * 3 + k) * 0.7) % 2.4}s"><circle cx="${x}" cy="${y}" r="7" fill="${c}" opacity="0.24"/><ellipse cx="${x}" cy="${y}" rx="2.4" ry="3.6" fill="${c}"/></g>`;
+    });
+  }
+  $("garland").innerHTML = `<defs><linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#fff"/><stop offset="1" stop-color="#bcd6f7"/></linearGradient></defs><path d="${wire}" fill="none" stroke="rgba(255,255,255,0.3)"/>${bulbs}`;
+}
+function nyStart() {
+  nyLine();
+  setInterval(nyLine, 1000);
+  if (!nyInfo().on) return;
+  nyGarland();
+  const cv = $("snow"), g = cv.getContext("2d"), dot = document.createElement("canvas");
+  dot.width = dot.height = 32;
+  const dg = dot.getContext("2d"), grad = dg.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, "#fff"); grad.addColorStop(0.35, "rgba(255,255,255,0.75)"); grad.addColorStop(1, "rgba(255,255,255,0)");
+  dg.fillStyle = grad; dg.fillRect(0, 0, 32, 32);
+  let W = 0, H = 0, last = 0, flakes = [];
+  const size = () => {
+    const k = Math.min(devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0);
+    /* z - uzoqlik: yaqin qor parchasi katta va tez, uzoqdagisi mayda va sekin */
+    flakes = Array.from({ length: Math.min(60, Math.round(W * H / 7500)) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: 0.2 + Math.random() * 0.8, s: Math.random() * 6.3 }));
+  };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    if (now - last < 30) return;
+    const dt = Math.min(60, now - last) / 1000;
+    last = now;
+    g.clearRect(0, 0, W, H);
+    if (!document.body.classList.contains("ny")) return;
+    if (!calm) for (const f of flakes) {
+      f.y += (12 + 48 * f.z) * dt; f.x += Math.sin(now / 1500 + f.s) * 12 * f.z * dt;
+      if (f.y > H + 8) { f.y = -8; f.x = Math.random() * W; }
+      const r = 2 + 8 * f.z * f.z;
+      g.globalAlpha = 0.25 + 0.5 * f.z; g.drawImage(dot, f.x - r / 2, f.y - r / 2, r, r);
+    }
+    nySparks = nySparks.filter((p) => (p.t += dt) < 1.3);
+    for (const p of nySparks) {
+      p.vx *= 0.965; p.vy = p.vy * 0.965 + 70 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      g.globalAlpha = 1 - p.t / 1.3; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.9, 0, 6.3); g.fill();
+    }
+    g.globalAlpha = 1;
+  };
+  size();
+  window.addEventListener("resize", () => { size(); nyGarland(); });
+  requestAnimationFrame(loop);
+}
 
 /* ===== TIL ===== */
 document.addEventListener("click", (e) => {
@@ -3417,6 +4102,7 @@ function applyLang(lang) {
   if (user && user.id) render();
   if (!busy) renderBattle();
   updateRefTimer();
+  nyLine();
   if ($("top").classList.contains("active")) loadRefTop();
   if ($("refs").classList.contains("active")) loadMyRefs();
 }
@@ -3426,6 +4112,7 @@ function setLang(lang) {
   applyLang(lang);
 }
 applyLang(LANG);
+nyStart();
 syncState();
 setInterval(syncState, 8000);
 </script>
