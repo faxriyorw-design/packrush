@@ -1375,6 +1375,26 @@ def get_online_count() -> int:
         del ONLINE_SESSIONS[uid]
     return max(1, len(ONLINE_SESSIONS))
 
+SPONSOR_EVERY = 60  # bitta odamning homiy kanallari shuncha soniyada bir marta tekshiriladi
+SPONSOR_CHECKED: dict[int, float] = {}
+SPONSOR_TASKS: dict[int, asyncio.Task] = {}
+
+
+def start_sponsor_check(user_id: int) -> asyncio.Task | None:
+    """Homiy tekshiruvini orqa fonda boshlaydi. Yaqinda tekshirilgan bo'lsa None, tekshiruv ketayotgan bo'lsa o'sha qaytadi."""
+    if user_id in SPONSOR_TASKS:
+        return SPONSOR_TASKS[user_id]
+    now = time.time()
+    if now - SPONSOR_CHECKED.get(user_id, 0) < SPONSOR_EVERY:
+        return None
+    if len(SPONSOR_CHECKED) > 5000:
+        SPONSOR_CHECKED.clear()
+    SPONSOR_CHECKED[user_id] = now
+    task = SPONSOR_TASKS[user_id] = asyncio.create_task(verify_user_sponsors(user_id))
+    task.add_done_callback(lambda _: SPONSOR_TASKS.pop(user_id, None))
+    return task
+
+
 async def verify_user_sponsors(user_id: int) -> int:
     """Homiy kanaldan chiqqanlardan bonusni bir marta qaytarib oladi.
 
@@ -1492,7 +1512,7 @@ async def api_state(first_name: str = "Manager", username: str = "", auth: dict 
     first_name = auth["first_name"] or first_name
     username = auth["username"] or username
     ONLINE_SESSIONS[user_id] = time.time()
-    asyncio.create_task(verify_user_sponsors(user_id))
+    start_sponsor_check(user_id)
     u = await get_or_create_user(user_id, username, first_name)
     if BOT_TOKEN and not BOT_USERNAME_CACHE:
         try:
@@ -1622,10 +1642,13 @@ async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
         if req.count not in (1, BULK_COUNT):
             return {"error": "Notoʻgʻri son"}
         cost = case_obj["price"] * (BULK_PAY if req.count == BULK_COUNT else 1)
-        deducted = await verify_user_sponsors(req.user_id)
-        if deducted > 0:
-            return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
-        await get_or_create_user(req.user_id)
+        # Odatda tekshiruv ilova ochilganda tugagan bo'ladi. Telegram sekin javob bersa, pack uni ko'pi bilan 2 soniya kutadi
+        check = start_sponsor_check(req.user_id)
+        if check:
+            await asyncio.wait([check], timeout=2)
+            deducted = check.result() if check.done() and not check.cancelled() and not check.exception() else 0
+            if deducted > 0:
+                return {"error": f"⚠️ Homiy kanaldan chiqib ketganingiz uchun -{deducted} Token yechildi!"}
         if not db_pool:
             won_cards, pity = draw_cards(case_obj, req.count, 0)
         if db_pool:
@@ -1647,14 +1670,14 @@ async def api_open(req: OpenReq, auth: dict = Depends(auth_user)):
                         "INSERT INTO pack_pity (user_id, case_id, cnt) VALUES ($1, $2, $3) ON CONFLICT (user_id, case_id) DO UPDATE SET cnt = $3",
                         req.user_id, req.case_id, pity,
                     )
-                    for won in won_cards:
-                        await conn.execute(
-                            """
-                            INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
-                            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                            """,
-                            req.user_id, won["id"], won["name"], won["ovr"], won["pos"], won["rarity"], won["value"], won["color"],
-                        )
+                    # Hamma karta bazaga bitta borishda yoziladi
+                    await conn.executemany(
+                        """
+                        INSERT INTO user_players (user_id, player_id, player_name, ovr, pos, rarity, value, color)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                        """,
+                        [(req.user_id, c["id"], c["name"], c["ovr"], c["pos"], c["rarity"], c["value"], c["color"]) for c in won_cards],
+                    )
         record_drop(won_cards)
         return {"player": won_cards[0], "players": won_cards, "pity": pity}
     except Exception as e:
@@ -2185,7 +2208,7 @@ button { cursor: pointer; border: 0; background: none; }
 .pc-tag small { font-size: 8.5px; font-weight: 600; opacity: 0.85; margin-left: 2px; }
 .pc-back { transform: rotateY(180deg); background: repeating-linear-gradient(135deg, #1b1e25 0 7px, #16191f 7px 14px); border: 1px solid var(--line); display: grid; place-items: center; font: 700 11px var(--head); color: rgba(255, 255, 255, 0.35); }
 .pc.down .pc-in { transform: rotateY(180deg); }
-.pc.flip .pc-in { transition: transform 0.7s cubic-bezier(0.25, 0.9, 0.3, 1.15); }
+.pc.flip .pc-in { transition: transform 0.55s cubic-bezier(0.25, 0.9, 0.3, 1.15); }
 .foil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.34) 50%, transparent 62%); background-size: 260% 100%; background-position: var(--mx, 120%) 0; transition: background-position 0.2s; mix-blend-mode: screen; }
 .shine .pc-face { box-shadow: 0 0 0 1px var(--c), 0 0 46px color-mix(in srgb, var(--c) 65%, transparent); }
 
@@ -2338,7 +2361,7 @@ h2 { margin: 22px 0 8px; font: 600 14px var(--head); }
 #resActs { position: sticky; bottom: 0; margin-top: 8px; padding: 10px 0 12px; background: linear-gradient(transparent, #0a0b0e 26%); } #resActs .act { min-height: 52px; } #resActs .act:first-child { background: #24262c; }
 .shake { animation: shake 0.42s linear infinite !important; }
 @keyframes shake { 0%, 100% { transform: rotateZ(-2.5deg) rotateY(-7deg); } 25% { transform: rotateZ(2.5deg) rotateY(5deg) scale(1.03); } 50% { transform: rotateZ(-2deg) rotateY(9deg) scale(1.04); } 75% { transform: rotateZ(3deg) rotateY(-5deg) scale(1.02); } }
-.burst { animation: burst 0.6s cubic-bezier(0.5, 0, 0.9, 0.4) forwards !important; }
+.burst { animation: burst 0.46s cubic-bezier(0.5, 0, 0.9, 0.4) forwards !important; }
 @keyframes burst { 40% { transform: scale(0.88) rotateY(0); opacity: 1; } 100% { transform: scale(1.7) rotateY(150deg); opacity: 0; } }
 .res { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
 .res .lbl { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; } .ten .lbl { margin: -26px 0 12px; }
@@ -3197,13 +3220,15 @@ async function openPack(count) {
   box.className = "pack-in shake";
   const rumble = setInterval(() => { playTone(90 + Math.random() * 60, 0.05, "square", 0.03); haptic("light"); }, 130);
   try {
-    const [res] = await Promise.all([api("/api/open", { user_id: user.id, case_id: activeCase.id, count }), wait(950)]);
+    const [res] = await Promise.all([api("/api/open", { user_id: user.id, case_id: activeCase.id, count }), wait(450)]);
     if (res.error) throw new Error(trServer(res.error));
     clearInterval(rumble);
     const cards = [...(res.players || [res.player])].sort((a, b) => a.value - b.value);
     const best = cards[cards.length - 1];
+    /* Tushgan kartalar rasmi pack yorilayotganda yuklana boshlaydi, eng zo'ri birinchi */
+    [...new Set([...cards].reverse().map((p) => p.img))].forEach((u) => { if (u) new Image().src = u; });
     box.className = "pack-in burst";
-    await wait(420);
+    await wait(320);
     flash(count === 1 ? "#ffffff" : packColor(activeCase.id)[0]);
     await reveal(cards, best);
     syncState();
@@ -3235,15 +3260,15 @@ async function reveal(cards, best) {
   </div>
   <div class="acts late ${activeCase.free ? "one" : ""}" id="resActs"><button class="act ${activeCase.free ? "main" : ""}" onclick="closeStage()"><b>${tr("close")}</b></button>${activeCase.free ? "" : `<button class="act main" onclick="openCase(activeCase.id)"><b>${tr("again")}</b></button>`}</div>`;
   $("stage").scrollTop = 0;
-  await wait(450);
+  await wait(200);
   for (const cell of document.querySelectorAll("#stBody .nine .cell")) {
     cell.querySelector(".pc").classList.remove("down");
     cell.querySelector(".late").classList.add("on");
     playTone(420 + Math.random() * 160, 0.05, "triangle", 0.06);
     haptic("light");
-    await wait(130);
+    await wait(70);
   }
-  if (many) await wait(350);
+  if (many) await wait(160);
   const pc = document.querySelector("#bestCard .pc");
   pc.classList.remove("down");
   pc.classList.add("shine");
@@ -3251,7 +3276,7 @@ async function reveal(cards, best) {
   playWinSound();
   haptic("heavy");
   if (rarClass(best.rarity) !== "r-high") flash(RAR_COLOR[rarClass(best.rarity)]);
-  await wait(550);
+  await wait(260);
   if (many) $("totalTxt").classList.add("on");
   $("resActs").classList.add("on");
 }
